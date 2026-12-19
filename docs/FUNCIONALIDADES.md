@@ -17,8 +17,8 @@ Documento vivo: **todo PR (MR) que alterar funcionalidades, testes ou arquitetur
 | Profissionais | CRUD REST em `/api/profissionais` (nome, e-mail único, ativo, `servicoIds` atendidos); 404/409 em inexistente/e-mail duplicado; serviço inexistente → 400 | #14 |
 | Agendamentos | API REST `/api/agendamentos`: `GET`, `GET /{id}`, `POST` (201), `PATCH /{id}/cancelar`, `PATCH /{id}/remarcar` (`{inicio}`); fim calculado pela duração do serviço; status `AGENDADO`/`CANCELADO`. Regras: dentro do horário de atendimento do profissional, profissional atende o serviço, não no passado, referências existentes/ativas (violação → 422); sobreposição com agendamento ativo do profissional → 409. Transições: só `AGENDADO` pode ser cancelado ou remarcado (senão 409); remarcação recalcula o fim e revalida passado, horário de atendimento e conflito ignorando o próprio agendamento | #16, #17 |
 | Tratamento de erros | `@RestControllerAdvice` global (`ApiExceptionHandler`): toda falha responde `ErroResponse {timestamp, status, erro, mensagem, campos}` — 400 validação/JSON, 404, 409, 422 e `ResponseStatusException` | #16 |
-| Autenticação JWT | Spring Security stateless com JWT HS256: `POST /api/auth/registro` (cria usuário `CLIENTE`, 201) e `POST /api/auth/login` retornam `{token, tipo, expiraEmSegundos, papel}`; `/api/**` exige `Authorization: Bearer <token>` (exceto `/api/auth/**`). Papéis: `ADMIN` (escrita em `/api/servicos` e `/api/profissionais`, `DELETE /api/clientes/{id}`) e `CLIENTE` (demais endpoints autenticados, leitura de serviços/profissionais). Sem token/token inválido/credenciais erradas → 401; papel insuficiente → 403 (ambos em `ErroResponse`). Admin inicial opcional via `ADMIN_EMAIL`/`ADMIN_SENHA` | #18 |
-| Documentação OpenAPI/Swagger | springdoc-openapi: Swagger UI em `/swagger-ui.html` e especificação em `/v3/api-docs`, públicos (`permitAll`); esquema `bearerAuth` (HTTP bearer, JWT) aplicado globalmente, exceto em `/api/auth/**`; endpoints agrupados por tags | #19 |
+| Login Google SSO (substitui o JWT de #18) | Spring Security OAuth2 Login (OIDC, sessão) com Google; credenciais em `GOOGLE_CLIENT_ID`/`GOOGLE_CLIENT_SECRET`. Apenas e-mails verificados listados em `ADMIN_EMAILS` viram `ADMIN` (demais `CLIENTE`); o usuário é criado/atualizado em `usuario` a cada login (`AuthService.sincronizar`). `/api/**` exige `ADMIN`; `/api/publico/**`, `/agendar/**`, Swagger e health são abertos. Sem login em `/api/**` → 401, sem papel → 403 (`ErroResponse`). Removidos `/api/auth/registro`, `/api/auth/login`, `AdminInicial` e senhas | #28 (antes #18) |
+| Documentação OpenAPI/Swagger | springdoc-openapi: Swagger UI em `/swagger-ui.html` e especificação em `/v3/api-docs`, públicos (`permitAll`); chamadas autenticadas pela sessão do login Google; endpoints agrupados por tags | #19, #28 |
 | Horários de atendimento | `GET/POST /api/profissionais/{id}/horarios` e `DELETE .../horarios/{horarioId}` (dia da semana, início, fim); rejeita fim ≤ início (400) e sobreposição no mesmo dia (409) | #14 |
 
 | Domínio com herança e polimorfismo | `Pessoa` abstrata (`@MappedSuperclass`: nome, e-mail, telefone/WhatsApp) com `Cliente` e `Profissional`; regras de agendamento como `RegraAgendamento` (não passado, bloqueio futuro, serviço atendido, horário de atendimento, conflito) aplicadas em cadeia pelo `AgendamentoService`. API inalterada | #27 |
@@ -37,14 +37,14 @@ Domínio de agendamento (serviços, horários, agendamentos): a ser descrito aqu
 | `ServicoControllerTest` | Integração (`@SpringBootTest` + MockMvc, H2) | Ciclo CRUD completo, validação 400 com erros por campo, JSON inválido e 404 |
 | `ProfissionalControllerTest` | Integração (`@SpringBootTest` + MockMvc, H2) | CRUD de profissionais, validação, e-mail duplicado, horários (criação, ordenação, sobreposição, intervalo inválido, remoção) |
 | `HorarioAtendimentoTest` | Unitário | Intervalo inválido e regra de sobreposição |
-| `AuthControllerTest` | Integração (`@SpringBootTest` + MockMvc, H2) | Registro (201, e-mail normalizado, duplicado 409, validação 400), login (token, credenciais inválidas 401), 401 sem token/token inválido, 403 para `CLIENTE` em escrita restrita, `ADMIN` com token cria serviço, admin inicial |
-| `OpenApiDocsTest` | Integração (`@SpringBootTest` + MockMvc, H2) | `/v3/api-docs` e Swagger UI respondem 200 sem token; esquema `bearerAuth` (bearer/JWT) presente |
+| `GoogleSsoTest` | Integração (`@SpringBootTest` + MockMvc `oauth2Login()`, H2) | 401 sem login, 403 sem papel `ADMIN`, ADMIN cria serviço, rotas públicas abertas, redirecionamento ao Google, rotas de senha removidas, papel por `ADMIN_EMAILS`, upsert de usuário, e-mail não verificado rejeitado |
+| `OpenApiDocsTest` | Integração (`@SpringBootTest` + MockMvc, H2) | `/v3/api-docs` e Swagger UI respondem 200 sem token; metadados da API presentes |
 | `AgendamentoControllerTest` | Integração (`@SpringBootTest` + MockMvc, H2) | Criação com fim calculado, conflito (409), cancelamento libera horário, passado/fora do atendimento/serviço não atendido/referência inexistente (422), validação (400), 404 e formato padronizado de erro; remarcação (sucesso, conflito 409, regras 422) e transições inválidas (cancelar/remarcar cancelado → 409) |
 
 | `RegrasAgendamentoTest` | Unitário (Mockito) | Cada `RegraAgendamento`: não passado, bloqueio futuro, serviço atendido, horário de atendimento e conflito (criação e remarcação) |
 | `PessoaTest` | Unitário | Polimorfismo de `Pessoa` (`Cliente`/`Profissional`) |
 
-- Testes MockMvc existentes rodam autenticados com `@WithMockUser(roles = "ADMIN")`; o perfil `test` define um `app.jwt.secret` fixo só para testes.
+- Testes MockMvc existentes rodam autenticados com `@WithMockUser(roles = "ADMIN")`; o perfil `test` define credenciais Google fictícias e `app.admin.emails` só para testes.
 - Perfil `test` usa H2 em memória (`MODE=PostgreSQL`): os testes não exigem Docker.
 - Comando: `./mvnw verify` (testes + Checkstyle + Javadoc + JaCoCo).
 - Cobertura mínima: 80% de linhas (`jacoco.minimum.coverage`); abaixo disso o build falha.
@@ -110,7 +110,7 @@ Dependências fluem `web → application → domain`; `infrastructure` implement
 
 Comuns (`application.properties`): `ddl-auto=validate` (o schema é responsabilidade exclusiva do Flyway), `open-in-view=false`, migrations em `classpath:db/migration`.
 
-Segurança: `app.jwt.secret=${JWT_SECRET}` (obrigatório, ≥ 32 bytes; nunca commitar valor real), `app.jwt.expiracao-minutos=${JWT_EXPIRACAO_MINUTOS:60}`, `app.admin.email`/`app.admin.senha` (`ADMIN_EMAIL`/`ADMIN_SENHA`, opcionais). Configuração em `infrastructure.security.SecurityConfig`; 401/403 são encaminhados ao `ApiExceptionHandler`.
+Segurança: `spring.security.oauth2.client.registration.google.*` (`GOOGLE_CLIENT_ID`/`GOOGLE_CLIENT_SECRET`, nunca commitar valores reais) e `app.admin.emails` (`ADMIN_EMAILS`, separados por vírgula). Configuração em `infrastructure.security.SecurityConfig`; 401/403 em `/api/**` são encaminhados ao `ApiExceptionHandler`. CSRF desligado apenas em `/api/**`.
 
 ### Banco de dados
 
@@ -123,6 +123,7 @@ Segurança: `app.jwt.secret=${JWT_SECRET}` (obrigatório, ≥ 32 bytes; nunca co
 | `V5__agendamentos.sql` | Tabela `agendamento (cliente_id, profissional_id, servico_id, inicio, fim, status)` com check `inicio < fim` e índice `(profissional_id, inicio)` |
 | `V6__usuarios.sql` | Tabela `usuario (id, email, senha_hash, papel)` com `email` único e check `papel IN ('ADMIN','CLIENTE')`; senha em BCrypt |
 | `V7__pessoa_telefone_profissional.sql` | Coluna opcional `telefone` em `profissional` (atributo comum de `Pessoa`) |
+| `V8__usuario_google_sso.sql` | Remove `usuario.senha_hash` e adiciona `usuario.nome` (login Google, #28) |
 
 Novas migrations seguem `V<n>__<descricao>.sql`; nunca altere uma migration já aplicada.
 
@@ -150,3 +151,4 @@ Novas migrations seguem `V<n>__<descricao>.sql`; nunca altere uma migration já 
 | #18 | Autenticação JWT com Spring Security (V6 `usuario`, `/api/auth/registro` e `/api/auth/login`, papéis `ADMIN`/`CLIENTE`, 401/403 padronizados) |
 | #19 | Documentação OpenAPI/Swagger (springdoc), esquema `bearerAuth` JWT, `/swagger-ui/**` e `/v3/api-docs/**` públicos; sem nova migration |
 | #27 | `Pessoa` abstrata (Cliente/Profissional), regras de agendamento em cadeia (`RegraAgendamento`), migration V7 e diagrama de classes |
+| #28 | Login Google SSO (OAuth2 Login) substitui o JWT; V8 remove `usuario.senha_hash` e adiciona `nome` (V7 reservada a outra issue) |

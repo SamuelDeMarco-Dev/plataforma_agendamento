@@ -50,21 +50,29 @@ Para parar o banco: `docker compose down` (adicione `-v` para apagar os dados).
 
 Com a aplicação rodando, o Swagger UI fica em `http://localhost:8080/swagger-ui.html` e a especificação OpenAPI em `http://localhost:8080/v3/api-docs` (ambos públicos, sem token).
 
-Os endpoints `/api/**` (exceto `/api/auth/**`) exigem JWT:
+O login é feito com **Google SSO** (OAuth2/OIDC, sessão). Rotas `/api/**` exigem papel `ADMIN`; `/api/publico/**`, `/agendar/**`, Swagger e `/actuator/health` são abertos. Sem login, `/api/**` responde 401; logado sem ser admin, 403.
 
-1. Obtenha um token em `POST /api/auth/registro` (cria usuário `CLIENTE`) ou `POST /api/auth/login`:
-   ```bash
-   curl -s -X POST localhost:8080/api/auth/login -H 'Content-Type: application/json' \
-     -d '{"email":"admin@exemplo.com","senha":"senha-forte"}'
-   ```
-   A resposta traz `{token, tipo, expiraEmSegundos, papel}`.
-2. No Swagger UI, clique em **Authorize** (esquema `bearerAuth`), cole apenas o valor de `token` e confirme; as chamadas seguintes enviam `Authorization: Bearer <token>`.
+**Variáveis de ambiente** (nunca commite valores reais):
 
-**Primeiro ADMIN:** o registro público cria apenas `CLIENTE`. Para ter um administrador, defina `ADMIN_EMAIL` e `ADMIN_SENHA` antes de subir a aplicação (`AdminInicial`): se ambos estiverem definidos e o e-mail ainda não existir, o usuário `ADMIN` é criado na inicialização.
+| Variável | Descrição |
+|---|---|
+| `GOOGLE_CLIENT_ID` | ID do cliente OAuth criado no Google Cloud |
+| `GOOGLE_CLIENT_SECRET` | Segredo do cliente OAuth |
+| `ADMIN_EMAILS` | E-mails (separados por vírgula) que recebem o papel `ADMIN` no login |
+
+**Como criar as credenciais no Google Cloud:**
+
+1. Acesse o [Google Cloud Console](https://console.cloud.google.com/) e crie (ou selecione) um projeto.
+2. Em **APIs e serviços → Tela de permissão OAuth**, configure o app (tipo *Externo*, ou *Interno* em Workspace), adicione os escopos `openid`, `profile` e `email` e, em modo de teste, cadastre os e-mails de teste.
+3. Em **APIs e serviços → Credenciais → Criar credenciais → ID do cliente OAuth**, escolha *Aplicativo da Web*.
+4. Em **URIs de redirecionamento autorizados**, adicione `http://localhost:8080/login/oauth2/code/google` (e a URL de produção equivalente).
+5. Copie o ID e o segredo para `GOOGLE_CLIENT_ID` e `GOOGLE_CLIENT_SECRET`.
 
 ```bash
-ADMIN_EMAIL=admin@exemplo.com ADMIN_SENHA=senha-forte ./mvnw spring-boot:run
+GOOGLE_CLIENT_ID=... GOOGLE_CLIENT_SECRET=... ADMIN_EMAILS=voce@exemplo.com ./mvnw spring-boot:run
 ```
+
+Acesse `http://localhost:8080/oauth2/authorization/google` para entrar; depois use o Swagger UI no mesmo navegador (a sessão autentica as chamadas). Logout: `POST /logout`.
 
 ## Testes e verificação
 

@@ -10,7 +10,7 @@ import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 
 /**
- * Usuário autenticável, com senha armazenada como hash.
+ * Usuário autenticável, autenticado via Google SSO.
  */
 @Entity
 @Table(name = "usuario")
@@ -23,8 +23,8 @@ public class Usuario {
     @Column(nullable = false, length = 160, unique = true)
     private String email;
 
-    @Column(name = "senha_hash", nullable = false, length = 100)
-    private String senhaHash;
+    @Column(length = 160)
+    private String nome;
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 20)
@@ -39,13 +39,13 @@ public class Usuario {
     /**
      * Cria um usuário.
      *
-     * @param email e-mail (login, único)
-     * @param senhaHash hash da senha
+     * @param email e-mail (único)
+     * @param nome nome de exibição
      * @param papel papel de acesso
      */
-    public Usuario(String email, String senhaHash, Papel papel) {
+    public Usuario(String email, String nome, Papel papel) {
         this.email = email;
-        this.senhaHash = senhaHash;
+        this.nome = nome;
         this.papel = papel;
     }
 
@@ -68,12 +68,23 @@ public class Usuario {
     }
 
     /**
-     * Hash da senha.
+     * Nome de exibição.
      *
-     * @return hash
+     * @return nome
      */
-    public String getSenhaHash() {
-        return senhaHash;
+    public String getNome() {
+        return nome;
+    }
+
+    /**
+     * Atualiza nome e papel a cada login.
+     *
+     * @param novoNome nome vindo do Google
+     * @param novoPapel papel atual
+     */
+    public void atualizar(String novoNome, Papel novoPapel) {
+        this.nome = novoNome;
+        this.papel = novoPapel;
     }
 
     /**
