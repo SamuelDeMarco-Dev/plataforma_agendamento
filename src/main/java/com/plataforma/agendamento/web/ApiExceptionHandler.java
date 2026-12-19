@@ -1,6 +1,11 @@
 package com.plataforma.agendamento.web;
 
 import com.plataforma.agendamento.application.ServicoNaoEncontradoException;
+import com.plataforma.agendamento.application.agendamento.AgendamentoNaoEncontradoException;
+import com.plataforma.agendamento.application.agendamento.ConflitoAgendamentoException;
+import com.plataforma.agendamento.application.agendamento.RegraAgendamentoException;
+import com.plataforma.agendamento.application.cliente.ClienteNaoEncontradoException;
+import com.plataforma.agendamento.application.cliente.EmailJaCadastradoException;
 import java.time.OffsetDateTime;
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -11,29 +16,66 @@ import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.server.ResponseStatusException;
 
 /**
- * Converte exceções da API de serviços em {@link ErroResponse}.
+ * Tratamento global de erros da API: toda falha vira um {@link ErroResponse}.
  */
-@RestControllerAdvice(assignableTypes = ServicoController.class)
+@RestControllerAdvice
 public class ApiExceptionHandler {
 
     /**
-     * Trata recurso inexistente.
+     * Recurso inexistente: 404.
      *
      * @param ex exceção
      * @return 404
      */
-    @ExceptionHandler(ServicoNaoEncontradoException.class)
-    public ResponseEntity<ErroResponse> naoEncontrado(ServicoNaoEncontradoException ex) {
+    @ExceptionHandler({ServicoNaoEncontradoException.class, ClienteNaoEncontradoException.class,
+        AgendamentoNaoEncontradoException.class})
+    public ResponseEntity<ErroResponse> naoEncontrado(RuntimeException ex) {
         return erro(HttpStatus.NOT_FOUND, ex.getMessage(), Map.of());
     }
 
     /**
-     * Trata falhas de Bean Validation.
+     * Conflito de estado (e-mail duplicado, sobreposição de agendamento): 409.
      *
      * @param ex exceção
-     * @return 400 com erros por campo
+     * @return 409
+     */
+    @ExceptionHandler({EmailJaCadastradoException.class, ConflitoAgendamentoException.class})
+    public ResponseEntity<ErroResponse> conflito(RuntimeException ex) {
+        return erro(HttpStatus.CONFLICT, ex.getMessage(), Map.of());
+    }
+
+    /**
+     * Regra de negócio violada: 422.
+     *
+     * @param ex exceção
+     * @return 422
+     */
+    @ExceptionHandler(RegraAgendamentoException.class)
+    public ResponseEntity<ErroResponse> regra(RegraAgendamentoException ex) {
+        return erro(HttpStatus.UNPROCESSABLE_ENTITY, ex.getMessage(), Map.of());
+    }
+
+    /**
+     * Erros sinalizados com {@link ResponseStatusException}: mantém o status.
+     *
+     * @param ex exceção
+     * @return status da exceção
+     */
+    @ExceptionHandler(ResponseStatusException.class)
+    public ResponseEntity<ErroResponse> status(ResponseStatusException ex) {
+        HttpStatus status = HttpStatus.valueOf(ex.getStatusCode().value());
+        String mensagem = ex.getReason() != null ? ex.getReason() : status.getReasonPhrase();
+        return erro(status, mensagem, Map.of());
+    }
+
+    /**
+     * Falhas de Bean Validation: 400 com erros por campo.
+     *
+     * @param ex exceção
+     * @return 400
      */
     @ExceptionHandler(MethodArgumentNotValidException.class)
     public ResponseEntity<ErroResponse> validacao(MethodArgumentNotValidException ex) {
@@ -45,7 +87,7 @@ public class ApiExceptionHandler {
     }
 
     /**
-     * Trata corpo JSON ilegível.
+     * Corpo JSON ilegível: 400.
      *
      * @param ex exceção
      * @return 400

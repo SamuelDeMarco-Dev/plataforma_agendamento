@@ -12,9 +12,11 @@ Documento vivo: **todo PR (MR) que alterar funcionalidades, testes ou arquitetur
 | Health check | `GET /actuator/health` | #1 |
 | Banco de dados | PostgreSQL 16 via Docker Compose, com healthcheck e volume persistente | #2 |
 | Migrations | Flyway; `V1__init.sql` cria `app_info` (valida o pipeline) | #2 |
-| Cadastro de clientes | API REST `/api/clientes`: `GET` (lista por nome), `GET /{id}`, `POST` (201), `PUT /{id}`, `DELETE /{id}` (204); nome, e-mail único (normalizado em minúsculas; duplicado → 409) e telefone; validação → 400 com `erros` por campo; inexistente → 404 | #15 |
-| CRUD de serviços | `GET/POST /api/servicos`, `GET/PUT/DELETE /api/servicos/{id}`; Bean Validation e erros padronizados (`ErroResponse`) via `@RestControllerAdvice` escopado ao `ServicoController` | #13 |
+| Cadastro de clientes | API REST `/api/clientes`: `GET` (lista por nome), `GET /{id}`, `POST` (201), `PUT /{id}`, `DELETE /{id}` (204); nome, e-mail único (normalizado em minúsculas; duplicado → 409) e telefone; validação → 400 com `campos` por campo; inexistente → 404 | #15 |
+| CRUD de serviços | `GET/POST /api/servicos`, `GET/PUT/DELETE /api/servicos/{id}`; Bean Validation e erros padronizados (`ErroResponse`) | #13 |
 | Profissionais | CRUD REST em `/api/profissionais` (nome, e-mail único, ativo, `servicoIds` atendidos); 404/409 em inexistente/e-mail duplicado; serviço inexistente → 400 | #14 |
+| Agendamentos | API REST `/api/agendamentos`: `GET`, `GET /{id}`, `POST` (201), `PATCH /{id}/cancelar`; fim calculado pela duração do serviço; status `AGENDADO`/`CANCELADO`. Regras: dentro do horário de atendimento do profissional, profissional atende o serviço, não no passado, referências existentes/ativas (violação → 422); sobreposição com agendamento ativo do profissional → 409 | #16 |
+| Tratamento de erros | `@RestControllerAdvice` global (`ApiExceptionHandler`): toda falha responde `ErroResponse {timestamp, status, erro, mensagem, campos}` — 400 validação/JSON, 404, 409, 422 e `ResponseStatusException` | #16 |
 | Horários de atendimento | `GET/POST /api/profissionais/{id}/horarios` e `DELETE .../horarios/{horarioId}` (dia da semana, início, fim); rejeita fim ≤ início (400) e sobreposição no mesmo dia (409) | #14 |
 
 ### Planejadas
@@ -31,6 +33,7 @@ Domínio de agendamento (serviços, horários, agendamentos): a ser descrito aqu
 | `ServicoControllerTest` | Integração (`@SpringBootTest` + MockMvc, H2) | Ciclo CRUD completo, validação 400 com erros por campo, JSON inválido e 404 |
 | `ProfissionalControllerTest` | Integração (`@SpringBootTest` + MockMvc, H2) | CRUD de profissionais, validação, e-mail duplicado, horários (criação, ordenação, sobreposição, intervalo inválido, remoção) |
 | `HorarioAtendimentoTest` | Unitário | Intervalo inválido e regra de sobreposição |
+| `AgendamentoControllerTest` | Integração (`@SpringBootTest` + MockMvc, H2) | Criação com fim calculado, conflito (409), cancelamento libera horário, passado/fora do atendimento/serviço não atendido/referência inexistente (422), validação (400), 404 e formato padronizado de erro |
 
 - Perfil `test` usa H2 em memória (`MODE=PostgreSQL`): os testes não exigem Docker.
 - Comando: `./mvnw verify` (testes + Checkstyle + Javadoc + JaCoCo).
@@ -69,6 +72,7 @@ Comuns (`application.properties`): `ddl-auto=validate` (o schema é responsabili
 | `V2__servicos.sql` | Tabela `servico (id, nome, descricao, duracao_minutos, preco, ativo)` |
 | `V3__profissionais_horarios.sql` | `profissional`, `profissional_servico (profissional_id, servico_id → servico)` e `horario_atendimento` (check `inicio < fim`) |
 | `V4__cria_cliente.sql` | Tabela `cliente (id, nome, email, telefone)` com `email` único (`uk_cliente_email`) |
+| `V5__agendamentos.sql` | Tabela `agendamento (cliente_id, profissional_id, servico_id, inicio, fim, status)` com check `inicio < fim` e índice `(profissional_id, inicio)` |
 
 Novas migrations seguem `V<n>__<descricao>.sql`; nunca altere uma migration já aplicada.
 
@@ -91,3 +95,4 @@ Novas migrations seguem `V<n>__<descricao>.sql`; nunca altere uma migration já 
 | #15 | Cadastro de clientes: entidade `Cliente`, migration V4 e API REST `/api/clientes` |
 | #13 | CRUD de serviços (`/api/servicos`), migration V2, tratamento de erros padronizado |
 | #14 | Profissionais e horários de atendimento (V3, `/api/profissionais`) |
+| #16 | Agendamentos com validação de conflito (V5, `/api/agendamentos`) e tratamento de erros global unificado |
