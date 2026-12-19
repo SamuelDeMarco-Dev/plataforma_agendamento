@@ -46,6 +46,26 @@ Variáveis de conexão (perfil `dev`), com seus valores padrão:
 
 Para parar o banco: `docker compose down` (adicione `-v` para apagar os dados).
 
+## Documentação da API (Swagger) e autenticação
+
+Com a aplicação rodando, o Swagger UI fica em `http://localhost:8080/swagger-ui.html` e a especificação OpenAPI em `http://localhost:8080/v3/api-docs` (ambos públicos, sem token).
+
+Os endpoints `/api/**` (exceto `/api/auth/**`) exigem JWT:
+
+1. Obtenha um token em `POST /api/auth/registro` (cria usuário `CLIENTE`) ou `POST /api/auth/login`:
+   ```bash
+   curl -s -X POST localhost:8080/api/auth/login -H 'Content-Type: application/json' \
+     -d '{"email":"admin@exemplo.com","senha":"senha-forte"}'
+   ```
+   A resposta traz `{token, tipo, expiraEmSegundos, papel}`.
+2. No Swagger UI, clique em **Authorize** (esquema `bearerAuth`), cole apenas o valor de `token` e confirme; as chamadas seguintes enviam `Authorization: Bearer <token>`.
+
+**Primeiro ADMIN:** o registro público cria apenas `CLIENTE`. Para ter um administrador, defina `ADMIN_EMAIL` e `ADMIN_SENHA` antes de subir a aplicação (`AdminInicial`): se ambos estiverem definidos e o e-mail ainda não existir, o usuário `ADMIN` é criado na inicialização.
+
+```bash
+ADMIN_EMAIL=admin@exemplo.com ADMIN_SENHA=senha-forte ./mvnw spring-boot:run
+```
+
 ## Testes e verificação
 
 ```bash

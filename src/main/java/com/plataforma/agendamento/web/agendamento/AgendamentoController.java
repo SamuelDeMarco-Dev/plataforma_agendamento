@@ -1,6 +1,7 @@
 package com.plataforma.agendamento.web.agendamento;
 
 import com.plataforma.agendamento.application.agendamento.AgendamentoService;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import java.util.List;
 import org.springframework.http.HttpStatus;
@@ -17,6 +18,7 @@ import org.springframework.web.bind.annotation.RestController;
  * API REST de agendamentos ({@code /api/agendamentos}).
  */
 @RestController
+@Tag(name = "Agendamentos", description = "Criação, cancelamento e remarcação de agendamentos")
 @RequestMapping("/api/agendamentos")
 public class AgendamentoController {
 

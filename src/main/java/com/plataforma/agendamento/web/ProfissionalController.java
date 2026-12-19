@@ -5,6 +5,7 @@ import com.plataforma.agendamento.web.dto.HorarioRequest;
 import com.plataforma.agendamento.web.dto.HorarioResponse;
 import com.plataforma.agendamento.web.dto.ProfissionalRequest;
 import com.plataforma.agendamento.web.dto.ProfissionalResponse;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import java.util.List;
 import org.springframework.http.HttpStatus;
@@ -22,6 +23,7 @@ import org.springframework.web.bind.annotation.RestController;
  * API REST de profissionais ({@code /api/profissionais}) e seus horários de atendimento.
  */
 @RestController
+@Tag(name = "Profissionais", description = "Cadastro de profissionais e horários de atendimento (escrita: ADMIN)")
 @RequestMapping("/api/profissionais")
 public class ProfissionalController {
 
