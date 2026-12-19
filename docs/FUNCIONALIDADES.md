@@ -17,6 +17,7 @@ Documento vivo: **todo PR (MR) que alterar funcionalidades, testes ou arquitetur
 | Profissionais | CRUD REST em `/api/profissionais` (nome, e-mail único, ativo, `servicoIds` atendidos); 404/409 em inexistente/e-mail duplicado; serviço inexistente → 400 | #14 |
 | Agendamentos | API REST `/api/agendamentos`: `GET`, `GET /{id}`, `POST` (201), `PATCH /{id}/cancelar`, `PATCH /{id}/remarcar` (`{inicio}`); fim calculado pela duração do serviço; status `AGENDADO`/`CANCELADO`. Regras: dentro do horário de atendimento do profissional, profissional atende o serviço, não no passado, referências existentes/ativas (violação → 422); sobreposição com agendamento ativo do profissional → 409. Transições: só `AGENDADO` pode ser cancelado ou remarcado (senão 409); remarcação recalcula o fim e revalida passado, horário de atendimento e conflito ignorando o próprio agendamento | #16, #17 |
 | Tratamento de erros | `@RestControllerAdvice` global (`ApiExceptionHandler`): toda falha responde `ErroResponse {timestamp, status, erro, mensagem, campos}` — 400 validação/JSON, 404, 409, 422 e `ResponseStatusException` | #16 |
+| Autenticação JWT | Spring Security stateless com JWT HS256: `POST /api/auth/registro` (cria usuário `CLIENTE`, 201) e `POST /api/auth/login` retornam `{token, tipo, expiraEmSegundos, papel}`; `/api/**` exige `Authorization: Bearer <token>` (exceto `/api/auth/**`). Papéis: `ADMIN` (escrita em `/api/servicos` e `/api/profissionais`, `DELETE /api/clientes/{id}`) e `CLIENTE` (demais endpoints autenticados, leitura de serviços/profissionais). Sem token/token inválido/credenciais erradas → 401; papel insuficiente → 403 (ambos em `ErroResponse`). Admin inicial opcional via `ADMIN_EMAIL`/`ADMIN_SENHA` | #18 |
 | Horários de atendimento | `GET/POST /api/profissionais/{id}/horarios` e `DELETE .../horarios/{horarioId}` (dia da semana, início, fim); rejeita fim ≤ início (400) e sobreposição no mesmo dia (409) | #14 |
 
 ### Planejadas
@@ -33,8 +34,10 @@ Domínio de agendamento (serviços, horários, agendamentos): a ser descrito aqu
 | `ServicoControllerTest` | Integração (`@SpringBootTest` + MockMvc, H2) | Ciclo CRUD completo, validação 400 com erros por campo, JSON inválido e 404 |
 | `ProfissionalControllerTest` | Integração (`@SpringBootTest` + MockMvc, H2) | CRUD de profissionais, validação, e-mail duplicado, horários (criação, ordenação, sobreposição, intervalo inválido, remoção) |
 | `HorarioAtendimentoTest` | Unitário | Intervalo inválido e regra de sobreposição |
+| `AuthControllerTest` | Integração (`@SpringBootTest` + MockMvc, H2) | Registro (201, e-mail normalizado, duplicado 409, validação 400), login (token, credenciais inválidas 401), 401 sem token/token inválido, 403 para `CLIENTE` em escrita restrita, `ADMIN` com token cria serviço, admin inicial |
 | `AgendamentoControllerTest` | Integração (`@SpringBootTest` + MockMvc, H2) | Criação com fim calculado, conflito (409), cancelamento libera horário, passado/fora do atendimento/serviço não atendido/referência inexistente (422), validação (400), 404 e formato padronizado de erro; remarcação (sucesso, conflito 409, regras 422) e transições inválidas (cancelar/remarcar cancelado → 409) |
 
+- Testes MockMvc existentes rodam autenticados com `@WithMockUser(roles = "ADMIN")`; o perfil `test` define um `app.jwt.secret` fixo só para testes.
 - Perfil `test` usa H2 em memória (`MODE=PostgreSQL`): os testes não exigem Docker.
 - Comando: `./mvnw verify` (testes + Checkstyle + Javadoc + JaCoCo).
 - Cobertura mínima: 80% de linhas (`jacoco.minimum.coverage`); abaixo disso o build falha.
@@ -64,6 +67,8 @@ Dependências fluem `web → application → domain`; `infrastructure` implement
 
 Comuns (`application.properties`): `ddl-auto=validate` (o schema é responsabilidade exclusiva do Flyway), `open-in-view=false`, migrations em `classpath:db/migration`.
 
+Segurança: `app.jwt.secret=${JWT_SECRET}` (obrigatório, ≥ 32 bytes; nunca commitar valor real), `app.jwt.expiracao-minutos=${JWT_EXPIRACAO_MINUTOS:60}`, `app.admin.email`/`app.admin.senha` (`ADMIN_EMAIL`/`ADMIN_SENHA`, opcionais). Configuração em `infrastructure.security.SecurityConfig`; 401/403 são encaminhados ao `ApiExceptionHandler`.
+
 ### Banco de dados
 
 | Migration | Conteúdo |
@@ -73,6 +78,7 @@ Comuns (`application.properties`): `ddl-auto=validate` (o schema é responsabili
 | `V3__profissionais_horarios.sql` | `profissional`, `profissional_servico (profissional_id, servico_id → servico)` e `horario_atendimento` (check `inicio < fim`) |
 | `V4__cria_cliente.sql` | Tabela `cliente (id, nome, email, telefone)` com `email` único (`uk_cliente_email`) |
 | `V5__agendamentos.sql` | Tabela `agendamento (cliente_id, profissional_id, servico_id, inicio, fim, status)` com check `inicio < fim` e índice `(profissional_id, inicio)` |
+| `V6__usuarios.sql` | Tabela `usuario (id, email, senha_hash, papel)` com `email` único e check `papel IN ('ADMIN','CLIENTE')`; senha em BCrypt |
 
 Novas migrations seguem `V<n>__<descricao>.sql`; nunca altere uma migration já aplicada.
 
@@ -97,3 +103,4 @@ Novas migrations seguem `V<n>__<descricao>.sql`; nunca altere uma migration já 
 | #14 | Profissionais e horários de atendimento (V3, `/api/profissionais`) |
 | #16 | Agendamentos com validação de conflito (V5, `/api/agendamentos`) e tratamento de erros global unificado |
 | #17 | Cancelamento com transição de status válida e remarcação (`PATCH /api/agendamentos/{id}/remarcar`) com revalidação de conflito; sem nova migration |
+| #18 | Autenticação JWT com Spring Security (V6 `usuario`, `/api/auth/registro` e `/api/auth/login`, papéis `ADMIN`/`CLIENTE`, 401/403 padronizados) |
