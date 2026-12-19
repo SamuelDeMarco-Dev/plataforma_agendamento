@@ -2,6 +2,7 @@ package com.plataforma.agendamento.web;
 
 import com.plataforma.agendamento.application.ServicoService;
 import com.plataforma.agendamento.domain.Servico;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import java.net.URI;
 import java.util.List;
@@ -19,6 +20,7 @@ import org.springframework.web.bind.annotation.RestController;
  * API REST do CRUD de serviços em {@code /api/servicos}.
  */
 @RestController
+@Tag(name = "Serviços", description = "Cadastro de serviços (escrita: ADMIN)")
 @RequestMapping("/api/servicos")
 public class ServicoController {
 

@@ -1,6 +1,7 @@
 package com.plataforma.agendamento.web.cliente;
 
 import com.plataforma.agendamento.application.cliente.ClienteService;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import java.net.URI;
 import java.util.List;
@@ -20,6 +21,7 @@ import org.springframework.web.bind.annotation.RestController;
  * API REST de clientes ({@code /api/clientes}).
  */
 @RestController
+@Tag(name = "Clientes", description = "Cadastro de clientes (remoção: ADMIN)")
 @RequestMapping("/api/clientes")
 public class ClienteController {
 

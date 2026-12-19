@@ -18,6 +18,7 @@ Documento vivo: **todo PR (MR) que alterar funcionalidades, testes ou arquitetur
 | Agendamentos | API REST `/api/agendamentos`: `GET`, `GET /{id}`, `POST` (201), `PATCH /{id}/cancelar`, `PATCH /{id}/remarcar` (`{inicio}`); fim calculado pela duração do serviço; status `AGENDADO`/`CANCELADO`. Regras: dentro do horário de atendimento do profissional, profissional atende o serviço, não no passado, referências existentes/ativas (violação → 422); sobreposição com agendamento ativo do profissional → 409. Transições: só `AGENDADO` pode ser cancelado ou remarcado (senão 409); remarcação recalcula o fim e revalida passado, horário de atendimento e conflito ignorando o próprio agendamento | #16, #17 |
 | Tratamento de erros | `@RestControllerAdvice` global (`ApiExceptionHandler`): toda falha responde `ErroResponse {timestamp, status, erro, mensagem, campos}` — 400 validação/JSON, 404, 409, 422 e `ResponseStatusException` | #16 |
 | Autenticação JWT | Spring Security stateless com JWT HS256: `POST /api/auth/registro` (cria usuário `CLIENTE`, 201) e `POST /api/auth/login` retornam `{token, tipo, expiraEmSegundos, papel}`; `/api/**` exige `Authorization: Bearer <token>` (exceto `/api/auth/**`). Papéis: `ADMIN` (escrita em `/api/servicos` e `/api/profissionais`, `DELETE /api/clientes/{id}`) e `CLIENTE` (demais endpoints autenticados, leitura de serviços/profissionais). Sem token/token inválido/credenciais erradas → 401; papel insuficiente → 403 (ambos em `ErroResponse`). Admin inicial opcional via `ADMIN_EMAIL`/`ADMIN_SENHA` | #18 |
+| Documentação OpenAPI/Swagger | springdoc-openapi: Swagger UI em `/swagger-ui.html` e especificação em `/v3/api-docs`, públicos (`permitAll`); esquema `bearerAuth` (HTTP bearer, JWT) aplicado globalmente, exceto em `/api/auth/**`; endpoints agrupados por tags | #19 |
 | Horários de atendimento | `GET/POST /api/profissionais/{id}/horarios` e `DELETE .../horarios/{horarioId}` (dia da semana, início, fim); rejeita fim ≤ início (400) e sobreposição no mesmo dia (409) | #14 |
 
 ### Planejadas
@@ -35,6 +36,7 @@ Domínio de agendamento (serviços, horários, agendamentos): a ser descrito aqu
 | `ProfissionalControllerTest` | Integração (`@SpringBootTest` + MockMvc, H2) | CRUD de profissionais, validação, e-mail duplicado, horários (criação, ordenação, sobreposição, intervalo inválido, remoção) |
 | `HorarioAtendimentoTest` | Unitário | Intervalo inválido e regra de sobreposição |
 | `AuthControllerTest` | Integração (`@SpringBootTest` + MockMvc, H2) | Registro (201, e-mail normalizado, duplicado 409, validação 400), login (token, credenciais inválidas 401), 401 sem token/token inválido, 403 para `CLIENTE` em escrita restrita, `ADMIN` com token cria serviço, admin inicial |
+| `OpenApiDocsTest` | Integração (`@SpringBootTest` + MockMvc, H2) | `/v3/api-docs` e Swagger UI respondem 200 sem token; esquema `bearerAuth` (bearer/JWT) presente |
 | `AgendamentoControllerTest` | Integração (`@SpringBootTest` + MockMvc, H2) | Criação com fim calculado, conflito (409), cancelamento libera horário, passado/fora do atendimento/serviço não atendido/referência inexistente (422), validação (400), 404 e formato padronizado de erro; remarcação (sucesso, conflito 409, regras 422) e transições inválidas (cancelar/remarcar cancelado → 409) |
 
 - Testes MockMvc existentes rodam autenticados com `@WithMockUser(roles = "ADMIN")`; o perfil `test` define um `app.jwt.secret` fixo só para testes.
@@ -104,3 +106,4 @@ Novas migrations seguem `V<n>__<descricao>.sql`; nunca altere uma migration já 
 | #16 | Agendamentos com validação de conflito (V5, `/api/agendamentos`) e tratamento de erros global unificado |
 | #17 | Cancelamento com transição de status válida e remarcação (`PATCH /api/agendamentos/{id}/remarcar`) com revalidação de conflito; sem nova migration |
 | #18 | Autenticação JWT com Spring Security (V6 `usuario`, `/api/auth/registro` e `/api/auth/login`, papéis `ADMIN`/`CLIENTE`, 401/403 padronizados) |
+| #19 | Documentação OpenAPI/Swagger (springdoc), esquema `bearerAuth` JWT, `/swagger-ui/**` e `/v3/api-docs/**` públicos; sem nova migration |
