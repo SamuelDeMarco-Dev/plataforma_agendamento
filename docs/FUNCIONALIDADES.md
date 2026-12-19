@@ -13,6 +13,7 @@ Documento vivo: **todo PR (MR) que alterar funcionalidades, testes ou arquitetur
 | Banco de dados | PostgreSQL 16 via Docker Compose, com healthcheck e volume persistente | #2 |
 | Migrations | Flyway; `V1__init.sql` cria `app_info` (valida o pipeline) | #2 |
 | Cadastro de clientes | API REST `/api/clientes`: `GET` (lista por nome), `GET /{id}`, `POST` (201), `PUT /{id}`, `DELETE /{id}` (204); nome, e-mail único (normalizado em minúsculas; duplicado → 409) e telefone; validação → 400 com `erros` por campo; inexistente → 404 | #15 |
+| CRUD de serviços | `GET/POST /api/servicos`, `GET/PUT/DELETE /api/servicos/{id}`; Bean Validation e erros padronizados (`ErroResponse`) via `@RestControllerAdvice` escopado ao `ServicoController` | #13 |
 
 ### Planejadas
 
@@ -24,6 +25,8 @@ Domínio de agendamento (serviços, horários, agendamentos): a ser descrito aqu
 |---|---|---|
 | `AgendamentoApplicationTests.contextLoads` | Integração (`@SpringBootTest`, perfil `test`) | Contexto Spring sobe, Flyway aplica as migrations no H2 e o Hibernate valida o schema |
 | `ClienteControllerTest` | Integração (`@SpringBootTest` + MockMvc, perfil `test`) | CRUD de `/api/clientes`, normalização de e-mail, conflito de e-mail (409), validação (400) e 404 |
+| `ServicoServiceTest` | Unitário (Mockito) | Criação, atualização, busca inexistente (404) e remoção de serviços |
+| `ServicoControllerTest` | Integração (`@SpringBootTest` + MockMvc, H2) | Ciclo CRUD completo, validação 400 com erros por campo, JSON inválido e 404 |
 
 - Perfil `test` usa H2 em memória (`MODE=PostgreSQL`): os testes não exigem Docker.
 - Comando: `./mvnw verify` (testes + Checkstyle + Javadoc + JaCoCo).
@@ -60,6 +63,7 @@ Comuns (`application.properties`): `ddl-auto=validate` (o schema é responsabili
 |---|---|
 | `V1__init.sql` | Tabela `app_info (id, versao, criado_em)` com registro da versão `0.0.1` |
 | `V4__cria_cliente.sql` | Tabela `cliente (id, nome, email, telefone)` com `email` único (`uk_cliente_email`) |
+| `V2__servicos.sql` | Tabela `servico (id, nome, descricao, duracao_minutos, preco, ativo)` |
 
 Novas migrations seguem `V<n>__<descricao>.sql`; nunca altere uma migration já aplicada.
 
@@ -80,3 +84,4 @@ Novas migrations seguem `V<n>__<descricao>.sql`; nunca altere uma migration já 
 | #5 | Padrão de contribuição (CONTRIBUTING, template de PR, AGENTS/CLAUDE.md) |
 | #6 | README geral e este documento |
 | #15 | Cadastro de clientes: entidade `Cliente`, migration V4 e API REST `/api/clientes` |
+| #13 | CRUD de serviços (`/api/servicos`), migration V2, tratamento de erros padronizado |
