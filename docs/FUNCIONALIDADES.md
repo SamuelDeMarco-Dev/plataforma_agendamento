@@ -15,7 +15,7 @@ Documento vivo: **todo PR (MR) que alterar funcionalidades, testes ou arquitetur
 | Cadastro de clientes | API REST `/api/clientes`: `GET` (lista por nome), `GET /{id}`, `POST` (201), `PUT /{id}`, `DELETE /{id}` (204); nome, e-mail único (normalizado em minúsculas; duplicado → 409) e telefone; validação → 400 com `campos` por campo; inexistente → 404 | #15 |
 | CRUD de serviços | `GET/POST /api/servicos`, `GET/PUT/DELETE /api/servicos/{id}`; Bean Validation e erros padronizados (`ErroResponse`) | #13 |
 | Profissionais | CRUD REST em `/api/profissionais` (nome, e-mail único, ativo, `servicoIds` atendidos); 404/409 em inexistente/e-mail duplicado; serviço inexistente → 400 | #14 |
-| Agendamentos | API REST `/api/agendamentos`: `GET`, `GET /{id}`, `POST` (201), `PATCH /{id}/cancelar`; fim calculado pela duração do serviço; status `AGENDADO`/`CANCELADO`. Regras: dentro do horário de atendimento do profissional, profissional atende o serviço, não no passado, referências existentes/ativas (violação → 422); sobreposição com agendamento ativo do profissional → 409 | #16 |
+| Agendamentos | API REST `/api/agendamentos`: `GET`, `GET /{id}`, `POST` (201), `PATCH /{id}/cancelar`, `PATCH /{id}/remarcar` (`{inicio}`); fim calculado pela duração do serviço; status `AGENDADO`/`CANCELADO`. Regras: dentro do horário de atendimento do profissional, profissional atende o serviço, não no passado, referências existentes/ativas (violação → 422); sobreposição com agendamento ativo do profissional → 409. Transições: só `AGENDADO` pode ser cancelado ou remarcado (senão 409); remarcação recalcula o fim e revalida passado, horário de atendimento e conflito ignorando o próprio agendamento | #16, #17 |
 | Tratamento de erros | `@RestControllerAdvice` global (`ApiExceptionHandler`): toda falha responde `ErroResponse {timestamp, status, erro, mensagem, campos}` — 400 validação/JSON, 404, 409, 422 e `ResponseStatusException` | #16 |
 | Horários de atendimento | `GET/POST /api/profissionais/{id}/horarios` e `DELETE .../horarios/{horarioId}` (dia da semana, início, fim); rejeita fim ≤ início (400) e sobreposição no mesmo dia (409) | #14 |
 
@@ -33,7 +33,7 @@ Domínio de agendamento (serviços, horários, agendamentos): a ser descrito aqu
 | `ServicoControllerTest` | Integração (`@SpringBootTest` + MockMvc, H2) | Ciclo CRUD completo, validação 400 com erros por campo, JSON inválido e 404 |
 | `ProfissionalControllerTest` | Integração (`@SpringBootTest` + MockMvc, H2) | CRUD de profissionais, validação, e-mail duplicado, horários (criação, ordenação, sobreposição, intervalo inválido, remoção) |
 | `HorarioAtendimentoTest` | Unitário | Intervalo inválido e regra de sobreposição |
-| `AgendamentoControllerTest` | Integração (`@SpringBootTest` + MockMvc, H2) | Criação com fim calculado, conflito (409), cancelamento libera horário, passado/fora do atendimento/serviço não atendido/referência inexistente (422), validação (400), 404 e formato padronizado de erro |
+| `AgendamentoControllerTest` | Integração (`@SpringBootTest` + MockMvc, H2) | Criação com fim calculado, conflito (409), cancelamento libera horário, passado/fora do atendimento/serviço não atendido/referência inexistente (422), validação (400), 404 e formato padronizado de erro; remarcação (sucesso, conflito 409, regras 422) e transições inválidas (cancelar/remarcar cancelado → 409) |
 
 - Perfil `test` usa H2 em memória (`MODE=PostgreSQL`): os testes não exigem Docker.
 - Comando: `./mvnw verify` (testes + Checkstyle + Javadoc + JaCoCo).
@@ -96,3 +96,4 @@ Novas migrations seguem `V<n>__<descricao>.sql`; nunca altere uma migration já 
 | #13 | CRUD de serviços (`/api/servicos`), migration V2, tratamento de erros padronizado |
 | #14 | Profissionais e horários de atendimento (V3, `/api/profissionais`) |
 | #16 | Agendamentos com validação de conflito (V5, `/api/agendamentos`) e tratamento de erros global unificado |
+| #17 | Cancelamento com transição de status válida e remarcação (`PATCH /api/agendamentos/{id}/remarcar`) com revalidação de conflito; sem nova migration |

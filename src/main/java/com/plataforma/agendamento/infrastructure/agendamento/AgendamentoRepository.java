@@ -26,4 +26,20 @@ public interface AgendamentoRepository extends JpaRepository<Agendamento, Long> 
     boolean existeSobreposicao(@Param("profissionalId") Long profissionalId,
             @Param("status") StatusAgendamento status, @Param("inicio") LocalDateTime inicio,
             @Param("fim") LocalDateTime fim);
+
+    /**
+     * Como {@link #existeSobreposicao}, mas ignorando o próprio agendamento (usado na remarcação).
+     *
+     * @param profissionalId profissional
+     * @param status status considerado ativo
+     * @param inicio início do intervalo
+     * @param fim fim do intervalo
+     * @param ignorarId agendamento a desconsiderar
+     * @return {@code true} se houver sobreposição
+     */
+    @Query("select count(a) > 0 from Agendamento a where a.profissional.id = :profissionalId"
+            + " and a.status = :status and a.inicio < :fim and a.fim > :inicio and a.id <> :ignorarId")
+    boolean existeSobreposicaoExceto(@Param("profissionalId") Long profissionalId,
+            @Param("status") StatusAgendamento status, @Param("inicio") LocalDateTime inicio,
+            @Param("fim") LocalDateTime fim, @Param("ignorarId") Long ignorarId);
 }

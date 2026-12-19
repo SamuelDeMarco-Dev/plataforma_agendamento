@@ -95,16 +95,12 @@ public class AgendamentoService {
         Servico servico = servicos.findById(servicoId)
                 .filter(Servico::isAtivo)
                 .orElseThrow(() -> new RegraAgendamentoException("Serviço inexistente ou inativo: " + servicoId));
-        if (!inicio.isAfter(LocalDateTime.now(clock))) {
-            throw new RegraAgendamentoException("Não é possível agendar no passado");
-        }
+        validarNaoPassado(inicio);
         if (!profissional.getServicoIds().contains(servicoId)) {
             throw new RegraAgendamentoException("Profissional não atende o serviço informado");
         }
         LocalDateTime fim = Agendamento.calcularFim(inicio, servico);
-        if (!dentroDoAtendimento(profissionalId, inicio, fim)) {
-            throw new RegraAgendamentoException("Fora do horário de atendimento do profissional");
-        }
+        validarAtendimento(profissionalId, inicio, fim);
         if (agendamentos.existeSobreposicao(profissionalId, StatusAgendamento.AGENDADO, inicio, fim)) {
             throw new ConflitoAgendamentoException();
         }
@@ -117,11 +113,56 @@ public class AgendamentoService {
      * @param id id
      * @return agendamento cancelado
      * @throws AgendamentoNaoEncontradoException se não existir
+     * @throws TransicaoStatusInvalidaException se já estiver cancelado
      */
     public Agendamento cancelar(Long id) {
         Agendamento agendamento = buscar(id);
+        if (!agendamento.isAtivo()) {
+            throw new TransicaoStatusInvalidaException("cancelar", agendamento.getStatus());
+        }
         agendamento.cancelar();
         return agendamento;
+    }
+
+    /**
+     * Remarca um agendamento ativo para um novo início, revalidando passado, horário de atendimento
+     * e conflito com os demais agendamentos ativos do profissional.
+     *
+     * @param id id
+     * @param novoInicio novo início
+     * @return agendamento remarcado
+     * @throws AgendamentoNaoEncontradoException se não existir
+     * @throws TransicaoStatusInvalidaException se não estiver ativo
+     * @throws RegraAgendamentoException se violar alguma regra de negócio
+     * @throws ConflitoAgendamentoException se sobrepor outro agendamento ativo do profissional
+     */
+    public Agendamento remarcar(Long id, LocalDateTime novoInicio) {
+        Agendamento agendamento = buscar(id);
+        if (!agendamento.isAtivo()) {
+            throw new TransicaoStatusInvalidaException("remarcar", agendamento.getStatus());
+        }
+        validarNaoPassado(novoInicio);
+        Long profissionalId = agendamento.getProfissional().getId();
+        LocalDateTime fim = Agendamento.calcularFim(novoInicio, agendamento.getServico());
+        validarAtendimento(profissionalId, novoInicio, fim);
+        if (agendamentos.existeSobreposicaoExceto(profissionalId, StatusAgendamento.AGENDADO, novoInicio, fim,
+                id)) {
+            throw new ConflitoAgendamentoException();
+        }
+        agendamento.remarcar(novoInicio);
+        return agendamento;
+    }
+
+    private void validarNaoPassado(LocalDateTime inicio) {
+        if (!inicio.isAfter(LocalDateTime.now(clock))) {
+            throw new RegraAgendamentoException("Não é possível agendar no passado");
+        }
+    }
+
+    private void validarAtendimento(Long profissionalId, LocalDateTime inicio, LocalDateTime fim) {
+        if (!dentroDoAtendimento(profissionalId, inicio, fim)) {
+            throw new RegraAgendamentoException("Fora do horário de atendimento do profissional");
+        }
     }
 
     private boolean dentroDoAtendimento(Long profissionalId, LocalDateTime inicio, LocalDateTime fim) {

@@ -4,6 +4,7 @@ import com.plataforma.agendamento.application.ServicoNaoEncontradoException;
 import com.plataforma.agendamento.application.agendamento.AgendamentoNaoEncontradoException;
 import com.plataforma.agendamento.application.agendamento.ConflitoAgendamentoException;
 import com.plataforma.agendamento.application.agendamento.RegraAgendamentoException;
+import com.plataforma.agendamento.application.agendamento.TransicaoStatusInvalidaException;
 import com.plataforma.agendamento.application.cliente.ClienteNaoEncontradoException;
 import com.plataforma.agendamento.application.cliente.EmailJaCadastradoException;
 import java.time.OffsetDateTime;
@@ -37,12 +38,13 @@ public class ApiExceptionHandler {
     }
 
     /**
-     * Conflito de estado (e-mail duplicado, sobreposição de agendamento): 409.
+     * Conflito de estado (e-mail duplicado, sobreposição de agendamento, transição de status inválida): 409.
      *
      * @param ex exceção
      * @return 409
      */
-    @ExceptionHandler({EmailJaCadastradoException.class, ConflitoAgendamentoException.class})
+    @ExceptionHandler({EmailJaCadastradoException.class, ConflitoAgendamentoException.class,
+        TransicaoStatusInvalidaException.class})
     public ResponseEntity<ErroResponse> conflito(RuntimeException ex) {
         return erro(HttpStatus.CONFLICT, ex.getMessage(), Map.of());
     }

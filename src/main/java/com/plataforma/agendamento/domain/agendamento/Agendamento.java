@@ -85,10 +85,40 @@ public class Agendamento {
     }
 
     /**
-     * Cancela o agendamento, liberando o horário.
+     * Indica se o agendamento está ativo ({@link StatusAgendamento#AGENDADO}).
+     *
+     * @return {@code true} se ativo
+     */
+    public boolean isAtivo() {
+        return status == StatusAgendamento.AGENDADO;
+    }
+
+    /**
+     * Cancela o agendamento, liberando o horário. Só é válido a partir de {@link StatusAgendamento#AGENDADO}.
+     *
+     * @throws IllegalStateException se não estiver ativo
      */
     public void cancelar() {
+        exigirAtivo();
         this.status = StatusAgendamento.CANCELADO;
+    }
+
+    /**
+     * Move o agendamento para um novo início, recalculando o fim. Só é válido se ativo.
+     *
+     * @param novoInicio novo início
+     * @throws IllegalStateException se não estiver ativo
+     */
+    public void remarcar(LocalDateTime novoInicio) {
+        exigirAtivo();
+        this.inicio = novoInicio;
+        this.fim = calcularFim(novoInicio, servico);
+    }
+
+    private void exigirAtivo() {
+        if (!isAtivo()) {
+            throw new IllegalStateException("Agendamento não está ativo: " + status);
+        }
     }
 
     /**
