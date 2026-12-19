@@ -104,9 +104,9 @@ class ClienteControllerTest {
         mvc.perform(post("/api/clientes").contentType(MediaType.APPLICATION_JSON)
                         .content(json("", "nao-e-email", "abc")))
                 .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.erros.nome").exists())
-                .andExpect(jsonPath("$.erros.email").exists())
-                .andExpect(jsonPath("$.erros.telefone").exists());
+                .andExpect(jsonPath("$.campos.nome").exists())
+                .andExpect(jsonPath("$.campos.email").exists())
+                .andExpect(jsonPath("$.campos.telefone").exists());
     }
 
     @Test

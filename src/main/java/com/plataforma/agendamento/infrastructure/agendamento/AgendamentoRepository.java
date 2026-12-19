@@ -1,0 +1,29 @@
+package com.plataforma.agendamento.infrastructure.agendamento;
+
+import com.plataforma.agendamento.domain.agendamento.Agendamento;
+import com.plataforma.agendamento.domain.agendamento.StatusAgendamento;
+import java.time.LocalDateTime;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
+
+/**
+ * Repositório JPA de {@link Agendamento}.
+ */
+public interface AgendamentoRepository extends JpaRepository<Agendamento, Long> {
+
+    /**
+     * Indica se o profissional tem agendamento com o status informado sobreposto ao intervalo.
+     *
+     * @param profissionalId profissional
+     * @param status status considerado ativo
+     * @param inicio início do intervalo
+     * @param fim fim do intervalo
+     * @return {@code true} se houver sobreposição
+     */
+    @Query("select count(a) > 0 from Agendamento a where a.profissional.id = :profissionalId"
+            + " and a.status = :status and a.inicio < :fim and a.fim > :inicio")
+    boolean existeSobreposicao(@Param("profissionalId") Long profissionalId,
+            @Param("status") StatusAgendamento status, @Param("inicio") LocalDateTime inicio,
+            @Param("fim") LocalDateTime fim);
+}
