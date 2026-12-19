@@ -75,4 +75,16 @@ public class AgendamentoController {
     public AgendamentoResponse cancelar(@PathVariable Long id) {
         return AgendamentoResponse.de(service.cancelar(id));
     }
+
+    /**
+     * Remarca um agendamento ativo para um novo início.
+     *
+     * @param id id
+     * @param req novo início
+     * @return agendamento remarcado
+     */
+    @PatchMapping("/{id}/remarcar")
+    public AgendamentoResponse remarcar(@PathVariable Long id, @Valid @RequestBody RemarcacaoRequest req) {
+        return AgendamentoResponse.de(service.remarcar(id, req.inicio()));
+    }
 }

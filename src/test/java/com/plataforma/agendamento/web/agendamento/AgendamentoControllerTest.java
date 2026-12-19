@@ -109,4 +109,38 @@ class AgendamentoControllerTest {
         mvc.perform(get("/api/profissionais/999")).andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.mensagem").value("Profissional não encontrado"));
     }
+
+    private ResultActions remarcar(long id, String inicio) throws Exception {
+        return mvc.perform(patch(BASE + "/" + id + "/remarcar").contentType(MediaType.APPLICATION_JSON)
+                .content("{\"inicio\":\"" + inicio + "\"}"));
+    }
+
+    @Test
+    void remarcaComRevalidacaoDeConflito() throws Exception {
+        long a = id(postJson(BASE, req(servico, SEGUNDA + "09:00")));
+        long b = id(postJson(BASE, req(servico, SEGUNDA + "10:00")));
+        remarcar(a, SEGUNDA + "08:30").andExpect(status().isOk())
+                .andExpect(jsonPath("$.inicio").value(SEGUNDA + "08:30:00"))
+                .andExpect(jsonPath("$.fim").value(SEGUNDA + "09:30:00"));
+        remarcar(a, SEGUNDA + "09:00").andExpect(status().isOk());
+        remarcar(b, SEGUNDA + "09:30").andExpect(status().isConflict())
+                .andExpect(jsonPath("$.mensagem").value("Horário conflita com outro agendamento do profissional"));
+        remarcar(a, SEGUNDA + "11:30").andExpect(status().isUnprocessableEntity());
+        remarcar(a, "2000-01-03T09:00").andExpect(status().isUnprocessableEntity());
+        remarcar(a, SEGUNDA + "11:00").andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("AGENDADO"));
+        remarcar(b, SEGUNDA + "09:00").andExpect(status().isOk());
+    }
+
+    @Test
+    void transicoesDeStatusInvalidas() throws Exception {
+        long id = id(postJson(BASE, req(servico, SEGUNDA + "09:00")));
+        mvc.perform(patch(BASE + "/" + id + "/cancelar")).andExpect(status().isOk());
+        mvc.perform(patch(BASE + "/" + id + "/cancelar")).andExpect(status().isConflict())
+                .andExpect(jsonPath("$.mensagem").value("Não é possível cancelar um agendamento com status CANCELADO"));
+        remarcar(id, SEGUNDA + "10:00").andExpect(status().isConflict());
+        remarcar(999, SEGUNDA + "10:00").andExpect(status().isNotFound());
+        mvc.perform(patch(BASE + "/" + id + "/remarcar").contentType(MediaType.APPLICATION_JSON).content("{}"))
+                .andExpect(status().isBadRequest()).andExpect(jsonPath("$.campos.inicio").exists());
+    }
 }
