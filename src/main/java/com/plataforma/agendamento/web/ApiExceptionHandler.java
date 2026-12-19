@@ -13,6 +13,8 @@ import java.util.Map;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.core.AuthenticationException;
 import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
@@ -58,6 +60,28 @@ public class ApiExceptionHandler {
     @ExceptionHandler(RegraAgendamentoException.class)
     public ResponseEntity<ErroResponse> regra(RegraAgendamentoException ex) {
         return erro(HttpStatus.UNPROCESSABLE_ENTITY, ex.getMessage(), Map.of());
+    }
+
+    /**
+     * Ausência de token, token inválido/expirado ou credenciais incorretas: 401.
+     *
+     * @param ex exceção
+     * @return 401
+     */
+    @ExceptionHandler(AuthenticationException.class)
+    public ResponseEntity<ErroResponse> naoAutenticado(AuthenticationException ex) {
+        return erro(HttpStatus.UNAUTHORIZED, "Autenticação necessária ou inválida", Map.of());
+    }
+
+    /**
+     * Usuário autenticado sem o papel exigido: 403.
+     *
+     * @param ex exceção
+     * @return 403
+     */
+    @ExceptionHandler(AccessDeniedException.class)
+    public ResponseEntity<ErroResponse> acessoNegado(AccessDeniedException ex) {
+        return erro(HttpStatus.FORBIDDEN, "Acesso negado", Map.of());
     }
 
     /**
