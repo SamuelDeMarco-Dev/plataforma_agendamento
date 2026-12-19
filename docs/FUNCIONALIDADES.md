@@ -21,6 +21,8 @@ Documento vivo: **todo PR (MR) que alterar funcionalidades, testes ou arquitetur
 | Documentação OpenAPI/Swagger | springdoc-openapi: Swagger UI em `/swagger-ui.html` e especificação em `/v3/api-docs`, públicos (`permitAll`); esquema `bearerAuth` (HTTP bearer, JWT) aplicado globalmente, exceto em `/api/auth/**`; endpoints agrupados por tags | #19 |
 | Horários de atendimento | `GET/POST /api/profissionais/{id}/horarios` e `DELETE .../horarios/{horarioId}` (dia da semana, início, fim); rejeita fim ≤ início (400) e sobreposição no mesmo dia (409) | #14 |
 
+| Domínio com herança e polimorfismo | `Pessoa` abstrata (`@MappedSuperclass`: nome, e-mail, telefone/WhatsApp) com `Cliente` e `Profissional`; regras de agendamento como `RegraAgendamento` (não passado, bloqueio futuro, serviço atendido, horário de atendimento, conflito) aplicadas em cadeia pelo `AgendamentoService`. API inalterada | #27 |
+
 ### Planejadas
 
 Domínio de agendamento (serviços, horários, agendamentos): a ser descrito aqui conforme as issues forem implementadas.
@@ -38,6 +40,9 @@ Domínio de agendamento (serviços, horários, agendamentos): a ser descrito aqu
 | `AuthControllerTest` | Integração (`@SpringBootTest` + MockMvc, H2) | Registro (201, e-mail normalizado, duplicado 409, validação 400), login (token, credenciais inválidas 401), 401 sem token/token inválido, 403 para `CLIENTE` em escrita restrita, `ADMIN` com token cria serviço, admin inicial |
 | `OpenApiDocsTest` | Integração (`@SpringBootTest` + MockMvc, H2) | `/v3/api-docs` e Swagger UI respondem 200 sem token; esquema `bearerAuth` (bearer/JWT) presente |
 | `AgendamentoControllerTest` | Integração (`@SpringBootTest` + MockMvc, H2) | Criação com fim calculado, conflito (409), cancelamento libera horário, passado/fora do atendimento/serviço não atendido/referência inexistente (422), validação (400), 404 e formato padronizado de erro; remarcação (sucesso, conflito 409, regras 422) e transições inválidas (cancelar/remarcar cancelado → 409) |
+
+| `RegrasAgendamentoTest` | Unitário (Mockito) | Cada `RegraAgendamento`: não passado, bloqueio futuro, serviço atendido, horário de atendimento e conflito (criação e remarcação) |
+| `PessoaTest` | Unitário | Polimorfismo de `Pessoa` (`Cliente`/`Profissional`) |
 
 - Testes MockMvc existentes rodam autenticados com `@WithMockUser(roles = "ADMIN")`; o perfil `test` define um `app.jwt.secret` fixo só para testes.
 - Perfil `test` usa H2 em memória (`MODE=PostgreSQL`): os testes não exigem Docker.
@@ -57,6 +62,42 @@ Base: `com.plataforma.agendamento`. Organização em camadas:
 | `application` | Casos de uso e orquestração; transações |
 | `domain` | Entidades e regras de negócio, sem dependência de framework web |
 | `infrastructure` | Persistência (JPA), integrações e configurações técnicas |
+
+### Modelo de domínio (herança e regras)
+
+```mermaid
+classDiagram
+    class Pessoa {
+        <<abstract>>
+        Long id
+        String nome
+        String email
+        String telefone
+        getPapelDescricao() String
+    }
+    Pessoa <|-- Cliente
+    Pessoa <|-- Profissional
+    class Profissional {
+        boolean ativo
+        Set~Long~ servicoIds
+    }
+    class RegraAgendamento {
+        <<interface>>
+        validar(ContextoAgendamento)
+    }
+    RegraAgendamento <|.. RegraNaoPassado
+    RegraAgendamento <|.. RegraBloqueioFuturo
+    RegraAgendamento <|.. RegraServicoAtendido
+    RegraAgendamento <|.. RegraHorarioAtendimento
+    RegraAgendamento <|.. RegraConflito
+    AgendamentoService --> "1..*" RegraAgendamento : aplica em cadeia
+    Agendamento --> Cliente
+    Agendamento --> Profissional
+    Agendamento --> Servico
+    Profissional "1" --> "*" HorarioAtendimento
+```
+
+Regras em `application.agendamento.regra`, ordenadas por `@Order`. `app.agendamento.antecedencia-maxima-dias` (padrão 36500) limita a antecedência máxima.
 
 Dependências fluem `web → application → domain`; `infrastructure` implementa as portas exigidas pelo domínio/aplicação.
 
@@ -81,6 +122,7 @@ Segurança: `app.jwt.secret=${JWT_SECRET}` (obrigatório, ≥ 32 bytes; nunca co
 | `V4__cria_cliente.sql` | Tabela `cliente (id, nome, email, telefone)` com `email` único (`uk_cliente_email`) |
 | `V5__agendamentos.sql` | Tabela `agendamento (cliente_id, profissional_id, servico_id, inicio, fim, status)` com check `inicio < fim` e índice `(profissional_id, inicio)` |
 | `V6__usuarios.sql` | Tabela `usuario (id, email, senha_hash, papel)` com `email` único e check `papel IN ('ADMIN','CLIENTE')`; senha em BCrypt |
+| `V7__pessoa_telefone_profissional.sql` | Coluna opcional `telefone` em `profissional` (atributo comum de `Pessoa`) |
 
 Novas migrations seguem `V<n>__<descricao>.sql`; nunca altere uma migration já aplicada.
 
@@ -107,3 +149,4 @@ Novas migrations seguem `V<n>__<descricao>.sql`; nunca altere uma migration já 
 | #17 | Cancelamento com transição de status válida e remarcação (`PATCH /api/agendamentos/{id}/remarcar`) com revalidação de conflito; sem nova migration |
 | #18 | Autenticação JWT com Spring Security (V6 `usuario`, `/api/auth/registro` e `/api/auth/login`, papéis `ADMIN`/`CLIENTE`, 401/403 padronizados) |
 | #19 | Documentação OpenAPI/Swagger (springdoc), esquema `bearerAuth` JWT, `/swagger-ui/**` e `/v3/api-docs/**` públicos; sem nova migration |
+| #27 | `Pessoa` abstrata (Cliente/Profissional), regras de agendamento em cadeia (`RegraAgendamento`), migration V7 e diagrama de classes |
