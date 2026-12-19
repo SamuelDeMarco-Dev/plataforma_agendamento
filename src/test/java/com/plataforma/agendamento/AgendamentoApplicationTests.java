@@ -2,11 +2,13 @@ package com.plataforma.agendamento;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.test.context.ActiveProfiles;
 
 /**
  * Testes de inicialização da {@link AgendamentoApplication}.
  */
 @SpringBootTest
+@ActiveProfiles("test")
 class AgendamentoApplicationTests {
 
     /**
