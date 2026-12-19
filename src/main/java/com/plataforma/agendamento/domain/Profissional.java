@@ -5,9 +5,6 @@ import jakarta.persistence.Column;
 import jakarta.persistence.ElementCollection;
 import jakarta.persistence.Entity;
 import jakarta.persistence.FetchType;
-import jakarta.persistence.GeneratedValue;
-import jakarta.persistence.GenerationType;
-import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.Table;
 import java.util.HashSet;
@@ -18,17 +15,7 @@ import java.util.Set;
  */
 @Entity
 @Table(name = "profissional")
-public class Profissional {
-
-    @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Long id;
-
-    @Column(nullable = false, length = 120)
-    private String nome;
-
-    @Column(nullable = false, length = 160, unique = true)
-    private String email;
+public class Profissional extends Pessoa {
 
     @Column(nullable = false)
     private boolean ativo = true;
@@ -53,6 +40,7 @@ public class Profissional {
      * @param servicoIds identificadores dos serviços atendidos
      */
     public Profissional(String nome, String email, boolean ativo, Set<Long> servicoIds) {
+        super(nome, email, null);
         atualizar(nome, email, ativo, servicoIds);
     }
 
@@ -65,40 +53,12 @@ public class Profissional {
      * @param novosServicoIds identificadores dos serviços atendidos
      */
     public final void atualizar(String novoNome, String novoEmail, boolean novoAtivo, Set<Long> novosServicoIds) {
-        this.nome = novoNome;
-        this.email = novoEmail;
+        atualizarDadosPessoais(novoNome, novoEmail, getTelefone());
         this.ativo = novoAtivo;
         this.servicoIds.clear();
         if (novosServicoIds != null) {
             this.servicoIds.addAll(novosServicoIds);
         }
-    }
-
-    /**
-     * Retorna o identificador.
-     *
-     * @return identificador
-     */
-    public Long getId() {
-        return id;
-    }
-
-    /**
-     * Retorna o nome.
-     *
-     * @return nome
-     */
-    public String getNome() {
-        return nome;
-    }
-
-    /**
-     * Retorna o e-mail.
-     *
-     * @return e-mail
-     */
-    public String getEmail() {
-        return email;
     }
 
     /**
@@ -117,5 +77,10 @@ public class Profissional {
      */
     public Set<Long> getServicoIds() {
         return Set.copyOf(servicoIds);
+    }
+
+    @Override
+    public String getPapelDescricao() {
+        return "Profissional";
     }
 }
