@@ -1,0 +1,27 @@
+package com.plataforma.agendamento.infrastructure.cliente;
+
+import com.plataforma.agendamento.domain.cliente.Cliente;
+import org.springframework.data.jpa.repository.JpaRepository;
+
+/**
+ * Repositório JPA de {@link Cliente}.
+ */
+public interface ClienteRepository extends JpaRepository<Cliente, Long> {
+
+    /**
+     * Indica se existe cliente com o e-mail informado.
+     *
+     * @param email e-mail
+     * @return {@code true} se existir
+     */
+    boolean existsByEmailIgnoreCase(String email);
+
+    /**
+     * Indica se existe outro cliente (id diferente) com o e-mail informado.
+     *
+     * @param email e-mail
+     * @param id id a desconsiderar
+     * @return {@code true} se existir
+     */
+    boolean existsByEmailIgnoreCaseAndIdNot(String email, Long id);
+}
