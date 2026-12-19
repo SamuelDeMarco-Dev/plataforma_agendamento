@@ -1,0 +1,78 @@
+# Funcionalidades, testes e arquitetura
+
+Documento vivo: **todo PR (MR) que alterar funcionalidades, testes ou arquitetura deve atualizá-lo**, incluindo uma linha no [histórico](#histórico-de-alterações).
+
+## Funcionalidades
+
+### Disponíveis
+
+| Funcionalidade | Descrição | Origem |
+|---|---|---|
+| Aplicação Spring Boot | Esqueleto web com Thymeleaf, Bean Validation e Actuator | #1 |
+| Health check | `GET /actuator/health` | #1 |
+| Banco de dados | PostgreSQL 16 via Docker Compose, com healthcheck e volume persistente | #2 |
+| Migrations | Flyway; `V1__init.sql` cria `app_info` (valida o pipeline) | #2 |
+
+### Planejadas
+
+Domínio de agendamento (serviços, horários, agendamentos): a ser descrito aqui conforme as issues forem implementadas.
+
+## Testes
+
+| Teste | Tipo | O que valida |
+|---|---|---|
+| `AgendamentoApplicationTests.contextLoads` | Integração (`@SpringBootTest`, perfil `test`) | Contexto Spring sobe, Flyway aplica as migrations no H2 e o Hibernate valida o schema |
+
+- Perfil `test` usa H2 em memória (`MODE=PostgreSQL`): os testes não exigem Docker.
+- Comando: `./mvnw verify` (testes + Checkstyle + Javadoc + JaCoCo).
+- Cobertura mínima: 80% de linhas (`jacoco.minimum.coverage`); abaixo disso o build falha.
+- CI: `.github/workflows/ci.yml` roda `./mvnw -B -ntp verify` em PRs e push na `main` e publica o relatório JaCoCo como artefato.
+
+## Arquitetura
+
+### Pacotes
+
+Base: `com.plataforma.agendamento`. Organização em camadas:
+
+| Pacote | Responsabilidade |
+|---|---|
+| `web` | Controllers MVC/REST e views Thymeleaf; adaptação HTTP ↔ aplicação |
+| `application` | Casos de uso e orquestração; transações |
+| `domain` | Entidades e regras de negócio, sem dependência de framework web |
+| `infrastructure` | Persistência (JPA), integrações e configurações técnicas |
+
+Dependências fluem `web → application → domain`; `infrastructure` implementa as portas exigidas pelo domínio/aplicação.
+
+### Configuração e perfis
+
+| Perfil | Arquivo | Banco |
+|---|---|---|
+| `dev` (padrão) | `application-dev.properties` | PostgreSQL local (`DB_URL`, `DB_USERNAME`, `DB_PASSWORD`) |
+| `test` | `src/test/resources/application-test.properties` | H2 em memória |
+
+Comuns (`application.properties`): `ddl-auto=validate` (o schema é responsabilidade exclusiva do Flyway), `open-in-view=false`, migrations em `classpath:db/migration`.
+
+### Banco de dados
+
+| Migration | Conteúdo |
+|---|---|
+| `V1__init.sql` | Tabela `app_info (id, versao, criado_em)` com registro da versão `0.0.1` |
+
+Novas migrations seguem `V<n>__<descricao>.sql`; nunca altere uma migration já aplicada.
+
+### Qualidade
+
+- Checkstyle (`config/checkstyle/checkstyle.xml`) na fase `validate`.
+- JaCoCo: `prepare-agent`, `report` e `check` (80%) na fase `verify`.
+- Javadoc gerado na fase `verify`.
+
+## Histórico de alterações
+
+| Issue | Alteração |
+|---|---|
+| #1 | Projeto Spring Boot 3.5 / Java 21 com Maven Wrapper e pacotes em camadas |
+| #2 | Docker Compose (PostgreSQL 16), Flyway, perfis `dev`/`test` |
+| #3 | Checkstyle, JaCoCo 80%, Javadoc |
+| #4 | CI no GitHub Actions |
+| #5 | Padrão de contribuição (CONTRIBUTING, template de PR, AGENTS/CLAUDE.md) |
+| #6 | README geral e este documento |
