@@ -74,6 +74,26 @@ GOOGLE_CLIENT_ID=... GOOGLE_CLIENT_SECRET=... ADMIN_EMAILS=voce@exemplo.com ./mv
 
 Acesse `http://localhost:8080/oauth2/authorization/google` para entrar; depois use o Swagger UI no mesmo navegador (a sessão autentica as chamadas). Logout: `POST /logout`.
 
+## Docker (aplicação + PostgreSQL)
+
+O `Dockerfile` usa build multi-stage (build Maven + JRE 21) e executa como usuário não root. O `docker-compose.prod.yml` sobe a aplicação e o PostgreSQL com healthcheck.
+
+```bash
+# build local e subida (configure as credenciais Google)
+GOOGLE_CLIENT_ID=... GOOGLE_CLIENT_SECRET=... ADMIN_EMAILS=voce@exemplo.com \
+  docker compose -f docker-compose.prod.yml up --build -d
+```
+
+A aplicação fica em `http://localhost:8080` (`/actuator/health`). Para usar a imagem publicada no GHCR em vez de build local:
+
+```bash
+APP_IMAGE=ghcr.io/samueldemarco-dev/plataforma_agendamento:latest \
+GOOGLE_CLIENT_ID=... GOOGLE_CLIENT_SECRET=... ADMIN_EMAILS=voce@exemplo.com \
+  docker compose -f docker-compose.prod.yml up -d
+```
+
+Variáveis principais: `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `ADMIN_EMAILS`, `APP_IMAGE`, `APP_PORT` (padrão `8080`), `POSTGRES_DB/USER/PASSWORD`. A publicação da imagem no GHCR é feita pelo workflow `.github/workflows/docker-image.yml` (push na `main`/tags `v*`).
+
 ## Testes e verificação
 
 ```bash
