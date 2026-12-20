@@ -1,0 +1,232 @@
+package com.plataforma.agendamento.e2e;
+
+import static com.microsoft.playwright.assertions.PlaywrightAssertions.assertThat;
+
+import com.microsoft.playwright.BrowserContext;
+import com.microsoft.playwright.Locator;
+import com.microsoft.playwright.Page;
+import com.microsoft.playwright.options.AriaRole;
+import com.plataforma.agendamento.domain.Servico;
+import com.plataforma.agendamento.domain.agendamento.Agendamento;
+import com.plataforma.agendamento.domain.agendamento.StatusAgendamento;
+import com.plataforma.agendamento.domain.usuario.Papel;
+import com.plataforma.agendamento.web.dto.HorarioRequest;
+import com.plataforma.agendamento.web.dto.ProfissionalRequest;
+import com.plataforma.agendamento.web.dto.ProfissionalResponse;
+import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.time.LocalTime;
+import java.time.format.DateTimeFormatter;
+import java.util.List;
+import java.util.Set;
+import org.assertj.core.api.Assertions;
+import org.junit.jupiter.api.Test;
+
+/**
+ * Testes E2E com Playwright cobrindo login Google SSO mockado, controle de acesso e telas
+ * administrativas ({@code /login}, {@code /acesso-negado} e {@code /admin/**}).
+ */
+class AdminE2ETest extends BaseE2ETest {
+
+    private static final DateTimeFormatter ISO_LOCAL_MIN = DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm");
+
+    @Test
+    void loginGoogleMockProtecaoDeRotasAcessoNegadoELogout() {
+        // 1. Sem autenticação: /admin redireciona para /login
+        page.navigate(url("/admin"));
+        page.waitForURL("**/login");
+        assertThat(page.locator("h1")).hasText("Painel Administrativo");
+        assertThat(page.locator("a.btn-google")).containsText("Entrar com Google");
+
+        // 2. E-mail não verificado no Google -> /login?error
+        interceptarLoginGoogle(page, "admin@ex.com", "Admin Não Verificado", false);
+        page.locator("a.btn-google").click();
+        page.waitForURL("**/login?error");
+        assertThat(page.locator(".alert-error")).containsText("Não foi possível concluir o login");
+
+        // 3. Usuário autenticado sem papel ADMIN -> 403 /acesso-negado e logout com CSRF
+        try (BrowserContext clienteContext = criarContexto(1280, 900)) {
+            Page clientePage = criarPagina(clienteContext);
+            interceptarLoginGoogle(clientePage, "cliente@ex.com", "Cliente Comum", true);
+            clientePage.navigate(url("/login"));
+            clientePage.locator("a.btn-google").click();
+
+            assertThat(clientePage.locator(".badge-red")).containsText("403");
+            assertThat(clientePage.locator("h1")).hasText("Permissão necessária");
+            Assertions.assertThat(usuarioRepository.findByEmail("cliente@ex.com"))
+                    .get()
+                    .extracting(u -> u.getPapel())
+                    .isEqualTo(Papel.CLIENTE);
+
+            clientePage.getByRole(AriaRole.BUTTON, new Page.GetByRoleOptions().setName("Sair e trocar de conta"))
+                    .click();
+            clientePage.waitForURL("**/login?logout");
+            assertThat(clientePage.locator(".alert-info")).containsText("Sessão encerrada com segurança");
+        }
+
+        // 4. Administrador válido (admin@ex.com) entra no painel e pode sair
+        autenticarViaTelaLogin(page, "admin@ex.com", "Clara Admin");
+        assertThat(page.locator("h1.page-title")).hasText("Visão Geral");
+        assertThat(page.locator(".user-chip-name")).hasText("Clara Admin");
+        Assertions.assertThat(usuarioRepository.findByEmail("admin@ex.com"))
+                .get()
+                .extracting(u -> u.getPapel())
+                .isEqualTo(Papel.ADMIN);
+
+        // Já autenticado como ADMIN, /login redireciona automaticamente para /admin
+        page.navigate(url("/login"));
+        page.waitForURL("**/admin");
+
+        page.getByRole(AriaRole.BUTTON, new Page.GetByRoleOptions().setName("Sair")).click();
+        page.waitForURL("**/login?logout");
+        assertThat(page.locator(".alert-info")).containsText("Sessão encerrada com segurança");
+
+        // Após logout, /admin volta a exigir login
+        page.navigate(url("/admin"));
+        page.waitForURL("**/login");
+    }
+
+    @Test
+    void fluxoCompletoAdminServicosProfissionaisHorariosBloqueiosEAgendamentos() {
+        autenticarViaTelaLogin(page, "admin@ex.com", "Clara Admin");
+        LocalDate amanha = LocalDate.now().plusDays(1);
+
+        // 1. Serviços: cadastrar e editar valor
+        page.locator(".nav-pill", new Page.LocatorOptions().setHasText("Serviços")).click();
+        page.waitForURL("**/admin/servicos");
+
+        page.locator("#nome").fill("Pedicure Spa");
+        page.locator("#descricao").fill("Esfoliação, hidratação e esmaltação");
+        page.locator("#duracaoMinutos").fill("45");
+        page.locator("#preco").fill("80.00");
+        page.getByRole(AriaRole.BUTTON, new Page.GetByRoleOptions().setName("Cadastrar serviço")).click();
+
+        assertThat(page.locator(".alert-success")).containsText("Serviço cadastrado com sucesso");
+        assertThat(page.locator("table.data-table")).containsText("Pedicure Spa");
+
+        page.locator("table.data-table a", new Page.LocatorOptions().setHasText("Editar")).first().click();
+        page.locator("#preco").fill("85.00");
+        page.getByRole(AriaRole.BUTTON, new Page.GetByRoleOptions().setName("Salvar alterações")).click();
+
+        assertThat(page.locator(".alert-success")).containsText("Serviço atualizado com sucesso");
+        assertThat(page.locator("table.data-table")).containsText("85,00");
+
+        // 2. Profissionais: cadastrar associada ao serviço e adicionar faixa semanal
+        page.locator(".nav-pill", new Page.LocatorOptions().setHasText("Profissionais")).click();
+        page.waitForURL("**/admin/profissionais");
+
+        page.locator("#nome").fill("Beatriz Costa");
+        page.locator("#email").fill("beatriz@studio.com");
+        page.locator(".checkbox-pill", new Page.LocatorOptions().setHasText("Pedicure Spa"))
+                .locator("input[type='checkbox']").check();
+        page.getByRole(AriaRole.BUTTON, new Page.GetByRoleOptions().setName("Cadastrar profissional")).click();
+
+        assertThat(page.locator(".alert-success")).containsText("Profissional cadastrado");
+        assertThat(page.locator("table.data-table")).containsText("Beatriz Costa");
+
+        page.locator("table.data-table a", new Page.LocatorOptions().setHasText("Configurar")).first().click();
+        page.waitForURL("**/horarios");
+
+        page.locator("#diaSemana").selectOption(amanha.getDayOfWeek().name());
+        page.locator("#inicio").fill("09:00");
+        page.locator("#fim").fill("18:00");
+        page.getByRole(AriaRole.BUTTON, new Page.GetByRoleOptions().setName("Adicionar horário")).click();
+
+        assertThat(page.locator(".item-list")).containsText("09:00 às 18:00");
+
+        // 3. Bloqueios: cadastrar intervalo de almoço
+        page.locator(".nav-pill", new Page.LocatorOptions().setHasText("Bloqueios")).click();
+        page.waitForURL("**/admin/bloqueios");
+
+        page.locator("#inicio").fill(amanha.atTime(12, 0).format(ISO_LOCAL_MIN));
+        page.locator("#fim").fill(amanha.atTime(13, 0).format(ISO_LOCAL_MIN));
+        page.locator("#motivo").fill("Intervalo de almoço");
+        page.getByRole(AriaRole.BUTTON, new Page.GetByRoleOptions().setName("Cadastrar bloqueio")).click();
+
+        assertThat(page.locator("table.data-table")).containsText("Intervalo de almoço");
+
+        // 4. Agendamentos: cadastrar cliente rápido, criar agendamento e concluir
+        page.locator(".nav-pill", new Page.LocatorOptions().setHasText("Agendamentos")).click();
+        page.waitForURL("**/admin/agendamentos");
+
+        page.locator("details.disclosure summary").click();
+        page.locator("#cliNome").fill("Joana Lima");
+        page.locator("#cliEmail").fill("joana.e2e@email.com");
+        page.locator("#cliTelefone").fill("+5511999991111");
+        page.getByRole(AriaRole.BUTTON, new Page.GetByRoleOptions().setName("Salvar cliente")).click();
+        assertThat(page.locator(".alert-success")).containsText("Cliente cadastrado com sucesso");
+
+        Long clienteId = clienteRepository.findAll().get(0).getId();
+        Long profissionalId = profissionalRepository.findAll().get(0).getId();
+        Long servicoId = servicoRepository.findAll().get(0).getId();
+
+        page.locator("#clienteId").selectOption(String.valueOf(clienteId));
+        page.locator("#profissionalId").selectOption(String.valueOf(profissionalId));
+        page.locator("#servicoId").selectOption(String.valueOf(servicoId));
+        page.locator("#inicio").fill(amanha.atTime(10, 0).format(ISO_LOCAL_MIN));
+        page.getByRole(AriaRole.BUTTON, new Page.GetByRoleOptions().setName("Agendar horário")).click();
+
+        assertThat(page.locator(".alert-success")).containsText("Agendamento criado com sucesso");
+        Locator linhaAgendamento = page.locator("table.data-table tbody tr")
+                .filter(new Locator.FilterOptions().setHasText("Joana Lima"));
+        assertThat(linhaAgendamento).containsText("Agendado");
+
+        linhaAgendamento.getByRole(AriaRole.BUTTON, new Locator.GetByRoleOptions().setName("Concluir")).click();
+        assertThat(page.locator(".alert-success")).containsText("Agendamento marcado como concluído");
+        assertThat(page.locator("table.data-table tbody tr")
+                .filter(new Locator.FilterOptions().setHasText("Joana Lima"))).containsText("Concluído");
+
+        List<Agendamento> agendamentos = agendamentoRepository.findAll();
+        Assertions.assertThat(agendamentos).hasSize(1);
+        Assertions.assertThat(agendamentos.get(0).getStatus()).isEqualTo(StatusAgendamento.CONCLUIDO);
+
+        // 5. Dashboard reflete operação e bloqueios cadastrados
+        page.locator(".nav-pill", new Page.LocatorOptions().setHasText("Visão Geral")).click();
+        page.waitForURL("**/admin");
+        assertThat(page.locator(".bento-grid")).containsText("1/1");
+        assertThat(page.locator(".bento-grid")).containsText("Intervalo de almoço");
+    }
+
+    @Test
+    void agendamentoFeitoNaTelaPublicaApareceNoPainelAdminEPodeSerCancelado() {
+        Servico servico = servicoService.criar("Manicure Gel", null, 60, new BigDecimal("90.00"), true);
+        ProfissionalResponse ana = profissionalService.criar(
+                new ProfissionalRequest("Ana Paula", "ana.integrado@studio.com", true, Set.of(servico.getId())));
+        LocalDate amanha = LocalDate.now().plusDays(1);
+        profissionalService.adicionarHorario(
+                ana.id(), new HorarioRequest(amanha.getDayOfWeek(), LocalTime.of(9, 0), LocalTime.of(12, 0)));
+
+        // Sessão anônima pública agenda pelo celular
+        try (BrowserContext publicContext = criarContexto(390, 844)) {
+            Page publicPage = criarPagina(publicContext);
+            publicPage.navigate(url("/agendar"));
+            publicPage.locator(".service-card[data-servico-id='" + servico.getId() + "']").click();
+            publicPage.locator(".day-pill[data-dia='" + amanha + "']").click();
+            publicPage.locator(".slot-tile").filter(new Locator.FilterOptions().setHasText("09:00")).click();
+            publicPage.locator("#input-nome").fill("Fernanda Costa");
+            publicPage.locator("#input-whatsapp").fill("11977776666");
+            publicPage.locator("#btn-confirmar").click();
+            assertThat(publicPage.locator("#confirmacao-widget")).isVisible();
+        }
+
+        // Sessão administrativa entra com Google mock, filtra e cancela o agendamento
+        autenticarViaTelaLogin(page, "admin@ex.com", "Admin Studio");
+        page.locator(".nav-pill", new Page.LocatorOptions().setHasText("Agendamentos")).click();
+        page.waitForURL("**/admin/agendamentos");
+
+        page.locator("#fStatus").selectOption("AGENDADO");
+        page.getByRole(AriaRole.BUTTON, new Page.GetByRoleOptions().setName("Aplicar filtros")).click();
+
+        Locator linhaFernanda = page.locator("table.data-table tbody tr")
+                .filter(new Locator.FilterOptions().setHasText("Fernanda Costa"));
+        assertThat(linhaFernanda).isVisible();
+        assertThat(linhaFernanda).containsText("Manicure Gel");
+
+        linhaFernanda.getByRole(AriaRole.BUTTON, new Locator.GetByRoleOptions().setName("Cancelar")).click();
+        assertThat(page.locator(".alert-success")).containsText("Agendamento cancelado");
+
+        List<Agendamento> agendamentos = agendamentoRepository.findAll();
+        Assertions.assertThat(agendamentos).hasSize(1);
+        Assertions.assertThat(agendamentos.get(0).getStatus()).isEqualTo(StatusAgendamento.CANCELADO);
+    }
+}

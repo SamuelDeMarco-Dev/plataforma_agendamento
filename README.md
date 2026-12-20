@@ -12,7 +12,7 @@ Aplicação web para agendamento de serviços, construída com Spring Boot. O pr
 | Framework | Spring Boot 3.5 (Web, Thymeleaf, Validation, Actuator, Data JPA) |
 | Banco de dados | PostgreSQL 16 (via Docker Compose) |
 | Migrations | Flyway |
-| Testes | JUnit 5 / Spring Boot Test, H2 em memória (modo PostgreSQL) |
+| Testes | JUnit 5 / Spring Boot Test, H2 em memória (modo PostgreSQL), Playwright for Java (E2E em Chromium headless) |
 | Qualidade | Checkstyle, JaCoCo (cobertura mínima 80% de linhas), Javadoc |
 | Build | Maven Wrapper (`./mvnw`) |
 | CI | GitHub Actions (`./mvnw verify` em cada PR e push na `main`) |
@@ -107,7 +107,22 @@ Variáveis principais: `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `ADMIN_EMAILS
 ./mvnw verify
 ```
 
-Executa build, testes (H2, sem Docker), Checkstyle, Javadoc e a checagem de cobertura do JaCoCo. Relatório de cobertura em `target/site/jacoco/index.html`.
+Executa build, testes unitários, de integração (H2, sem Docker) e ponta a ponta (E2E com **Playwright for Java** em Chromium headless), além de Checkstyle, Javadoc e a checagem de cobertura do JaCoCo. Relatório de cobertura em `target/site/jacoco/index.html`.
+
+Na primeira execução local (ou no CI), o Chromium do Playwright é necessário. Você pode pré-instalar apenas o Chromium com:
+
+```bash
+./mvnw test-compile org.codehaus.mojo:exec-maven-plugin:3.5.0:java \
+  -Dexec.mainClass=com.microsoft.playwright.CLI \
+  -Dexec.classpathScope=test \
+  -Dexec.args="install chromium"
+```
+
+Se ainda não estiver instalado localmente, a classe base `BaseE2ETest` instala o Chromium automaticamente sob demanda. Para rodar apenas os testes E2E:
+
+```bash
+./mvnw test -Dtest="*E2ETest"
+```
 
 ## Contribuição
 
