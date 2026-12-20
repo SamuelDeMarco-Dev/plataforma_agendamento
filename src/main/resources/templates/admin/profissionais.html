@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{admin/fragments :: head('Profissionais e Horários')}"></head>
+<body>
+<header th:replace="~{admin/fragments :: topbar(${abaAtiva})}"></header>
+
+<main class="page">
+    <div class="page-header">
+        <div>
+            <p class="page-kicker">Equipe</p>
+            <h1 class="page-title">Profissionais</h1>
+            <p class="page-subtitle">Gerencie a equipe, os serviços atendidos por cada profissional e suas faixas semanais de horário.</p>
+        </div>
+    </div>
+
+    <div th:replace="~{admin/fragments :: alertas}"></div>
+
+    <section class="bento-grid">
+        <!-- Formulário -->
+        <article class="widget span-4">
+            <div class="widget-head">
+                <h2 class="widget-title"
+                    th:text="${editandoId != null} ? 'Editar profissional #' + ${editandoId} : 'Novo profissional'">
+                    Novo profissional
+                </h2>
+                <a class="btn btn-secondary btn-sm" th:if="${editandoId != null}" th:href="@{/admin/profissionais}">Cancelar</a>
+            </div>
+
+            <form th:object="${form}"
+                  th:action="${editandoId != null} ? @{/admin/profissionais/{id}(id=${editandoId})} : @{/admin/profissionais}"
+                  method="post" class="form-grid">
+                <div class="field field-full">
+                    <label for="nome">Nome completo</label>
+                    <input id="nome" type="text" class="input" th:field="*{nome}" placeholder="Ex.: Ana Paula" required maxlength="120">
+                    <span class="field-error" th:if="${#fields.hasErrors('nome')}" th:errors="*{nome}"></span>
+                </div>
+
+                <div class="field field-full">
+                    <label for="email">E-mail</label>
+                    <input id="email" type="email" class="input" th:field="*{email}" placeholder="ana@studio.com" required maxlength="160">
+                    <span class="field-error" th:if="${#fields.hasErrors('email')}" th:errors="*{email}"></span>
+                </div>
+
+                <div class="field field-full">
+                    <label>Serviços atendidos</label>
+                    <div class="empty-state" th:if="${#lists.isEmpty(servicos)}" style="padding: 12px;">
+                        Cadastre serviços primeiro para associar ao profissional.
+                    </div>
+                    <div class="checkbox-grid" th:unless="${#lists.isEmpty(servicos)}">
+                        <label class="checkbox-pill" th:each="s : ${servicos}">
+                            <input type="checkbox" name="servicoIds" th:value="${s.id}"
+                                   th:checked="${form.servicoIds != null and form.servicoIds.contains(s.id)}">
+                            <span th:text="${s.nome}">Serviço</span>
+                        </label>
+                    </div>
+                </div>
+
+                <div class="field field-full">
+                    <label class="checkbox-row">
+                        <input type="checkbox" th:field="*{ativo}">
+                        <span>Profissional ativo na agenda</span>
+                    </label>
+                </div>
+
+                <div class="field field-full form-actions">
+                    <button type="submit" class="btn btn-primary"
+                            th:text="${editandoId != null} ? 'Salvar alterações' : 'Cadastrar profissional'">
+                        Cadastrar profissional
+                    </button>
+                </div>
+            </form>
+        </article>
+
+        <!-- Lista de profissionais -->
+        <article class="widget span-8">
+            <div class="widget-head">
+                <h2 class="widget-title">Equipe cadastrada</h2>
+                <span class="badge badge-neutral" th:text="${#lists.size(profissionais)} + ' profissionais'">0 profissionais</span>
+            </div>
+
+            <div class="empty-state" th:if="${#lists.isEmpty(profissionais)}">
+                Nenhum profissional cadastrado ainda.
+            </div>
+
+            <div class="table-wrap" th:unless="${#lists.isEmpty(profissionais)}">
+                <table class="data-table">
+                    <thead>
+                    <tr>
+                        <th>Profissional</th>
+                        <th>Serviços</th>
+                        <th>Horários</th>
+                        <th>Status</th>
+                        <th>Ações</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr th:each="p : ${profissionais}">
+                        <td>
+                            <strong th:text="${p.nome()}">Ana</strong>
+                            <div class="item-sub" th:text="${p.email()}">ana@studio.com</div>
+                        </td>
+                        <td>
+                            <div class="stat-pills">
+                                <span class="badge badge-blue" th:each="sid : ${p.servicoIds()}"
+                                      th:text="${servicosPorId.get(sid) != null ? servicosPorId.get(sid) : '#' + sid}">Serviço</span>
+                                <span class="item-sub" th:if="${#sets.isEmpty(p.servicoIds())}">Nenhum</span>
+                            </div>
+                        </td>
+                        <td>
+                            <a class="btn btn-secondary btn-sm"
+                               th:href="@{/admin/profissionais/{id}/horarios(id=${p.id()})}"
+                               th:with="qtd=${totalHorarios.get(p.id())}"
+                               th:text="${qtd} + (${qtd == 1} ? ' faixa · Configurar' : ' faixas · Configurar')">0 faixas</a>
+                        </td>
+                        <td>
+                            <span class="badge"
+                                  th:classappend="${p.ativo()} ? ' badge-green' : ' badge-neutral'"
+                                  th:text="${p.ativo()} ? 'Ativo' : 'Inativo'">Ativo</span>
+                        </td>
+                        <td>
+                            <div class="item-actions">
+                                <a class="btn btn-secondary btn-sm" th:href="@{/admin/profissionais(editar=${p.id()})}">Editar</a>
+                                <form class="inline-form" th:action="@{/admin/profissionais/{id}/remover(id=${p.id()})}" method="post">
+                                    <button type="submit" class="btn btn-danger btn-sm">Remover</button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </article>
+    </section>
+</main>
+
+<footer th:replace="~{admin/fragments :: footer}"></footer>
+</body>
+</html>

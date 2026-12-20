@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{admin/fragments :: head('Bloqueios de Agenda')}"></head>
+<body>
+<header th:replace="~{admin/fragments :: topbar(${abaAtiva})}"></header>
+
+<main class="page">
+    <div class="page-header">
+        <div>
+            <p class="page-kicker">Disponibilidade</p>
+            <h1 class="page-title">Bloqueios de Agenda</h1>
+            <p class="page-subtitle">Cadastre folgas individuais, férias ou feriados gerais que impedem novos agendamentos no período.</p>
+        </div>
+    </div>
+
+    <div th:replace="~{admin/fragments :: alertas}"></div>
+
+    <section class="bento-grid">
+        <article class="widget span-4">
+            <div class="widget-head">
+                <h2 class="widget-title"
+                    th:text="${editandoId != null} ? 'Editar bloqueio #' + ${editandoId} : 'Novo bloqueio'">
+                    Novo bloqueio
+                </h2>
+                <a class="btn btn-secondary btn-sm" th:if="${editandoId != null}" th:href="@{/admin/bloqueios}">Cancelar</a>
+            </div>
+
+            <form th:object="${form}"
+                  th:action="${editandoId != null} ? @{/admin/bloqueios/{id}(id=${editandoId})} : @{/admin/bloqueios}"
+                  method="post" class="form-grid">
+                <div class="field field-full">
+                    <label for="profissionalId">Escopo do bloqueio</label>
+                    <select id="profissionalId" class="select" th:field="*{profissionalId}">
+                        <option value="">Todos os profissionais (Bloqueio geral)</option>
+                        <option th:each="p : ${profissionais}"
+                                th:value="${p.id()}"
+                                th:text="${p.nome()}">Profissional</option>
+                    </select>
+                </div>
+
+                <div class="field field-full">
+                    <label for="inicio">Início</label>
+                    <input id="inicio" type="datetime-local" class="input tabular" th:field="*{inicio}" required>
+                    <span class="field-error" th:if="${#fields.hasErrors('inicio')}" th:errors="*{inicio}"></span>
+                </div>
+
+                <div class="field field-full">
+                    <label for="fim">Término</label>
+                    <input id="fim" type="datetime-local" class="input tabular" th:field="*{fim}" required>
+                    <span class="field-error" th:if="${#fields.hasErrors('fim')}" th:errors="*{fim}"></span>
+                </div>
+
+                <div class="field field-full">
+                    <label for="motivo">Motivo</label>
+                    <input id="motivo" type="text" class="input" th:field="*{motivo}"
+                           placeholder="Ex.: Feriado nacional, folga, férias" required maxlength="200">
+                    <span class="field-error" th:if="${#fields.hasErrors('motivo')}" th:errors="*{motivo}"></span>
+                </div>
+
+                <div class="field field-full form-actions">
+                    <button type="submit" class="btn btn-primary"
+                            th:text="${editandoId != null} ? 'Salvar alterações' : 'Cadastrar bloqueio'">
+                        Cadastrar bloqueio
+                    </button>
+                </div>
+            </form>
+        </article>
+
+        <article class="widget span-8">
+            <div class="widget-head">
+                <h2 class="widget-title">Bloqueios cadastrados</h2>
+                <span class="badge badge-neutral" th:text="${#lists.size(bloqueios)} + ' bloqueios'">0 bloqueios</span>
+            </div>
+
+            <div class="empty-state" th:if="${#lists.isEmpty(bloqueios)}">
+                Nenhum bloqueio de agenda cadastrado.
+            </div>
+
+            <div class="table-wrap" th:unless="${#lists.isEmpty(bloqueios)}">
+                <table class="data-table">
+                    <thead>
+                    <tr>
+                        <th>Escopo</th>
+                        <th>Motivo</th>
+                        <th>Período</th>
+                        <th>Ações</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr th:each="b : ${bloqueios}">
+                        <td>
+                            <span class="badge"
+                                  th:classappend="${b.geral} ? ' badge-purple' : ' badge-amber'"
+                                  th:text="${b.geral} ? 'Geral' : ${b.profissional.nome}">Geral</span>
+                        </td>
+                        <td><strong th:text="${b.motivo}">Motivo</strong></td>
+                        <td class="tabular">
+                            <span th:text="${#temporals.format(b.inicio, 'dd/MM/yyyy HH:mm')}">01/01 00:00</span>
+                            <span> → </span>
+                            <span th:text="${#temporals.format(b.fim, 'dd/MM/yyyy HH:mm')}">01/01 23:59</span>
+                        </td>
+                        <td>
+                            <div class="item-actions">
+                                <a class="btn btn-secondary btn-sm" th:href="@{/admin/bloqueios(editar=${b.id})}">Editar</a>
+                                <form class="inline-form" th:action="@{/admin/bloqueios/{id}/remover(id=${b.id})}" method="post">
+                                    <button type="submit" class="btn btn-danger btn-sm">Remover</button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </article>
+    </section>
+</main>
+
+<footer th:replace="~{admin/fragments :: footer}"></footer>
+</body>
+</html>

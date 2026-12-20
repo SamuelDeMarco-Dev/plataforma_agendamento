@@ -2,7 +2,7 @@
 
 Aplicação web para agendamento de serviços, construída com Spring Boot. O projeto está na fase de fundação: estrutura, banco de dados, qualidade, CI e padrões de contribuição.
 
-> Funcionalidades, testes e arquitetura detalhada: [docs/FUNCIONALIDADES.md](docs/FUNCIONALIDADES.md).
+> Funcionalidades, testes e arquitetura detalhada: [docs/FUNCIONALIDADES.md](docs/FUNCIONALIDADES.md) · Painel administrativo (capturas): [docs/UI_ADMIN.md](docs/UI_ADMIN.md).
 
 ## Stack
 
@@ -72,7 +72,7 @@ O login é feito com **Google SSO** (OAuth2/OIDC, sessão). Rotas `/api/**` exig
 GOOGLE_CLIENT_ID=... GOOGLE_CLIENT_SECRET=... ADMIN_EMAILS=voce@exemplo.com ./mvnw spring-boot:run
 ```
 
-Acesse `http://localhost:8080/oauth2/authorization/google` para entrar; depois use o Swagger UI no mesmo navegador (a sessão autentica as chamadas). Logout: `POST /logout`.
+Acesse `http://localhost:8080/login` (ou `/oauth2/authorization/google`) para entrar; após autenticar com um e-mail em `ADMIN_EMAILS`, o painel administrativo abre em `http://localhost:8080/admin` e o Swagger UI compartilha a mesma sessão. Logout: botão **Sair** no painel ou `POST /logout`.
 
 ## Docker (aplicação + PostgreSQL)
 

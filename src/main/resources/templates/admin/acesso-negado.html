@@ -1,0 +1,16 @@
+<!DOCTYPE html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{admin/fragments :: head('Acesso restrito')}"></head>
+<body>
+<main class="auth-shell">
+    <section class="auth-card">
+        <span class="badge badge-red">403 · Acesso negado</span>
+        <h1>Permissão necessária</h1>
+        <p>Sua conta Google autenticada não possui papel de administrador para acessar esta área.</p>
+        <form th:action="@{/logout}" method="post" style="width: 100%;">
+            <button type="submit" class="btn btn-primary" style="width: 100%;">Sair e trocar de conta</button>
+        </form>
+    </section>
+</main>
+</body>
+</html>
