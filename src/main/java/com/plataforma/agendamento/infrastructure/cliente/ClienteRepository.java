@@ -1,6 +1,7 @@
 package com.plataforma.agendamento.infrastructure.cliente;
 
 import com.plataforma.agendamento.domain.cliente.Cliente;
+import java.util.Optional;
 import org.springframework.data.jpa.repository.JpaRepository;
 
 /**
@@ -24,4 +25,12 @@ public interface ClienteRepository extends JpaRepository<Cliente, Long> {
      * @return {@code true} se existir
      */
     boolean existsByEmailIgnoreCaseAndIdNot(String email, Long id);
+
+    /**
+     * Busca o primeiro cliente cadastrado com o telefone/WhatsApp informado.
+     *
+     * @param telefone telefone/WhatsApp exato
+     * @return cliente encontrado, se houver
+     */
+    Optional<Cliente> findFirstByTelefoneOrderByIdAsc(String telefone);
 }
