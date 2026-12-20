@@ -6,6 +6,6 @@ package com.plataforma.agendamento.domain.usuario;
 public enum Papel {
     /** Administra cadastros (serviços, profissionais, clientes). */
     ADMIN,
-    /** Cliente que consulta e gerencia agendamentos. */
+    /** Usuário comum, sem acesso administrativo. */
     CLIENTE
 }
