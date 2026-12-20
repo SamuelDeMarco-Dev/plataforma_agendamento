@@ -12,12 +12,16 @@ Documento vivo: **todo PR (MR) que alterar funcionalidades, testes ou arquitetur
 | Health check | `GET /actuator/health` | #1 |
 | Banco de dados | PostgreSQL 16 via Docker Compose, com healthcheck e volume persistente | #2 |
 | Migrations | Flyway; `V1__init.sql` cria `app_info` (valida o pipeline) | #2 |
+<<<<<<< HEAD
 | Containerização da aplicação | `Dockerfile` multi-stage (build Maven + JRE 21 slim, usuário não root) e `docker-compose.prod.yml` (app + PostgreSQL) com healthcheck; imagem publicada no GHCR pelo workflow `docker-image.yml` | #39 |
 | Cadastro de clientes | API REST `/api/clientes`: `GET` (lista por nome), `GET /{id}`, `POST` (201), `PUT /{id}`, `DELETE /{id}` (204); nome, e-mail único (normalizado em minúsculas; duplicado → 409) e telefone; validação → 400 com `campos` por campo; inexistente → 404 | #15 |
+=======
+| Cadastro de clientes | API REST `/api/clientes`: `GET` (lista por nome), `GET /{id}`, `POST` (201), `PUT /{id}`, `DELETE /{id}` (204); nome, e-mail opcional (único quando informado e normalizado em minúsculas; duplicado → 409) e telefone; validação → 400 com `campos` por campo; inexistente → 404 | #15, #32 |
+>>>>>>> b4bb9b5 (feat task#32: agendamento público por nome e WhatsApp (V10) com rate limit por IP)
 | CRUD de serviços | `GET/POST /api/servicos`, `GET/PUT/DELETE /api/servicos/{id}`; Bean Validation e erros padronizados (`ErroResponse`) | #13 |
 | Profissionais | CRUD REST em `/api/profissionais` (nome, e-mail único, ativo, `servicoIds` atendidos); 404/409 em inexistente/e-mail duplicado; serviço inexistente → 400 | #14 |
 | Agendamentos | API REST admin `/api/agendamentos`: `GET` (paginado em `PaginaResponse`, com filtros opcionais `data`, `dataInicio`, `dataFim`, `profissionalId`, `status`, `pagina`, `tamanho`), `GET /resumo-dia` (`data` padrão hoje, `profissionalId` opcional: totais por status + `receitaPrevista` e `receitaRealizada`), `GET /{id}`, `POST` (201), `PATCH /{id}/cancelar`, `PATCH /{id}/concluir`, `PATCH /{id}/nao-compareceu`, `PATCH /{id}/remarcar` (`{inicio}`); fim calculado pela duração do serviço; status `AGENDADO`/`CANCELADO`/`CONCLUIDO`/`NAO_COMPARECEU`. Regras: dentro do horário de atendimento do profissional, profissional atende o serviço, não no passado, referências existentes/ativas (violação → 422); sobreposição com agendamento ativo do profissional → 409. Transições: só `AGENDADO` pode ser cancelado, concluído, marcado como não compareceu ou remarcado (senão 409); remarcação recalcula o fim e revalida passado, horário de atendimento e conflito ignorando o próprio agendamento | #16, #17, #30 |
-| Tratamento de erros | `@RestControllerAdvice` global (`ApiExceptionHandler`): toda falha responde `ErroResponse {timestamp, status, erro, mensagem, campos}` — 400 validação/JSON/parâmetros inválidos, 404, 409, 422 e `ResponseStatusException` | #16, #30 |
+| Tratamento de erros | `@RestControllerAdvice` global (`ApiExceptionHandler`): toda falha responde `ErroResponse {timestamp, status, erro, mensagem, campos}` — 400 validação/JSON/parâmetros inválidos, 404, 409, 422, 429 (com `Retry-After`) e `ResponseStatusException` | #16, #30, #32 |
 | Login Google SSO (substitui o JWT de #18) | Spring Security OAuth2 Login (OIDC, sessão) com Google; credenciais em `GOOGLE_CLIENT_ID`/`GOOGLE_CLIENT_SECRET`. Apenas e-mails verificados listados em `ADMIN_EMAILS` viram `ADMIN` (demais `CLIENTE`); o usuário é criado/atualizado em `usuario` a cada login (`AuthService.sincronizar`). `/api/**` exige `ADMIN`; `/api/publico/**`, `/agendar/**`, Swagger e health são abertos. Sem login em `/api/**` → 401, sem papel → 403 (`ErroResponse`). Removidos `/api/auth/registro`, `/api/auth/login`, `AdminInicial` e senhas | #28 (antes #18) |
 | Documentação OpenAPI/Swagger | springdoc-openapi: Swagger UI em `/swagger-ui.html` e especificação em `/v3/api-docs`, públicos (`permitAll`); chamadas autenticadas pela sessão do login Google; endpoints agrupados por tags | #19, #28 |
 | Horários de atendimento | `GET/POST /api/profissionais/{id}/horarios` e `DELETE .../horarios/{horarioId}` (dia da semana, início, fim); rejeita fim ≤ início (400) e sobreposição no mesmo dia (409) | #14 |
@@ -26,6 +30,7 @@ Documento vivo: **todo PR (MR) que alterar funcionalidades, testes ou arquitetur
 
 | Domínio com herança e polimorfismo | `Pessoa` abstrata (`@MappedSuperclass`: nome, e-mail, telefone/WhatsApp) com `Cliente` e `Profissional`; regras de agendamento como `RegraAgendamento` (não passado, bloqueio futuro, serviço atendido, horário de atendimento, conflito, bloqueio de agenda) aplicadas em cadeia pelo `AgendamentoService`. API inalterada | #27, #29 |
 | Bloqueios de agenda | Entidade `BloqueioAgenda` (`profissional` opcional = bloqueio geral, `inicio`, `fim`, `motivo`) para folgas, feriados e férias; API admin `/api/bloqueios` (`GET`, `GET /{id}`, `POST` 201, `PUT /{id}`, `DELETE /{id}` 204); validação de intervalo (`fim <= inicio` → 400) e profissional inexistente (400); `RegraBloqueioAgenda` recusa agendamentos e remarcações sobrepostos com 409 | #29 |
+| Agendamento público | `POST /api/publico/agendamentos` (aberto, sem autenticação; 201): recebe `nome`, `whatsapp` (E.164 BR validado: `^\+55[1-9]{2}(?:9\d{8}\|[2-5]\d{7})$`), `servicoId`, `profissionalId` e `inicio`; reaproveita toda a cadeia de `RegraAgendamento` (422/409) e, após validação, reutiliza o `Cliente` existente pelo WhatsApp (sem sobrescrever dados/e-mail) ou cria um novo sem e-mail (`V10`). Rate limit simples por IP em janela deslizante (`RateLimiterPorIp` + `RateLimitPublicoInterceptor`), configurável em `app.agendamento.publico.rate-limit.max-requisicoes` (padrão 10) e `janela-segundos` (padrão 60), retornando 429 + `Retry-After` | #32 |
 
 ### Planejadas
 
@@ -36,7 +41,7 @@ Domínio de agendamento (serviços, horários, agendamentos): a ser descrito aqu
 | Teste | Tipo | O que valida |
 |---|---|---|
 | `AgendamentoApplicationTests.contextLoads` | Integração (`@SpringBootTest`, perfil `test`) | Contexto Spring sobe, Flyway aplica as migrations no H2 e o Hibernate valida o schema |
-| `ClienteControllerTest` | Integração (`@SpringBootTest` + MockMvc, perfil `test`) | CRUD de `/api/clientes`, normalização de e-mail, conflito de e-mail (409), validação (400) e 404 |
+| `ClienteControllerTest` | Integração (`@SpringBootTest` + MockMvc, perfil `test`) | CRUD de `/api/clientes`, normalização de e-mail, e-mail opcional (múltiplos nulos), conflito de e-mail (409), validação (400) e 404 |
 | `ServicoServiceTest` | Unitário (Mockito) | Criação, atualização, busca inexistente (404) e remoção de serviços |
 | `ServicoControllerTest` | Integração (`@SpringBootTest` + MockMvc, H2) | Ciclo CRUD completo, validação 400 com erros por campo, JSON inválido e 404 |
 | `ProfissionalControllerTest` | Integração (`@SpringBootTest` + MockMvc, H2) | CRUD de profissionais, validação, e-mail duplicado, horários (criação, ordenação, sobreposição, intervalo inválido, remoção) |
@@ -50,6 +55,8 @@ Domínio de agendamento (serviços, horários, agendamentos): a ser descrito aqu
 | `PessoaTest` | Unitário | Polimorfismo de `Pessoa` (`Cliente`/`Profissional`) |
 | `BloqueioAgendaTest` | Unitário | Intervalo inválido, bloqueio geral e por profissional, atualização e sobreposição |
 | `BloqueioAgendaControllerTest` | Integração (`@SpringBootTest` + MockMvc, H2) | CRUD de `/api/bloqueios` (geral e por profissional), validações (400/404), proteção ADMIN (401/403) e recusa (409) de agendamentos e remarcações dentro de bloqueios |
+| `RateLimiterPorIpTest` | Unitário | Janela deslizante por IP, isolamento entre IPs, `Retry-After`, limpeza de chaves expiradas, reset e parâmetros inválidos |
+| `AgendamentoPublicoControllerTest` | Integração (`@SpringBootTest` + MockMvc, H2) | `POST /api/publico/agendamentos` sem autenticação, criação/reutilização de cliente por WhatsApp sem e-mail, preservação de e-mail existente, validação E.164 BR (400), reaproveitamento de regras/bloqueios (422/409 sem cliente órfão) e rate limit por IP (429 + `Retry-After`) |
 
 - Testes MockMvc existentes rodam autenticados com `@WithMockUser(roles = "ADMIN")`; o perfil `test` define credenciais Google fictícias e `app.admin.emails` só para testes.
 - Perfil `test` usa H2 em memória (`MODE=PostgreSQL`): os testes não exigem Docker.
@@ -134,6 +141,7 @@ Segurança: `spring.security.oauth2.client.registration.google.*` (`GOOGLE_CLIEN
 | `V7__pessoa_telefone_profissional.sql` | Coluna opcional `telefone` em `profissional` (atributo comum de `Pessoa`) |
 | `V8__usuario_google_sso.sql` | Remove `usuario.senha_hash` e adiciona `usuario.nome` (login Google, #28) |
 | `V9__bloqueios_agenda.sql` | Tabela `bloqueio_agenda (id, profissional_id nullable, inicio, fim, motivo)` com check `inicio < fim` e índices para folgas, feriados e férias (#29) |
+| `V10__cliente_email_opcional.sql` | Torna `cliente.email` opcional (`DROP NOT NULL`) e adiciona índice `idx_cliente_telefone` em `cliente (telefone)` para busca por WhatsApp (#32) |
 
 Novas migrations seguem `V<n>__<descricao>.sql`; nunca altere uma migration já aplicada.
 
@@ -167,3 +175,4 @@ Novas migrations seguem `V<n>__<descricao>.sql`; nunca altere uma migration já 
 | #31 | Horários disponíveis (`GET /api/publico/horarios`, `DisponibilidadeService`/`CalculadoraHorarios`); sem nova migration |
 | #39 | Dockerfile multi-stage (Maven + JRE 21, usuário não root), `docker-compose.prod.yml` (app + PostgreSQL, healthcheck) e workflow de publicação da imagem no GHCR |
 | #38 | Cabeçalhos de segurança (CSP/HSTS/nosniff/frame/referrer), revisão CORS/segredos, Dependabot e CodeQL; teste de cabeçalhos |
+| #32 | Agendamento público (`POST /api/publico/agendamentos`) por nome e WhatsApp E.164 BR com criação/reutilização de `Cliente`, migration V10 (`cliente.email` opcional + índice em `telefone`), reaproveitamento das regras de agendamento e rate limit por IP (429 + `Retry-After`) |

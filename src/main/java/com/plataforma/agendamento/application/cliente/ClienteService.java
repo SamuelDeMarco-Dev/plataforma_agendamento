@@ -51,14 +51,14 @@ public class ClienteService {
      * Cadastra um cliente.
      *
      * @param nome nome
-     * @param email e-mail
+     * @param email e-mail opcional
      * @param telefone telefone
      * @return o cliente criado
-     * @throws EmailJaCadastradoException se o e-mail já existir
+     * @throws EmailJaCadastradoException se o e-mail informado já existir
      */
     public Cliente criar(String nome, String email, String telefone) {
         String emailNormalizado = normalizar(email);
-        if (repository.existsByEmailIgnoreCase(emailNormalizado)) {
+        if (emailNormalizado != null && repository.existsByEmailIgnoreCase(emailNormalizado)) {
             throw new EmailJaCadastradoException(emailNormalizado);
         }
         return repository.save(new Cliente(nome.trim(), emailNormalizado, telefone.trim()));
@@ -69,16 +69,16 @@ public class ClienteService {
      *
      * @param id id
      * @param nome nome
-     * @param email e-mail
+     * @param email e-mail opcional
      * @param telefone telefone
      * @return o cliente atualizado
      * @throws ClienteNaoEncontradoException se não existir
-     * @throws EmailJaCadastradoException se o e-mail pertencer a outro cliente
+     * @throws EmailJaCadastradoException se o e-mail informado pertencer a outro cliente
      */
     public Cliente atualizar(Long id, String nome, String email, String telefone) {
         Cliente cliente = buscar(id);
         String emailNormalizado = normalizar(email);
-        if (repository.existsByEmailIgnoreCaseAndIdNot(emailNormalizado, id)) {
+        if (emailNormalizado != null && repository.existsByEmailIgnoreCaseAndIdNot(emailNormalizado, id)) {
             throw new EmailJaCadastradoException(emailNormalizado);
         }
         cliente.atualizar(nome.trim(), emailNormalizado, telefone.trim());
@@ -96,6 +96,9 @@ public class ClienteService {
     }
 
     private static String normalizar(String email) {
+        if (email == null || email.isBlank()) {
+            return null;
+        }
         return email.trim().toLowerCase(java.util.Locale.ROOT);
     }
 }

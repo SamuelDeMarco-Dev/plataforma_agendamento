@@ -176,15 +176,46 @@ public class AgendamentoService {
     public Agendamento criar(Long clienteId, Long profissionalId, Long servicoId, LocalDateTime inicio) {
         Cliente cliente = clientes.findById(clienteId)
                 .orElseThrow(() -> new RegraAgendamentoException("Cliente inexistente: " + clienteId));
-        Profissional profissional = profissionais.findById(profissionalId)
+        Profissional profissional = buscarProfissionalAtivo(profissionalId);
+        Servico servico = buscarServicoAtivo(servicoId);
+        aplicarRegras(ContextoAgendamento.de(profissional, servico, inicio, null));
+        return agendamentos.save(new Agendamento(cliente, profissional, servico, inicio));
+    }
+
+    /**
+     * Cria um agendamento pelo fluxo público, reutilizando o cliente existente pelo WhatsApp ou
+     * cadastrando um novo cliente sem e-mail somente após todas as regras de agendamento passarem.
+     *
+     * @param nome nome da cliente
+     * @param whatsapp número de WhatsApp no formato E.164 BR
+     * @param profissionalId profissional
+     * @param servicoId serviço
+     * @param inicio início
+     * @return agendamento criado
+     * @throws RegraAgendamentoException se violar alguma regra de negócio
+     * @throws ConflitoAgendamentoException se sobrepor outro agendamento ativo ou bloqueio de agenda
+     */
+    public Agendamento criarPublico(String nome, String whatsapp, Long profissionalId, Long servicoId,
+            LocalDateTime inicio) {
+        Profissional profissional = buscarProfissionalAtivo(profissionalId);
+        Servico servico = buscarServicoAtivo(servicoId);
+        aplicarRegras(ContextoAgendamento.de(profissional, servico, inicio, null));
+        Cliente cliente = clientes.findFirstByTelefoneOrderByIdAsc(whatsapp)
+                .orElseGet(() -> clientes.save(new Cliente(nome.trim(), null, whatsapp)));
+        return agendamentos.save(new Agendamento(cliente, profissional, servico, inicio));
+    }
+
+    private Profissional buscarProfissionalAtivo(Long profissionalId) {
+        return profissionais.findById(profissionalId)
                 .filter(Profissional::isAtivo)
                 .orElseThrow(() -> new RegraAgendamentoException(
                         "Profissional inexistente ou inativo: " + profissionalId));
-        Servico servico = servicos.findById(servicoId)
+    }
+
+    private Servico buscarServicoAtivo(Long servicoId) {
+        return servicos.findById(servicoId)
                 .filter(Servico::isAtivo)
                 .orElseThrow(() -> new RegraAgendamentoException("Serviço inexistente ou inativo: " + servicoId));
-        aplicarRegras(ContextoAgendamento.de(profissional, servico, inicio, null));
-        return agendamentos.save(new Agendamento(cliente, profissional, servico, inicio));
     }
 
     /**

@@ -8,9 +8,11 @@ import com.plataforma.agendamento.application.agendamento.TransicaoStatusInvalid
 import com.plataforma.agendamento.application.bloqueio.BloqueioAgendaNaoEncontradoException;
 import com.plataforma.agendamento.application.cliente.ClienteNaoEncontradoException;
 import com.plataforma.agendamento.application.cliente.EmailJaCadastradoException;
+import com.plataforma.agendamento.web.publico.LimiteRequisicoesExcedidoException;
 import java.time.OffsetDateTime;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
@@ -62,6 +64,21 @@ public class ApiExceptionHandler {
     @ExceptionHandler(RegraAgendamentoException.class)
     public ResponseEntity<ErroResponse> regra(RegraAgendamentoException ex) {
         return erro(HttpStatus.UNPROCESSABLE_ENTITY, ex.getMessage(), Map.of());
+    }
+
+    /**
+     * Limite de requisições por IP excedido: 429 com cabeçalho {@code Retry-After}.
+     *
+     * @param ex exceção
+     * @return 429
+     */
+    @ExceptionHandler(LimiteRequisicoesExcedidoException.class)
+    public ResponseEntity<ErroResponse> limiteExcedido(LimiteRequisicoesExcedidoException ex) {
+        HttpStatus status = HttpStatus.TOO_MANY_REQUESTS;
+        return ResponseEntity.status(status)
+                .header(HttpHeaders.RETRY_AFTER, String.valueOf(ex.getRetryAfterSegundos()))
+                .body(new ErroResponse(OffsetDateTime.now(), status.value(),
+                        status.getReasonPhrase(), ex.getMessage(), Map.of()));
     }
 
     /**

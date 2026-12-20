@@ -102,6 +102,28 @@ class ClienteControllerTest {
     }
 
     @Test
+    void criaEAtualizaClientesComEmailOpcional() throws Exception {
+        String body = mvc.perform(post("/api/clientes").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"nome\":\"Julia\",\"telefone\":\"+5511999991111\"}"))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.nome").value("Julia"))
+                .andExpect(jsonPath("$.email").doesNotExist())
+                .andReturn().getResponse().getContentAsString();
+        long id = ((Number) JsonPath.read(body, "$.id")).longValue();
+
+        mvc.perform(post("/api/clientes").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"nome\":\"Paula\",\"email\":\"\",\"telefone\":\"+5511999992222\"}"))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.email").doesNotExist());
+
+        mvc.perform(put("/api/clientes/" + id).contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"nome\":\"Julia Silva\",\"email\":null,\"telefone\":\"+5511999991111\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.nome").value("Julia Silva"))
+                .andExpect(jsonPath("$.email").doesNotExist());
+    }
+
+    @Test
     void rejeitaDadosInvalidos() throws Exception {
         mvc.perform(post("/api/clientes").contentType(MediaType.APPLICATION_JSON)
                         .content(json("", "nao-e-email", "abc")))
