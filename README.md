@@ -124,6 +124,16 @@ Se ainda não estiver instalado localmente, a classe base `BaseE2ETest` instala 
 ./mvnw test -Dtest="*E2ETest"
 ```
 
+### Testes de mutação (PIT)
+
+```bash
+./mvnw -Pmutation verify
+```
+
+Perfil `mutation` (fora do build padrão por ser lento, ~5 min): roda o PIT sobre `com.plataforma.agendamento.*` (exceto a classe de bootstrap) e falha se o score de mutação ficar abaixo de 60% (`pitest.mutation.threshold`). O JaCoCo é desativado nesse perfil por conflitar com o agente do PIT. Relatório em `target/pit-reports/index.html`. No CI, o job `mutation` roda o mesmo comando e publica o relatório.
+
+**Score atual:** 89% (461 de 518 mutações mortas; 90% de test strength; 99% de cobertura de linhas nas classes mutadas).
+
 ## Contribuição
 
 Veja `CONTRIBUTING.md`. Cada mudança é uma issue com branch e PR próprios, e commits no formato `tipo task#N: descrição`. Todo PR deve atualizar `docs/FUNCIONALIDADES.md` quando alterar funcionalidades, testes ou arquitetura.
