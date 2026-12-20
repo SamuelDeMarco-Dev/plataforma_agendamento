@@ -3,6 +3,7 @@ package com.plataforma.agendamento.infrastructure.agendamento;
 import com.plataforma.agendamento.domain.agendamento.Agendamento;
 import com.plataforma.agendamento.domain.agendamento.StatusAgendamento;
 import java.time.LocalDateTime;
+import java.util.List;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.data.jpa.repository.Query;
@@ -44,4 +45,19 @@ public interface AgendamentoRepository
     boolean existeSobreposicaoExceto(@Param("profissionalId") Long profissionalId,
             @Param("status") StatusAgendamento status, @Param("inicio") LocalDateTime inicio,
             @Param("fim") LocalDateTime fim, @Param("ignorarId") Long ignorarId);
+
+    /**
+     * Lista os agendamentos de um profissional com dado status que se sobrepõem ao período.
+     *
+     * @param profissionalId profissional
+     * @param status status desejado
+     * @param inicio início do período
+     * @param fim fim do período
+     * @return agendamentos sobrepostos
+     */
+    @Query("select a from Agendamento a where a.profissional.id = :profissionalId"
+            + " and a.status = :status and a.inicio < :fim and a.fim > :inicio")
+    List<Agendamento> findAtivosNoPeriodo(@Param("profissionalId") Long profissionalId,
+            @Param("status") StatusAgendamento status, @Param("inicio") LocalDateTime inicio,
+            @Param("fim") LocalDateTime fim);
 }
