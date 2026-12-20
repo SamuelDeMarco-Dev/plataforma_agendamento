@@ -5,6 +5,7 @@ import com.plataforma.agendamento.application.agendamento.AgendamentoNaoEncontra
 import com.plataforma.agendamento.application.agendamento.ConflitoAgendamentoException;
 import com.plataforma.agendamento.application.agendamento.RegraAgendamentoException;
 import com.plataforma.agendamento.application.agendamento.TransicaoStatusInvalidaException;
+import com.plataforma.agendamento.application.bloqueio.BloqueioAgendaNaoEncontradoException;
 import com.plataforma.agendamento.application.cliente.ClienteNaoEncontradoException;
 import com.plataforma.agendamento.application.cliente.EmailJaCadastradoException;
 import java.time.OffsetDateTime;
@@ -34,7 +35,7 @@ public class ApiExceptionHandler {
      * @return 404
      */
     @ExceptionHandler({ServicoNaoEncontradoException.class, ClienteNaoEncontradoException.class,
-        AgendamentoNaoEncontradoException.class})
+        AgendamentoNaoEncontradoException.class, BloqueioAgendaNaoEncontradoException.class})
     public ResponseEntity<ErroResponse> naoEncontrado(RuntimeException ex) {
         return erro(HttpStatus.NOT_FOUND, ex.getMessage(), Map.of());
     }

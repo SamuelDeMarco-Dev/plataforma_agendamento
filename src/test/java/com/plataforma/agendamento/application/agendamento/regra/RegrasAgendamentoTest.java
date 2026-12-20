@@ -16,6 +16,7 @@ import com.plataforma.agendamento.domain.Servico;
 import com.plataforma.agendamento.domain.agendamento.StatusAgendamento;
 import com.plataforma.agendamento.infrastructure.HorarioAtendimentoRepository;
 import com.plataforma.agendamento.infrastructure.agendamento.AgendamentoRepository;
+import com.plataforma.agendamento.infrastructure.bloqueio.BloqueioAgendaRepository;
 import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.DayOfWeek;
@@ -118,6 +119,22 @@ class RegrasAgendamentoTest {
         assertThatCode(() -> regra.validar(ctx(SEGUNDA_9H, 5L))).doesNotThrowAnyException();
         when(repo.existeSobreposicaoExceto(eq(1L), eq(StatusAgendamento.AGENDADO), any(), any(), anyLong()))
                 .thenReturn(true);
+        assertThatThrownBy(() -> regra.validar(ctx(SEGUNDA_9H, 5L)))
+                .isInstanceOf(ConflitoAgendamentoException.class);
+    }
+
+    @Test
+    void bloqueioAgendaRejeitaQuandoExisteBloqueioSobreposto() {
+        BloqueioAgendaRepository repo = mock(BloqueioAgendaRepository.class);
+        when(profissional.getId()).thenReturn(1L);
+        RegraBloqueioAgenda regra = new RegraBloqueioAgenda(repo);
+        LocalDateTime fim = SEGUNDA_9H.plusMinutes(60);
+
+        assertThatCode(() -> regra.validar(ctx(SEGUNDA_9H, null))).doesNotThrowAnyException();
+        when(repo.existeBloqueio(1L, SEGUNDA_9H, fim)).thenReturn(true);
+        assertThatThrownBy(() -> regra.validar(ctx(SEGUNDA_9H, null)))
+                .isInstanceOf(ConflitoAgendamentoException.class)
+                .hasMessageContaining("bloqueio");
         assertThatThrownBy(() -> regra.validar(ctx(SEGUNDA_9H, 5L)))
                 .isInstanceOf(ConflitoAgendamentoException.class);
     }

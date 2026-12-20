@@ -21,7 +21,8 @@ Documento vivo: **todo PR (MR) que alterar funcionalidades, testes ou arquitetur
 | Documentação OpenAPI/Swagger | springdoc-openapi: Swagger UI em `/swagger-ui.html` e especificação em `/v3/api-docs`, públicos (`permitAll`); chamadas autenticadas pela sessão do login Google; endpoints agrupados por tags | #19, #28 |
 | Horários de atendimento | `GET/POST /api/profissionais/{id}/horarios` e `DELETE .../horarios/{horarioId}` (dia da semana, início, fim); rejeita fim ≤ início (400) e sobreposição no mesmo dia (409) | #14 |
 
-| Domínio com herança e polimorfismo | `Pessoa` abstrata (`@MappedSuperclass`: nome, e-mail, telefone/WhatsApp) com `Cliente` e `Profissional`; regras de agendamento como `RegraAgendamento` (não passado, bloqueio futuro, serviço atendido, horário de atendimento, conflito) aplicadas em cadeia pelo `AgendamentoService`. API inalterada | #27 |
+| Domínio com herança e polimorfismo | `Pessoa` abstrata (`@MappedSuperclass`: nome, e-mail, telefone/WhatsApp) com `Cliente` e `Profissional`; regras de agendamento como `RegraAgendamento` (não passado, bloqueio futuro, serviço atendido, horário de atendimento, conflito, bloqueio de agenda) aplicadas em cadeia pelo `AgendamentoService`. API inalterada | #27, #29 |
+| Bloqueios de agenda | Entidade `BloqueioAgenda` (`profissional` opcional = bloqueio geral, `inicio`, `fim`, `motivo`) para folgas, feriados e férias; API admin `/api/bloqueios` (`GET`, `GET /{id}`, `POST` 201, `PUT /{id}`, `DELETE /{id}` 204); validação de intervalo (`fim <= inicio` → 400) e profissional inexistente (400); `RegraBloqueioAgenda` recusa agendamentos e remarcações sobrepostos com 409 | #29 |
 
 ### Planejadas
 
@@ -41,8 +42,10 @@ Domínio de agendamento (serviços, horários, agendamentos): a ser descrito aqu
 | `OpenApiDocsTest` | Integração (`@SpringBootTest` + MockMvc, H2) | `/v3/api-docs` e Swagger UI respondem 200 sem token; metadados da API presentes |
 | `AgendamentoControllerTest` | Integração (`@SpringBootTest` + MockMvc, H2) | Criação com fim calculado, conflito (409), cancelamento libera horário, passado/fora do atendimento/serviço não atendido/referência inexistente (422), validação (400), 404 e formato padronizado de erro; remarcação (sucesso, conflito 409, regras 422) e transições inválidas (cancelar/remarcar cancelado → 409) |
 
-| `RegrasAgendamentoTest` | Unitário (Mockito) | Cada `RegraAgendamento`: não passado, bloqueio futuro, serviço atendido, horário de atendimento e conflito (criação e remarcação) |
+| `RegrasAgendamentoTest` | Unitário (Mockito) | Cada `RegraAgendamento`: não passado, bloqueio futuro, serviço atendido, horário de atendimento, conflito (criação e remarcação) e bloqueio de agenda |
 | `PessoaTest` | Unitário | Polimorfismo de `Pessoa` (`Cliente`/`Profissional`) |
+| `BloqueioAgendaTest` | Unitário | Intervalo inválido, bloqueio geral e por profissional, atualização e sobreposição |
+| `BloqueioAgendaControllerTest` | Integração (`@SpringBootTest` + MockMvc, H2) | CRUD de `/api/bloqueios` (geral e por profissional), validações (400/404), proteção ADMIN (401/403) e recusa (409) de agendamentos e remarcações dentro de bloqueios |
 
 - Testes MockMvc existentes rodam autenticados com `@WithMockUser(roles = "ADMIN")`; o perfil `test` define credenciais Google fictícias e `app.admin.emails` só para testes.
 - Perfil `test` usa H2 em memória (`MODE=PostgreSQL`): os testes não exigem Docker.
@@ -90,11 +93,13 @@ classDiagram
     RegraAgendamento <|.. RegraServicoAtendido
     RegraAgendamento <|.. RegraHorarioAtendimento
     RegraAgendamento <|.. RegraConflito
+    RegraAgendamento <|.. RegraBloqueioAgenda
     AgendamentoService --> "1..*" RegraAgendamento : aplica em cadeia
     Agendamento --> Cliente
     Agendamento --> Profissional
     Agendamento --> Servico
     Profissional "1" --> "*" HorarioAtendimento
+    BloqueioAgenda --> "0..1" Profissional
 ```
 
 Regras em `application.agendamento.regra`, ordenadas por `@Order`. `app.agendamento.antecedencia-maxima-dias` (padrão 36500) limita a antecedência máxima.
@@ -124,6 +129,7 @@ Segurança: `spring.security.oauth2.client.registration.google.*` (`GOOGLE_CLIEN
 | `V6__usuarios.sql` | Tabela `usuario (id, email, senha_hash, papel)` com `email` único e check `papel IN ('ADMIN','CLIENTE')`; senha em BCrypt |
 | `V7__pessoa_telefone_profissional.sql` | Coluna opcional `telefone` em `profissional` (atributo comum de `Pessoa`) |
 | `V8__usuario_google_sso.sql` | Remove `usuario.senha_hash` e adiciona `usuario.nome` (login Google, #28) |
+| `V9__bloqueios_agenda.sql` | Tabela `bloqueio_agenda (id, profissional_id nullable, inicio, fim, motivo)` com check `inicio < fim` e índices para folgas, feriados e férias (#29) |
 
 Novas migrations seguem `V<n>__<descricao>.sql`; nunca altere uma migration já aplicada.
 
@@ -152,3 +158,4 @@ Novas migrations seguem `V<n>__<descricao>.sql`; nunca altere uma migration já 
 | #19 | Documentação OpenAPI/Swagger (springdoc), esquema `bearerAuth` JWT, `/swagger-ui/**` e `/v3/api-docs/**` públicos; sem nova migration |
 | #27 | `Pessoa` abstrata (Cliente/Profissional), regras de agendamento em cadeia (`RegraAgendamento`), migration V7 e diagrama de classes |
 | #28 | Login Google SSO (OAuth2 Login) substitui o JWT; V8 remove `usuario.senha_hash` e adiciona `nome` (V7 reservada a outra issue) |
+| #29 | Bloqueios de agenda (`BloqueioAgenda`, migration V9, CRUD `/api/bloqueios` e regra `RegraBloqueioAgenda` recusando agendamentos e remarcações com 409) |
