@@ -12,6 +12,7 @@ Documento vivo: **todo PR (MR) que alterar funcionalidades, testes ou arquitetur
 | Health check | `GET /actuator/health` | #1 |
 | Banco de dados | PostgreSQL 16 via Docker Compose, com healthcheck e volume persistente | #2 |
 | Migrations | Flyway; `V1__init.sql` cria `app_info` (valida o pipeline) | #2 |
+| Containerização da aplicação | `Dockerfile` multi-stage (build Maven + JRE 21 slim, usuário não root) e `docker-compose.prod.yml` (app + PostgreSQL) com healthcheck; imagem publicada no GHCR pelo workflow `docker-image.yml` | #39 |
 | Cadastro de clientes | API REST `/api/clientes`: `GET` (lista por nome), `GET /{id}`, `POST` (201), `PUT /{id}`, `DELETE /{id}` (204); nome, e-mail único (normalizado em minúsculas; duplicado → 409) e telefone; validação → 400 com `campos` por campo; inexistente → 404 | #15 |
 | CRUD de serviços | `GET/POST /api/servicos`, `GET/PUT/DELETE /api/servicos/{id}`; Bean Validation e erros padronizados (`ErroResponse`) | #13 |
 | Profissionais | CRUD REST em `/api/profissionais` (nome, e-mail único, ativo, `servicoIds` atendidos); 404/409 em inexistente/e-mail duplicado; serviço inexistente → 400 | #14 |
@@ -163,3 +164,4 @@ Novas migrations seguem `V<n>__<descricao>.sql`; nunca altere uma migration já 
 | #29 | Bloqueios de agenda (`BloqueioAgenda`, migration V9, CRUD `/api/bloqueios` e regra `RegraBloqueioAgenda` recusando agendamentos e remarcações com 409) |
 | #30 | Gestão de agendamentos pelo admin: listagem filtrada (dia/período, profissional, status) e paginada (`PaginaResponse`), transições `CONCLUIDO` (`PATCH /{id}/concluir`) e `NAO_COMPARECEU` (`PATCH /{id}/nao-compareceu`), e resumo do dia (`GET /api/agendamentos/resumo-dia`); sem nova migration (`status` já é `VARCHAR(20)` sem check) |
 | #31 | Horários disponíveis (`GET /api/publico/horarios`, `DisponibilidadeService`/`CalculadoraHorarios`); sem nova migration |
+| #39 | Dockerfile multi-stage (Maven + JRE 21, usuário não root), `docker-compose.prod.yml` (app + PostgreSQL, healthcheck) e workflow de publicação da imagem no GHCR |
