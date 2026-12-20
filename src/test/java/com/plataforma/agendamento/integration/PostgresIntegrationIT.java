@@ -69,7 +69,7 @@ class PostgresIntegrationIT {
     private UsuarioRepository usuarioRepository;
 
     /**
-     * Garante que o container é PostgreSQL 16 e que todas as migrations Flyway (V1..V9) foram aplicadas.
+     * Garante que o container é PostgreSQL 16 e que todas as migrations Flyway (V1..V10) foram aplicadas.
      */
     @Test
     void deveAplicarMigrationsFlywayNoPostgres16() {
@@ -79,7 +79,7 @@ class PostgresIntegrationIT {
         List<String> migrations = jdbcTemplate.queryForList(
                 "select version from flyway_schema_history where success = true order by installed_rank",
                 String.class);
-        assertThat(migrations).containsExactly("1", "2", "3", "4", "5", "6", "7", "8", "9");
+        assertThat(migrations).containsExactly("1", "2", "3", "4", "5", "6", "7", "8", "9", "10");
     }
 
     /**
