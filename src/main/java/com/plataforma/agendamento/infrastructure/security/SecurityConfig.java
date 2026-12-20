@@ -2,6 +2,7 @@ package com.plataforma.agendamento.infrastructure.security;
 
 import com.plataforma.agendamento.application.auth.AuthService;
 import com.plataforma.agendamento.domain.usuario.Papel;
+import jakarta.servlet.http.HttpServletResponse;
 import java.util.ArrayList;
 import java.util.List;
 import org.springframework.beans.factory.annotation.Qualifier;
@@ -17,24 +18,28 @@ import org.springframework.security.oauth2.core.OAuth2AuthenticationException;
 import org.springframework.security.oauth2.core.oidc.user.DefaultOidcUser;
 import org.springframework.security.oauth2.core.oidc.user.OidcUser;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.authentication.LoginUrlAuthenticationEntryPoint;
 import org.springframework.security.web.header.writers.ReferrerPolicyHeaderWriter;
 import org.springframework.security.web.util.matcher.AntPathRequestMatcher;
 import org.springframework.web.servlet.HandlerExceptionResolver;
 
 /**
- * Segurança com login Google (OAuth2/OIDC) e sessão: {@code /api/**} exige papel {@code ADMIN};
- * {@code /api/publico/**}, {@code /agendar/**}, Swagger e health são abertos.
+ * Segurança com login Google (OAuth2/OIDC) e sessão: {@code /api/**} e {@code /admin/**} exigem
+ * papel {@code ADMIN}; {@code /api/publico/**}, {@code /agendar/**}, {@code /login}, recursos
+ * estáticos, Swagger e health são abertos.
  *
  * <p>Falhas de autenticação (401) e de autorização (403) em {@code /api/**} são delegadas ao
- * {@code ApiExceptionHandler}, mantendo o formato padronizado de erro. CSRF fica desligado apenas
- * para {@code /api/**}, que é consumida por clientes não-navegador e pelo Swagger na mesma origem.
- * Cabeçalhos de segurança (CSP, HSTS, anti-sniff, referrer e frame-options) são aplicados nas
- * respostas.</p>
+ * {@code ApiExceptionHandler}, mantendo o formato padronizado de erro. Em {@code /admin/**},
+ * acessos sem login redirecionam para {@code /login} e usuários sem papel {@code ADMIN} recebem
+ * a tela {@code /acesso-negado} (403). CSRF fica desligado apenas para {@code /api/**}, que é
+ * consumida por clientes não-navegador e pelo Swagger na mesma origem. Cabeçalhos de segurança
+ * (CSP, HSTS, anti-sniff, referrer e frame-options) são aplicados nas respostas.</p>
  */
 @Configuration
 public class SecurityConfig {
 
     private static final String API = "/api/**";
+    private static final String ADMIN = "/admin/**";
 
     /** Política de segurança de conteúdo compatível com o Swagger UI e o fluxo OIDC. */
     static final String CONTENT_SECURITY_POLICY =
@@ -55,13 +60,22 @@ public class SecurityConfig {
     public SecurityFilterChain securityFilterChain(HttpSecurity http,
             @Qualifier("handlerExceptionResolver") HandlerExceptionResolver resolver,
             OAuth2UserService<OidcUserRequest, OidcUser> oidcService) throws Exception {
+        AntPathRequestMatcher apiMatcher = new AntPathRequestMatcher(API);
+        LoginUrlAuthenticationEntryPoint loginEntryPoint = new LoginUrlAuthenticationEntryPoint("/login");
         http.csrf(csrf -> csrf.ignoringRequestMatchers(API))
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/api/publico/**", "/agendar/**", "/actuator/health",
-                                "/swagger-ui.html", "/swagger-ui/**", "/v3/api-docs/**").permitAll()
+                                "/swagger-ui.html", "/swagger-ui/**", "/v3/api-docs/**",
+                                "/login", "/acesso-negado", "/css/**", "/images/**", "/favicon.ico")
+                        .permitAll()
                         .requestMatchers(API).hasRole("ADMIN")
+                        .requestMatchers("/admin", ADMIN).hasRole("ADMIN")
                         .anyRequest().permitAll())
-                .oauth2Login(oauth -> oauth.userInfoEndpoint(u -> u.oidcUserService(oidcService)))
+                .oauth2Login(oauth -> oauth
+                        .loginPage("/login")
+                        .defaultSuccessUrl("/admin", false)
+                        .userInfoEndpoint(u -> u.oidcUserService(oidcService)))
+                .logout(logout -> logout.logoutSuccessUrl("/login?logout"))
                 .headers(headers -> headers
                         .contentSecurityPolicy(csp -> csp.policyDirectives(CONTENT_SECURITY_POLICY))
                         .frameOptions(frame -> frame.deny())
@@ -72,10 +86,21 @@ public class SecurityConfig {
                                 .includeSubDomains(true)
                                 .maxAgeInSeconds(31536000)))
                 .exceptionHandling(ex -> ex
-                        .defaultAuthenticationEntryPointFor(
-                                (req, res, e) -> resolver.resolveException(req, res, null, e),
-                                new AntPathRequestMatcher(API))
-                        .accessDeniedHandler((req, res, e) -> resolver.resolveException(req, res, null, e)));
+                        .authenticationEntryPoint((req, res, e) -> {
+                            if (apiMatcher.matches(req)) {
+                                resolver.resolveException(req, res, null, e);
+                            } else {
+                                loginEntryPoint.commence(req, res, e);
+                            }
+                        })
+                        .accessDeniedHandler((req, res, e) -> {
+                            if (apiMatcher.matches(req)) {
+                                resolver.resolveException(req, res, null, e);
+                            } else {
+                                res.setStatus(HttpServletResponse.SC_FORBIDDEN);
+                                req.getRequestDispatcher("/acesso-negado").forward(req, res);
+                            }
+                        }));
         return http.build();
     }
 

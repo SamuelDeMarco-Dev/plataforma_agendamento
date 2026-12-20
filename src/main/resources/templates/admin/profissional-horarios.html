@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{admin/fragments :: head('Horários de Atendimento')}"></head>
+<body>
+<header th:replace="~{admin/fragments :: topbar(${abaAtiva})}"></header>
+
+<main class="page">
+    <div class="page-header">
+        <div>
+            <p class="page-kicker">Agenda semanal</p>
+            <h1 class="page-title" th:text="'Horários · ' + ${profissional.nome()}">Horários</h1>
+            <p class="page-subtitle" th:text="${profissional.email()} + ' · Defina os períodos semanais disponíveis sem sobreposição.'">
+                E-mail
+            </p>
+        </div>
+        <a class="btn btn-secondary" th:href="@{/admin/profissionais}">← Voltar para profissionais</a>
+    </div>
+
+    <div th:replace="~{admin/fragments :: alertas}"></div>
+
+    <section class="bento-grid">
+        <article class="widget span-4">
+            <div class="widget-head">
+                <h2 class="widget-title">Adicionar faixa de horário</h2>
+            </div>
+
+            <form th:object="${horarioForm}"
+                  th:action="@{/admin/profissionais/{id}/horarios(id=${profissional.id()})}"
+                  method="post" class="form-grid">
+                <div class="field field-full">
+                    <label for="diaSemana">Dia da semana</label>
+                    <select id="diaSemana" class="select" th:field="*{diaSemana}" required>
+                        <option th:each="dia : ${diasSemana}"
+                                th:value="${dia}"
+                                th:text="${@adminFmt.dia(dia)}">Segunda-feira</option>
+                    </select>
+                    <span class="field-error" th:if="${#fields.hasErrors('diaSemana')}" th:errors="*{diaSemana}"></span>
+                </div>
+
+                <div class="field">
+                    <label for="inicio">Início</label>
+                    <input id="inicio" type="time" class="input tabular" th:field="*{inicio}" required>
+                    <span class="field-error" th:if="${#fields.hasErrors('inicio')}" th:errors="*{inicio}"></span>
+                </div>
+
+                <div class="field">
+                    <label for="fim">Término</label>
+                    <input id="fim" type="time" class="input tabular" th:field="*{fim}" required>
+                    <span class="field-error" th:if="${#fields.hasErrors('fim')}" th:errors="*{fim}"></span>
+                </div>
+
+                <div class="field field-full form-actions">
+                    <button type="submit" class="btn btn-primary">Adicionar horário</button>
+                </div>
+            </form>
+        </article>
+
+        <article class="widget span-8">
+            <div class="widget-head">
+                <h2 class="widget-title">Faixas cadastradas</h2>
+                <span class="badge badge-neutral" th:text="${#lists.size(horarios)} + ' faixas'">0 faixas</span>
+            </div>
+
+            <div class="empty-state" th:if="${#lists.isEmpty(horarios)}">
+                Nenhuma faixa de horário cadastrada para este profissional.
+            </div>
+
+            <ul class="item-list" th:unless="${#lists.isEmpty(horarios)}">
+                <li class="item-row" th:each="h : ${horarios}">
+                    <div class="item-main">
+                        <span class="badge badge-blue" th:text="${@adminFmt.dia(h.diaSemana())}">Segunda-feira</span>
+                        <div class="item-text">
+                            <p class="item-title tabular"
+                               th:text="${#temporals.format(h.inicio(), 'HH:mm')} + ' às ' + ${#temporals.format(h.fim(), 'HH:mm')}">
+                                09:00 às 18:00
+                            </p>
+                        </div>
+                    </div>
+                    <form class="inline-form"
+                          th:action="@{/admin/profissionais/{id}/horarios/{hid}/remover(id=${profissional.id()},hid=${h.id()})}"
+                          method="post">
+                        <button type="submit" class="btn btn-danger btn-sm">Remover</button>
+                    </form>
+                </li>
+            </ul>
+        </article>
+    </section>
+</main>
+
+<footer th:replace="~{admin/fragments :: footer}"></footer>
+</body>
+</html>

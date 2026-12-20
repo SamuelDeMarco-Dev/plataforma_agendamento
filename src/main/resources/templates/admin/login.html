@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{admin/fragments :: head('Entrar')}"></head>
+<body>
+<main class="auth-shell">
+    <section class="auth-card">
+        <span class="brand-mark" aria-hidden="true">A</span>
+        <h1>Painel Administrativo</h1>
+        <p>Acesse com sua conta Google autorizada para gerenciar agendamentos, serviços, profissionais e bloqueios.</p>
+
+        <div class="alert alert-info" th:if="${param.logout != null}" style="width: 100%; margin: 0;">
+            Sessão encerrada com segurança.
+        </div>
+        <div class="alert alert-error" th:if="${param.error != null}" style="width: 100%; margin: 0;">
+            Não foi possível concluir o login com o Google. Verifique se o e-mail está verificado e tente novamente.
+        </div>
+
+        <a class="btn-google" th:href="@{/oauth2/authorization/google}">
+            Entrar com Google
+        </a>
+        <p class="widget-meta">Acesso restrito a e-mails cadastrados em <code>ADMIN_EMAILS</code>.</p>
+    </section>
+</main>
+</body>
+</html>

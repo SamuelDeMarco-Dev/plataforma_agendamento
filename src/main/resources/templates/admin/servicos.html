@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{admin/fragments :: head('Serviços e Valores')}"></head>
+<body>
+<header th:replace="~{admin/fragments :: topbar(${abaAtiva})}"></header>
+
+<main class="page">
+    <div class="page-header">
+        <div>
+            <p class="page-kicker">Catálogo</p>
+            <h1 class="page-title">Serviços e Valores</h1>
+            <p class="page-subtitle">Cadastre, atualize preços, duração e disponibilidade dos serviços oferecidos.</p>
+        </div>
+    </div>
+
+    <div th:replace="~{admin/fragments :: alertas}"></div>
+
+    <section class="bento-grid">
+        <!-- Formulário de cadastro / edição -->
+        <article class="widget span-4">
+            <div class="widget-head">
+                <h2 class="widget-title"
+                    th:text="${editandoId != null} ? 'Editar serviço #' + ${editandoId} : 'Novo serviço'">
+                    Novo serviço
+                </h2>
+                <a class="btn btn-secondary btn-sm" th:if="${editandoId != null}" th:href="@{/admin/servicos}">Cancelar</a>
+            </div>
+
+            <form th:object="${form}"
+                  th:action="${editandoId != null} ? @{/admin/servicos/{id}(id=${editandoId})} : @{/admin/servicos}"
+                  method="post" class="form-grid">
+                <div class="field field-full">
+                    <label for="nome">Nome do serviço</label>
+                    <input id="nome" type="text" class="input" th:field="*{nome}" placeholder="Ex.: Manicure completa" required maxlength="100">
+                    <span class="field-error" th:if="${#fields.hasErrors('nome')}" th:errors="*{nome}"></span>
+                </div>
+
+                <div class="field field-full">
+                    <label for="descricao">Descrição (opcional)</label>
+                    <textarea id="descricao" class="textarea" th:field="*{descricao}" placeholder="Detalhes do atendimento" maxlength="500"></textarea>
+                    <span class="field-error" th:if="${#fields.hasErrors('descricao')}" th:errors="*{descricao}"></span>
+                </div>
+
+                <div class="field">
+                    <label for="duracaoMinutos">Duração (min)</label>
+                    <input id="duracaoMinutos" type="number" min="1" class="input tabular" th:field="*{duracaoMinutos}" placeholder="45" required>
+                    <span class="field-error" th:if="${#fields.hasErrors('duracaoMinutos')}" th:errors="*{duracaoMinutos}"></span>
+                </div>
+
+                <div class="field">
+                    <label for="preco">Valor (R$)</label>
+                    <input id="preco" type="number" step="0.01" min="0" class="input tabular" th:field="*{preco}" placeholder="65.00" required>
+                    <span class="field-error" th:if="${#fields.hasErrors('preco')}" th:errors="*{preco}"></span>
+                </div>
+
+                <div class="field field-full">
+                    <label class="checkbox-row">
+                        <input type="checkbox" th:field="*{ativo}">
+                        <span>Serviço ativo para novos agendamentos</span>
+                    </label>
+                </div>
+
+                <div class="field field-full form-actions">
+                    <button type="submit" class="btn btn-primary"
+                            th:text="${editandoId != null} ? 'Salvar alterações' : 'Cadastrar serviço'">
+                        Cadastrar serviço
+                    </button>
+                </div>
+            </form>
+        </article>
+
+        <!-- Lista de serviços -->
+        <article class="widget span-8">
+            <div class="widget-head">
+                <h2 class="widget-title">Serviços cadastrados</h2>
+                <span class="badge badge-neutral" th:text="${#lists.size(servicos)} + ' itens'">0 itens</span>
+            </div>
+
+            <div class="empty-state" th:if="${#lists.isEmpty(servicos)}">
+                Nenhum serviço cadastrado ainda. Utilize o formulário ao lado para adicionar o primeiro.
+            </div>
+
+            <div class="table-wrap" th:unless="${#lists.isEmpty(servicos)}">
+                <table class="data-table">
+                    <thead>
+                    <tr>
+                        <th>Serviço</th>
+                        <th>Duração</th>
+                        <th>Valor</th>
+                        <th>Status</th>
+                        <th>Ações</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr th:each="s : ${servicos}">
+                        <td>
+                            <strong th:text="${s.nome}">Manicure</strong>
+                            <div class="item-sub" th:if="${s.descricao != null}" th:text="${s.descricao}">Descrição</div>
+                        </td>
+                        <td class="tabular" th:text="${s.duracaoMinutos} + ' min'">45 min</td>
+                        <td class="tabular"><strong th:text="${@adminFmt.moeda(s.preco)}">R$ 50,00</strong></td>
+                        <td>
+                            <span class="badge"
+                                  th:classappend="${s.ativo} ? ' badge-green' : ' badge-neutral'"
+                                  th:text="${s.ativo} ? 'Ativo' : 'Inativo'">Ativo</span>
+                        </td>
+                        <td>
+                            <div class="item-actions">
+                                <a class="btn btn-secondary btn-sm" th:href="@{/admin/servicos(editar=${s.id})}">Editar</a>
+                                <form class="inline-form" th:action="@{/admin/servicos/{id}/remover(id=${s.id})}" method="post">
+                                    <button type="submit" class="btn btn-danger btn-sm">Remover</button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </article>
+    </section>
+</main>
+
+<footer th:replace="~{admin/fragments :: footer}"></footer>
+</body>
+</html>

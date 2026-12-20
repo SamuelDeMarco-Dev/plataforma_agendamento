@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
+<head th:fragment="head(titulo)">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title th:text="${titulo} + ' · Painel Admin'">Painel Admin</title>
+    <link rel="stylesheet" th:href="@{/css/admin.css}">
+</head>
+<body>
+
+<header class="topbar" th:fragment="topbar(abaAtiva)">
+    <div class="topbar-inner">
+        <a class="brand" th:href="@{/admin}">
+            <span class="brand-mark" aria-hidden="true">A</span>
+            <span>Agenda Studio</span>
+        </a>
+
+        <nav class="nav-pills" aria-label="Navegação administrativa">
+            <a class="nav-pill" th:href="@{/admin}"
+               th:classappend="${abaAtiva == 'dashboard'} ? ' active'">Visão Geral</a>
+            <a class="nav-pill" th:href="@{/admin/agendamentos}"
+               th:classappend="${abaAtiva == 'agendamentos'} ? ' active'">Agendamentos</a>
+            <a class="nav-pill" th:href="@{/admin/servicos}"
+               th:classappend="${abaAtiva == 'servicos'} ? ' active'">Serviços</a>
+            <a class="nav-pill" th:href="@{/admin/profissionais}"
+               th:classappend="${abaAtiva == 'profissionais'} ? ' active'">Profissionais</a>
+            <a class="nav-pill" th:href="@{/admin/bloqueios}"
+               th:classappend="${abaAtiva == 'bloqueios'} ? ' active'">Bloqueios</a>
+        </nav>
+
+        <div class="topbar-user">
+            <span class="user-chip"
+                  th:with="usuario=${usuarioNome != null ? usuarioNome : 'Admin'}">
+                <span class="user-avatar" aria-hidden="true"
+                      th:text="${#strings.substring(usuario, 0, 1)}">A</span>
+                <span class="user-chip-name" th:text="${usuario}">Admin</span>
+            </span>
+            <form class="inline-form" th:action="@{/logout}" method="post">
+                <button type="submit" class="btn btn-secondary btn-sm">Sair</button>
+            </form>
+        </div>
+    </div>
+</header>
+
+<div th:fragment="alertas">
+    <div class="alert alert-success" role="status" th:if="${sucesso != null}" th:text="${sucesso}"></div>
+    <div class="alert alert-error" role="alert" th:if="${erro != null}" th:text="${erro}"></div>
+    <div class="alert alert-error" role="alert" th:if="${erroFormulario != null}" th:text="${erroFormulario}"></div>
+    <div class="alert alert-error" role="alert" th:if="${erroFiltro != null}" th:text="${erroFiltro}"></div>
+</div>
+
+<footer class="footer" th:fragment="footer">
+    <span>Plataforma de Agendamento · Painel Administrativo</span>
+    <a th:href="@{/swagger-ui.html}" target="_blank" rel="noopener">API Docs (Swagger)</a>
+</footer>
+
+</body>
+</html>
