@@ -104,6 +104,28 @@ public class Agendamento {
     }
 
     /**
+     * Marca o agendamento como {@link StatusAgendamento#CONCLUIDO}. Só é válido a partir de
+     * {@link StatusAgendamento#AGENDADO}.
+     *
+     * @throws IllegalStateException se não estiver ativo
+     */
+    public void concluir() {
+        exigirAtivo();
+        this.status = StatusAgendamento.CONCLUIDO;
+    }
+
+    /**
+     * Marca o agendamento como {@link StatusAgendamento#NAO_COMPARECEU}. Só é válido a partir de
+     * {@link StatusAgendamento#AGENDADO}.
+     *
+     * @throws IllegalStateException se não estiver ativo
+     */
+    public void marcarNaoCompareceu() {
+        exigirAtivo();
+        this.status = StatusAgendamento.NAO_COMPARECEU;
+    }
+
+    /**
      * Move o agendamento para um novo início, recalculando o fim. Só é válido se ativo.
      *
      * @param novoInicio novo início

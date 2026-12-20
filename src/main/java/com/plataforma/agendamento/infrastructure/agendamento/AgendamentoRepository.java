@@ -4,13 +4,15 @@ import com.plataforma.agendamento.domain.agendamento.Agendamento;
 import com.plataforma.agendamento.domain.agendamento.StatusAgendamento;
 import java.time.LocalDateTime;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 /**
  * Repositório JPA de {@link Agendamento}.
  */
-public interface AgendamentoRepository extends JpaRepository<Agendamento, Long> {
+public interface AgendamentoRepository
+        extends JpaRepository<Agendamento, Long>, JpaSpecificationExecutor<Agendamento> {
 
     /**
      * Indica se o profissional tem agendamento com o status informado sobreposto ao intervalo.

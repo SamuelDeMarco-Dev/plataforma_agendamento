@@ -7,5 +7,9 @@ public enum StatusAgendamento {
     /** Ativo: ocupa a agenda do profissional. */
     AGENDADO,
     /** Cancelado: libera o horário. */
-    CANCELADO
+    CANCELADO,
+    /** Concluído: atendimento realizado. */
+    CONCLUIDO,
+    /** Não compareceu: cliente faltou ao atendimento. */
+    NAO_COMPARECEU
 }
