@@ -1,0 +1,27 @@
+package com.plataforma.agendamento.infrastructure.bloqueio;
+
+import com.plataforma.agendamento.domain.bloqueio.BloqueioAgenda;
+import java.time.LocalDateTime;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
+
+/**
+ * Repositório JPA de {@link BloqueioAgenda}.
+ */
+public interface BloqueioAgendaRepository extends JpaRepository<BloqueioAgenda, Long> {
+
+    /**
+     * Indica se existe algum bloqueio (geral ou do profissional) sobreposto ao intervalo informado.
+     *
+     * @param profissionalId identificador do profissional
+     * @param inicio início do intervalo
+     * @param fim fim do intervalo
+     * @return {@code true} se houver bloqueio sobreposto
+     */
+    @Query("select count(b) > 0 from BloqueioAgenda b left join b.profissional p"
+            + " where (p is null or p.id = :profissionalId)"
+            + " and b.inicio < :fim and b.fim > :inicio")
+    boolean existeBloqueio(@Param("profissionalId") Long profissionalId,
+            @Param("inicio") LocalDateTime inicio, @Param("fim") LocalDateTime fim);
+}
