@@ -49,6 +49,7 @@ Domínio de agendamento (serviços, horários, agendamentos): a ser descrito aqu
 | `AgendamentoControllerTest` | Integração (`@SpringBootTest` + MockMvc, H2) | Criação com fim calculado, conflito (409), cancelamento libera horário, passado/fora do atendimento/serviço não atendido/referência inexistente (422), validação (400), 404 e formato padronizado de erro; remarcação (sucesso, conflito 409, regras 422); conclusão e não comparecimento com transições inválidas (→ 409); listagem com filtros (dia, período, profissional, status) e paginação; resumo do dia (contagens e receitas); proteção 401/403 nas rotas admin |
 | `AgendamentoTest` | Unitário | Transições de status da entidade `Agendamento` (`concluir`, `marcarNaoCompareceu`, estados finais) |
 
+| `PostgresIntegrationIT` | Integração (`@SpringBootTest`, perfil `it`, Testcontainers PostgreSQL 16) | Migrations Flyway (V1..V9) aplicadas no PostgreSQL real e repositórios (serviço, cliente, profissional/horário, agendamento/sobreposição, usuário) persistindo e consultando corretamente |
 | `RegrasAgendamentoTest` | Unitário (Mockito) | Cada `RegraAgendamento`: não passado, bloqueio futuro, serviço atendido, horário de atendimento, conflito (criação e remarcação) e bloqueio de agenda |
 | `PessoaTest` | Unitário | Polimorfismo de `Pessoa` (`Cliente`/`Profissional`) |
 | `BloqueioAgendaTest` | Unitário | Intervalo inválido, bloqueio geral e por profissional, atualização e sobreposição |
@@ -62,7 +63,8 @@ Domínio de agendamento (serviços, horários, agendamentos): a ser descrito aqu
 | `AdminE2ETest` | E2E (`@SpringBootTest(RANDOM_PORT)` + Playwright for Java, Chromium headless, H2) | Login Google SSO mockado (`MockGoogleSsoTestConfig` passando por `SecurityConfig.mapear` e `AuthService.sincronizar`), redirecionamento `/admin` → `/login`, rejeição de e-mail não verificado (`/login?error`), 403 `/acesso-negado` e logout CSRF para `CLIENTE`, login `ADMIN` + CRUDs de serviços, profissionais/horários, bloqueios, cliente rápido, agendamentos/transições e cancelamento de agendamento originado na UI pública |
 
 - Testes MockMvc existentes rodam autenticados com `@WithMockUser(roles = "ADMIN")`; testes E2E em navegador real (`BaseE2ETest` + `MockGoogleSsoTestConfig`) interceptam `/oauth2/authorization/google` para um endpoint exclusivo de teste que autentica uma sessão OIDC real com `SecurityConfig.mapear`; o perfil `test` define credenciais Google fictícias e `app.admin.emails` só para testes.
-- Perfil `test` usa H2 em memória (`MODE=PostgreSQL`): os testes não exigem Docker.
+- Perfil `test` usa H2 em memória (`MODE=PostgreSQL`): os testes unitários/controller/E2E não exigem Docker.
+- Perfil `it` usa Testcontainers (`postgres:16-alpine`, `@ServiceConnection`): os testes `*IT` rodam no PostgreSQL 16 real (Failsafe, no `verify`) e exigem Docker.
 - Comando: `./mvnw verify` (testes unitários, integração e E2E Playwright + Checkstyle + Javadoc + JaCoCo).
 - Cobertura mínima: 80% de linhas (`jacoco.minimum.coverage`); abaixo disso o build falha.
 - CI: `.github/workflows/ci.yml` instala o Chromium do Playwright (com cache em `~/.cache/ms-playwright`), roda `./mvnw -B -ntp verify` (incluindo os testes E2E) em PRs e push na `main` e publica o relatório JaCoCo como artefato. `.github/workflows/codeql.yml` roda análise CodeQL (Java) e `.github/dependabot.yml` monitora atualizações de Maven/GitHub Actions.
@@ -126,6 +128,7 @@ Dependências fluem `web → application → domain`; `infrastructure` implement
 |---|---|---|
 | `dev` (padrão) | `application-dev.properties` | PostgreSQL local (`DB_URL`, `DB_USERNAME`, `DB_PASSWORD`) |
 | `test` | `src/test/resources/application-test.properties` | H2 em memória |
+| `it` | `src/test/resources/application-it.properties` | PostgreSQL 16 real via Testcontainers (`@ServiceConnection`, executado pelo Failsafe) |
 
 Comuns (`application.properties`): `ddl-auto=validate` (o schema é responsabilidade exclusiva do Flyway), `open-in-view=false`, migrations em `classpath:db/migration`.
 
@@ -182,3 +185,4 @@ Novas migrations seguem `V<n>__<descricao>.sql`; nunca altere uma migration já 
 | #33 | Painel administrativo em Thymeleaf estilo widgets Apple (`/admin/**`, `/login`, `/acesso-negado`, CSS próprio `admin.css`), CRUDs de serviços, profissionais/horários, bloqueios e gestão de agendamentos, testes MVC (`AdminUiControllerTest`, `AdminFormatadorTest`) e documentação com capturas (`docs/UI_ADMIN.md`); sem nova migration |
 | #34 | UI pública mobile-first em Thymeleaf (`GET /agendar`, estilo widgets Apple reutilizando `admin.css` + `agendar.css`) integrada a `GET /api/publico/horarios` e `POST /api/publico/agendamentos`, com escolha de serviço, profissional opcional, dia/horário, nome e WhatsApp, tela de confirmação e testes MVC; sem nova migration |
 | #36 | Testes E2E com Playwright for Java em Chromium headless cobrindo o fluxo público (`/agendar`), o login Google SSO mockado (`MockGoogleSsoTestConfig`), o controle de acesso (`/login`, `/acesso-negado`, logout) e os fluxos administrativos (`/admin/**`), integrados ao CI com cache do navegador e documentação atualizada; sem nova migration |
+| #35 | Testes de integração com Testcontainers + PostgreSQL 16 (perfil `it`, `*IT` executados pelo Failsafe no `verify`) cobrindo migrations Flyway (V1..V9) e repositórios; sem nova migration |
