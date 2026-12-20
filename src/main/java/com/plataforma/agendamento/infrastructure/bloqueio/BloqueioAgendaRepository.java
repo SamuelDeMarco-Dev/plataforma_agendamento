@@ -2,6 +2,7 @@ package com.plataforma.agendamento.infrastructure.bloqueio;
 
 import com.plataforma.agendamento.domain.bloqueio.BloqueioAgenda;
 import java.time.LocalDateTime;
+import java.util.List;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -23,5 +24,19 @@ public interface BloqueioAgendaRepository extends JpaRepository<BloqueioAgenda, 
             + " where (p is null or p.id = :profissionalId)"
             + " and b.inicio < :fim and b.fim > :inicio")
     boolean existeBloqueio(@Param("profissionalId") Long profissionalId,
+            @Param("inicio") LocalDateTime inicio, @Param("fim") LocalDateTime fim);
+
+    /**
+     * Lista os bloqueios gerais ou do profissional que se sobrepõem ao período.
+     *
+     * @param profissionalId profissional
+     * @param inicio início do período
+     * @param fim fim do período
+     * @return bloqueios aplicáveis
+     */
+    @Query("select b from BloqueioAgenda b left join b.profissional p"
+            + " where (p is null or p.id = :profissionalId)"
+            + " and b.inicio < :fim and b.fim > :inicio")
+    List<BloqueioAgenda> findAplicaveisNoPeriodo(@Param("profissionalId") Long profissionalId,
             @Param("inicio") LocalDateTime inicio, @Param("fim") LocalDateTime fim);
 }
