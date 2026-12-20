@@ -13,7 +13,7 @@ Leia também o [CONTRIBUTING.md](CONTRIBUTING.md).
   Se não for possível rodar, explique o motivo no PR.
 - **Pull Request:** aberto para `main`, usando o template, com `Closes #<N>` no corpo e a
   seção `## Documentação` preenchida.
-- **NUNCA faça merge** de PRs, nem force-push em `main`. O merge é exclusivo do mantenedor.
+- **Merge:** agentes podem fazer merge com `gh pr merge --merge --delete-branch` somente após CI `verify` verde; nunca com `--admin` nem force-push em `main`.
 
 ## Proibido
 
