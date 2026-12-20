@@ -18,6 +18,7 @@
 		<checkstyle.version>10.21.4</checkstyle.version>
 		<jacoco.version>0.8.12</jacoco.version>
 		<jacoco.minimum.coverage>0.80</jacoco.minimum.coverage>
+		<playwright.version>1.66.1</playwright.version>
 	</properties>
 	<dependencies>
 		<dependency>
@@ -79,6 +80,12 @@
 		<dependency>
 			<groupId>org.springframework.security</groupId>
 			<artifactId>spring-security-test</artifactId>
+			<scope>test</scope>
+		</dependency>
+		<dependency>
+			<groupId>com.microsoft.playwright</groupId>
+			<artifactId>playwright</artifactId>
+			<version>${playwright.version}</version>
 			<scope>test</scope>
 		</dependency>
 	</dependencies>
