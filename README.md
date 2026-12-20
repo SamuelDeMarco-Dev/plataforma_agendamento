@@ -34,7 +34,7 @@ docker compose up -d
 ./mvnw spring-boot:run
 ```
 
-A aplicação sobe em `http://localhost:8080` e o health check fica em `http://localhost:8080/actuator/health`. O Flyway aplica as migrations de `src/main/resources/db/migration` na inicialização.
+A aplicação sobe em `http://localhost:8080`, o link público de agendamento fica em `http://localhost:8080/agendar` (mobile-first, sem login) e o health check fica em `http://localhost:8080/actuator/health`. O Flyway aplica as migrations de `src/main/resources/db/migration` na inicialização.
 
 Variáveis de conexão (perfil `dev`), com seus valores padrão:
 
