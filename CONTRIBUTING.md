@@ -9,7 +9,7 @@
 4. Rode `./mvnw -q verify` antes de abrir o PR.
 5. Abra um PR para `main` usando o template (`.github/pull_request_template.md`),
    com `Closes #N` no corpo e a seção **Documentação** preenchida.
-6. O merge é feito apenas pelo mantenedor, após revisão.
+6. Após CI `verify` verde, agentes podem fazer merge com `gh pr merge --merge --delete-branch`; nunca com `--admin` nem force-push em `main`.
 
 ## Convenção de commits
 

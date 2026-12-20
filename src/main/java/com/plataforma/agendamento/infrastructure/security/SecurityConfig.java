@@ -17,6 +17,7 @@ import org.springframework.security.oauth2.core.OAuth2AuthenticationException;
 import org.springframework.security.oauth2.core.oidc.user.DefaultOidcUser;
 import org.springframework.security.oauth2.core.oidc.user.OidcUser;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.header.writers.ReferrerPolicyHeaderWriter;
 import org.springframework.security.web.util.matcher.AntPathRequestMatcher;
 import org.springframework.web.servlet.HandlerExceptionResolver;
 
@@ -26,12 +27,20 @@ import org.springframework.web.servlet.HandlerExceptionResolver;
  *
  * <p>Falhas de autenticação (401) e de autorização (403) em {@code /api/**} são delegadas ao
  * {@code ApiExceptionHandler}, mantendo o formato padronizado de erro. CSRF fica desligado apenas
- * para {@code /api/**}, que é consumida por clientes não-navegador e pelo Swagger na mesma origem.</p>
+ * para {@code /api/**}, que é consumida por clientes não-navegador e pelo Swagger na mesma origem.
+ * Cabeçalhos de segurança (CSP, HSTS, anti-sniff, referrer e frame-options) são aplicados nas
+ * respostas.</p>
  */
 @Configuration
 public class SecurityConfig {
 
     private static final String API = "/api/**";
+
+    /** Política de segurança de conteúdo compatível com o Swagger UI e o fluxo OIDC. */
+    static final String CONTENT_SECURITY_POLICY =
+            "default-src 'self'; base-uri 'self'; frame-ancestors 'none'; "
+                    + "img-src 'self' data: https:; script-src 'self' 'unsafe-inline'; "
+                    + "style-src 'self' 'unsafe-inline'; form-action 'self' https://accounts.google.com";
 
     /**
      * Cadeia de filtros de segurança.
@@ -53,6 +62,15 @@ public class SecurityConfig {
                         .requestMatchers(API).hasRole("ADMIN")
                         .anyRequest().permitAll())
                 .oauth2Login(oauth -> oauth.userInfoEndpoint(u -> u.oidcUserService(oidcService)))
+                .headers(headers -> headers
+                        .contentSecurityPolicy(csp -> csp.policyDirectives(CONTENT_SECURITY_POLICY))
+                        .frameOptions(frame -> frame.deny())
+                        .contentTypeOptions(contentType -> {})
+                        .referrerPolicy(referrer -> referrer
+                                .policy(ReferrerPolicyHeaderWriter.ReferrerPolicy.STRICT_ORIGIN_WHEN_CROSS_ORIGIN))
+                        .httpStrictTransportSecurity(hsts -> hsts
+                                .includeSubDomains(true)
+                                .maxAgeInSeconds(31536000)))
                 .exceptionHandling(ex -> ex
                         .defaultAuthenticationEntryPointFor(
                                 (req, res, e) -> resolver.resolveException(req, res, null, e),

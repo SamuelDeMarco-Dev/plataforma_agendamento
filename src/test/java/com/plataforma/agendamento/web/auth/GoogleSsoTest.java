@@ -77,6 +77,21 @@ class GoogleSsoTest {
     }
 
     @Test
+    void respostasIncluemCabecalhosDeSeguranca() throws Exception {
+        mvc.perform(get("/actuator/health").secure(true))
+                .andExpect(status().isOk())
+                .andExpect(header().string("Content-Security-Policy",
+                        org.hamcrest.Matchers.containsString("default-src 'self'")))
+                .andExpect(header().string("Content-Security-Policy",
+                        org.hamcrest.Matchers.containsString("frame-ancestors 'none'")))
+                .andExpect(header().string("X-Content-Type-Options", "nosniff"))
+                .andExpect(header().string("X-Frame-Options", "DENY"))
+                .andExpect(header().string("Referrer-Policy", "strict-origin-when-cross-origin"))
+                .andExpect(header().string("Strict-Transport-Security",
+                        org.hamcrest.Matchers.containsString("max-age=31536000")));
+    }
+
+    @Test
     void adminLogadoAcessaRotasAdministrativas() throws Exception {
         mvc.perform(post("/api/servicos").with(oauth2Login()
                                 .authorities(new SimpleGrantedAuthority("ROLE_ADMIN")))

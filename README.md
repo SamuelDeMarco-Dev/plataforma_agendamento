@@ -94,6 +94,13 @@ GOOGLE_CLIENT_ID=... GOOGLE_CLIENT_SECRET=... ADMIN_EMAILS=voce@exemplo.com \
 
 Variáveis principais: `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `ADMIN_EMAILS`, `APP_IMAGE`, `APP_PORT` (padrão `8080`), `POSTGRES_DB/USER/PASSWORD`. A publicação da imagem no GHCR é feita pelo workflow `.github/workflows/docker-image.yml` (push na `main`/tags `v*`).
 
+## Segurança
+
+- **Cabeçalhos HTTP:** a `SecurityConfig` aplica CSP (`default-src 'self'`, `frame-ancestors 'none'`, `form-action` permitindo o Google), `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin` e HSTS (`max-age=31536000; includeSubDomains`).
+- **CORS:** não há configuração de CORS permissiva; a API é consumida na mesma origem (Swagger/UI no mesmo host). Se um frontend em outra origem for adotado, configurar origens explícitas e métodos/headers mínimos.
+- **Segredos:** credenciais (Google OAuth, banco) vêm de variáveis de ambiente; `.env` é ignorado pelo Git. Não commitar valores reais.
+- **Dependências/CI:** Dependabot (`.github/dependabot.yml`) monitora Maven e GitHub Actions; CodeQL (`.github/workflows/codeql.yml`) analisa o código Java em PRs/push na `main` e semanalmente.
+
 ## Testes e verificação
 
 ```bash

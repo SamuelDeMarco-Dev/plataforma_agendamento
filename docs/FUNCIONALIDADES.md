@@ -22,6 +22,7 @@ Documento vivo: **todo PR (MR) que alterar funcionalidades, testes ou arquitetur
 | Documentação OpenAPI/Swagger | springdoc-openapi: Swagger UI em `/swagger-ui.html` e especificação em `/v3/api-docs`, públicos (`permitAll`); chamadas autenticadas pela sessão do login Google; endpoints agrupados por tags | #19, #28 |
 | Horários de atendimento | `GET/POST /api/profissionais/{id}/horarios` e `DELETE .../horarios/{horarioId}` (dia da semana, início, fim); rejeita fim ≤ início (400) e sobreposição no mesmo dia (409) | #14 |
 | Horários disponíveis | `GET /api/publico/horarios?servico=&profissional=&data=` (aberto, sem autenticação): slots livres do dia a partir das faixas de atendimento, duração do serviço (o slot deve terminar dentro da faixa), agendamentos `AGENDADO` e bloqueios (gerais ou do profissional); inícios em passos de `app.agendamento.passo-minutos` (padrão 30) a partir do início da faixa, só no futuro. `profissional` opcional: agrega todos os ativos que atendem o serviço (resposta ordenada por início, com `profissionalId`/`profissionalNome`). 404 serviço/profissional inexistente, 422 inativo ou que não atende, 400 sem `servico`/`data`. Cálculo puro em `CalculadoraHorarios` | #31 |
+| Segurança (cabeçalhos e dependências) | `SecurityConfig` envia CSP, `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy` e HSTS; sem CORS permissivo (API mesma origem). Dependabot monitora Maven/Actions e CodeQL analisa Java em PR/push/agenda; segredos apenas por variáveis de ambiente | #38 |
 
 | Domínio com herança e polimorfismo | `Pessoa` abstrata (`@MappedSuperclass`: nome, e-mail, telefone/WhatsApp) com `Cliente` e `Profissional`; regras de agendamento como `RegraAgendamento` (não passado, bloqueio futuro, serviço atendido, horário de atendimento, conflito, bloqueio de agenda) aplicadas em cadeia pelo `AgendamentoService`. API inalterada | #27, #29 |
 | Bloqueios de agenda | Entidade `BloqueioAgenda` (`profissional` opcional = bloqueio geral, `inicio`, `fim`, `motivo`) para folgas, feriados e férias; API admin `/api/bloqueios` (`GET`, `GET /{id}`, `POST` 201, `PUT /{id}`, `DELETE /{id}` 204); validação de intervalo (`fim <= inicio` → 400) e profissional inexistente (400); `RegraBloqueioAgenda` recusa agendamentos e remarcações sobrepostos com 409 | #29 |
@@ -40,7 +41,7 @@ Domínio de agendamento (serviços, horários, agendamentos): a ser descrito aqu
 | `ServicoControllerTest` | Integração (`@SpringBootTest` + MockMvc, H2) | Ciclo CRUD completo, validação 400 com erros por campo, JSON inválido e 404 |
 | `ProfissionalControllerTest` | Integração (`@SpringBootTest` + MockMvc, H2) | CRUD de profissionais, validação, e-mail duplicado, horários (criação, ordenação, sobreposição, intervalo inválido, remoção) |
 | `HorarioAtendimentoTest` | Unitário | Intervalo inválido e regra de sobreposição |
-| `GoogleSsoTest` | Integração (`@SpringBootTest` + MockMvc `oauth2Login()`, H2) | 401 sem login, 403 sem papel `ADMIN`, ADMIN cria serviço, rotas públicas abertas, redirecionamento ao Google, rotas de senha removidas, papel por `ADMIN_EMAILS`, upsert de usuário, e-mail não verificado rejeitado |
+| `GoogleSsoTest` | Integração (`@SpringBootTest` + MockMvc `oauth2Login()`, H2) | 401 sem login, 403 sem papel `ADMIN`, ADMIN cria serviço, rotas públicas abertas, redirecionamento ao Google, rotas de senha removidas, papel por `ADMIN_EMAILS`, upsert de usuário, e-mail não verificado rejeitado, cabeçalhos de segurança (CSP/HSTS/nosniff/frame/referrer) |
 | `OpenApiDocsTest` | Integração (`@SpringBootTest` + MockMvc, H2) | `/v3/api-docs` e Swagger UI respondem 200 sem token; metadados da API presentes |
 | `AgendamentoControllerTest` | Integração (`@SpringBootTest` + MockMvc, H2) | Criação com fim calculado, conflito (409), cancelamento libera horário, passado/fora do atendimento/serviço não atendido/referência inexistente (422), validação (400), 404 e formato padronizado de erro; remarcação (sucesso, conflito 409, regras 422); conclusão e não comparecimento com transições inválidas (→ 409); listagem com filtros (dia, período, profissional, status) e paginação; resumo do dia (contagens e receitas); proteção 401/403 nas rotas admin |
 | `AgendamentoTest` | Unitário | Transições de status da entidade `Agendamento` (`concluir`, `marcarNaoCompareceu`, estados finais) |
@@ -54,7 +55,7 @@ Domínio de agendamento (serviços, horários, agendamentos): a ser descrito aqu
 - Perfil `test` usa H2 em memória (`MODE=PostgreSQL`): os testes não exigem Docker.
 - Comando: `./mvnw verify` (testes + Checkstyle + Javadoc + JaCoCo).
 - Cobertura mínima: 80% de linhas (`jacoco.minimum.coverage`); abaixo disso o build falha.
-- CI: `.github/workflows/ci.yml` roda `./mvnw -B -ntp verify` em PRs e push na `main` e publica o relatório JaCoCo como artefato.
+- CI: `.github/workflows/ci.yml` roda `./mvnw -B -ntp verify` em PRs e push na `main` e publica o relatório JaCoCo como artefato. `.github/workflows/codeql.yml` roda análise CodeQL (Java) e `.github/dependabot.yml` monitora atualizações de Maven/GitHub Actions.
 
 ## Arquitetura
 
@@ -165,3 +166,4 @@ Novas migrations seguem `V<n>__<descricao>.sql`; nunca altere uma migration já 
 | #30 | Gestão de agendamentos pelo admin: listagem filtrada (dia/período, profissional, status) e paginada (`PaginaResponse`), transições `CONCLUIDO` (`PATCH /{id}/concluir`) e `NAO_COMPARECEU` (`PATCH /{id}/nao-compareceu`), e resumo do dia (`GET /api/agendamentos/resumo-dia`); sem nova migration (`status` já é `VARCHAR(20)` sem check) |
 | #31 | Horários disponíveis (`GET /api/publico/horarios`, `DisponibilidadeService`/`CalculadoraHorarios`); sem nova migration |
 | #39 | Dockerfile multi-stage (Maven + JRE 21, usuário não root), `docker-compose.prod.yml` (app + PostgreSQL, healthcheck) e workflow de publicação da imagem no GHCR |
+| #38 | Cabeçalhos de segurança (CSP/HSTS/nosniff/frame/referrer), revisão CORS/segredos, Dependabot e CodeQL; teste de cabeçalhos |
