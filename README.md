@@ -94,6 +94,10 @@ GOOGLE_CLIENT_ID=... GOOGLE_CLIENT_SECRET=... ADMIN_EMAILS=voce@exemplo.com \
 
 Variáveis principais: `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `ADMIN_EMAILS`, `APP_IMAGE`, `APP_PORT` (padrão `8080`), `POSTGRES_DB/USER/PASSWORD`. A publicação da imagem no GHCR é feita pelo workflow `.github/workflows/docker-image.yml` (push na `main`/tags `v*`).
 
+## Deploy (VPS)
+
+Deploy em produção (https://agenda.chimbadev.tech) via workflow `Deploy VPS`: automático em tags `v*` ou manual em Actions. Passo a passo, secrets, rollback e operação em [docs/DEPLOY.md](docs/DEPLOY.md).
+
 ## Segurança
 
 - **Cabeçalhos HTTP:** a `SecurityConfig` aplica CSP (`default-src 'self'`, `frame-ancestors 'none'`, `form-action` permitindo o Google), `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin` e HSTS (`max-age=31536000; includeSubDomains`).
