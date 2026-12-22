@@ -1,8 +1,12 @@
 package com.plataforma.agendamento.web.admin;
 
+import com.plataforma.agendamento.infrastructure.security.DevLoginConfig;
 import jakarta.servlet.http.HttpServletResponse;
+import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Controller;
+import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestMethod;
@@ -13,19 +17,40 @@ import org.springframework.web.bind.annotation.RequestMethod;
 @Controller
 public class AdminLoginController {
 
+    private static final String NAO_CONFIGURADO = "nao-configurado";
+
+    private final String googleClientId;
+    private final boolean loginLocal;
+
+    /**
+     * Cria o controlador.
+     *
+     * @param googleClientId ID do cliente OAuth do Google
+     * @param loginLocal provedor do login local (presente apenas no perfil {@code dev})
+     */
+    public AdminLoginController(@Value("${spring.security.oauth2.client.registration.google.client-id:}")
+            String googleClientId, ObjectProvider<DevLoginConfig.DevAdminLogin> loginLocal) {
+        this.googleClientId = googleClientId;
+        this.loginLocal = loginLocal.getIfAvailable() != null;
+    }
+
     /**
      * Exibe a tela de login com Google; redireciona para {@code /admin} se o usuário já for admin.
      *
      * @param authentication autenticação atual, se houver
+     * @param model modelo da view
      * @return view de login ou redirecionamento para o painel
      */
     @GetMapping("/login")
-    public String login(Authentication authentication) {
+    public String login(Authentication authentication, Model model) {
         if (authentication != null && authentication.isAuthenticated()
                 && authentication.getAuthorities().stream()
                         .anyMatch(a -> "ROLE_ADMIN".equals(a.getAuthority()))) {
             return "redirect:/admin";
         }
+        model.addAttribute("googleConfigurado",
+                !googleClientId.isBlank() && !NAO_CONFIGURADO.equals(googleClientId));
+        model.addAttribute("loginLocal", loginLocal);
         return "admin/login";
     }
 
