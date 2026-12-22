@@ -1,6 +1,10 @@
 package com.plataforma.agendamento.web.admin;
 
+import com.plataforma.agendamento.application.notificacao.MensagemWhatsApp;
+import com.plataforma.agendamento.domain.agendamento.Agendamento;
 import com.plataforma.agendamento.domain.agendamento.StatusAgendamento;
+import com.plataforma.agendamento.domain.estabelecimento.Estabelecimento;
+import com.plataforma.agendamento.domain.notificacao.TipoNotificacao;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.text.NumberFormat;
@@ -258,5 +262,19 @@ public class AdminFormatador {
         }
         String nome = authentication.getName();
         return (nome == null || nome.isBlank()) ? "Administrador" : nome;
+    }
+
+    /**
+     * Link {@code wa.me} com a mensagem de confirmação ou lembrete pré-preenchida para o cliente.
+     *
+     * @param agendamento agendamento
+     * @param estabelecimento configurações com os modelos de texto
+     * @param tipo {@code CONFIRMACAO} ou {@code LEMBRETE}
+     * @return URL do WhatsApp, ou {@code null} se o cliente não tem telefone
+     */
+    public String linkNotificacao(Agendamento agendamento, Estabelecimento estabelecimento, String tipo) {
+        TipoNotificacao t = TipoNotificacao.valueOf(tipo);
+        return MensagemWhatsApp.link(agendamento.getCliente().getTelefone(),
+                MensagemWhatsApp.texto(t, agendamento, estabelecimento));
     }
 }

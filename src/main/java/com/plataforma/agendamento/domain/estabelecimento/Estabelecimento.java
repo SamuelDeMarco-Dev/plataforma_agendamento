@@ -39,6 +39,12 @@ public class Estabelecimento {
     @Column(name = "cor_destaque", length = 7)
     private String corDestaque;
 
+    @Column(name = "msg_confirmacao", length = 1000)
+    private String msgConfirmacao;
+
+    @Column(name = "msg_lembrete", length = 1000)
+    private String msgLembrete;
+
     /**
      * Construtor exigido pelo JPA.
      */
@@ -76,6 +82,35 @@ public class Estabelecimento {
         this.logoUrl = logoUrl;
         this.fusoHorario = fusoHorario;
         this.corDestaque = corDestaque;
+    }
+
+    /**
+     * Atualiza os textos editáveis das notificações de WhatsApp.
+     *
+     * @param msgConfirmacao modelo da confirmação (opcional)
+     * @param msgLembrete modelo do lembrete (opcional)
+     */
+    public void atualizarMensagens(String msgConfirmacao, String msgLembrete) {
+        this.msgConfirmacao = msgConfirmacao;
+        this.msgLembrete = msgLembrete;
+    }
+
+    /**
+     * Modelo da mensagem de confirmação.
+     *
+     * @return modelo ou {@code null} para usar o padrão
+     */
+    public String getMsgConfirmacao() {
+        return msgConfirmacao;
+    }
+
+    /**
+     * Modelo da mensagem de lembrete.
+     *
+     * @return modelo ou {@code null} para usar o padrão
+     */
+    public String getMsgLembrete() {
+        return msgLembrete;
     }
 
     /**

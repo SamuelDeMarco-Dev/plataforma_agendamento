@@ -58,6 +58,7 @@ O login é feito com **Google SSO** (OAuth2/OIDC, sessão). Rotas `/api/**` exig
 |---|---|
 | `GOOGLE_CLIENT_ID` | ID do cliente OAuth criado no Google Cloud |
 | `GOOGLE_CLIENT_SECRET` | Segredo do cliente OAuth |
+| `WHATSAPP_TOKEN` / `WHATSAPP_PHONE_ID` | Opcionais. Ativam o envio automático pela WhatsApp Cloud API da Meta (ver [Notificações por WhatsApp](docs/FUNCIONALIDADES.md)). Sem eles, só os links `wa.me` gratuitos ficam ativos |
 | `ADMIN_EMAILS` | E-mails adicionais (separados por vírgula) com papel `ADMIN`. Sem nenhum admin cadastrado, o primeiro login Google vira o dono; depois ele gerencia administradores em `/admin/configuracoes` |
 
 **Como criar as credenciais no Google Cloud:**

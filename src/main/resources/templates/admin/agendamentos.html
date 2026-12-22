@@ -234,7 +234,14 @@
                                           th:text="${@adminFmt.status(ag.status)}">Agendado</span>
                                 </td>
                                 <td data-label="Ações">
-                                    <div class="admin-actions" th:if="${ag.ativo}">
+                                    <div class="admin-actions" th:if="${ag.ativo}"
+                                         th:with="waConfirmar=${@adminFmt.linkNotificacao(ag, estabelecimento, 'CONFIRMACAO')},waLembrar=${@adminFmt.linkNotificacao(ag, estabelecimento, 'LEMBRETE')}">
+                                        <a class="ds-btn ds-btn-secundario admin-btn-sm" th:if="${waConfirmar != null}"
+                                           th:href="${waConfirmar}" target="_blank" rel="noopener noreferrer"
+                                           title="Abre o WhatsApp com a confirmação pronta para enviar">Confirmar no WhatsApp</a>
+                                        <a class="ds-btn ds-btn-secundario admin-btn-sm" th:if="${waLembrar != null}"
+                                           th:href="${waLembrar}" target="_blank" rel="noopener noreferrer"
+                                           title="Abre o WhatsApp com o lembrete pronto para enviar">Lembrar no WhatsApp</a>
                                         <form class="admin-inline-form" th:action="@{/admin/agendamentos/{id}/concluir(id=${ag.id})}" method="post">
                                             <button type="submit" class="ds-btn admin-btn-sucesso admin-btn-sm">Concluir</button>
                                         </form>

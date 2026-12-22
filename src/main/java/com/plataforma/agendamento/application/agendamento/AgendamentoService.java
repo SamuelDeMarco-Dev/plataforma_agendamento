@@ -2,6 +2,7 @@ package com.plataforma.agendamento.application.agendamento;
 
 import com.plataforma.agendamento.application.agendamento.regra.ContextoAgendamento;
 import com.plataforma.agendamento.application.agendamento.regra.RegraAgendamento;
+import com.plataforma.agendamento.application.notificacao.AgendamentoCriadoEvent;
 import com.plataforma.agendamento.domain.Profissional;
 import com.plataforma.agendamento.domain.Servico;
 import com.plataforma.agendamento.domain.agendamento.Agendamento;
@@ -19,6 +20,7 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -45,6 +47,7 @@ public class AgendamentoService {
     private final ServicoRepository servicos;
     private final List<RegraAgendamento> regras;
     private final Clock clock;
+    private final ApplicationEventPublisher eventos;
 
     /**
      * Cria o serviço.
@@ -55,16 +58,18 @@ public class AgendamentoService {
      * @param servicos repositório de serviços
      * @param regras regras de agendamento, aplicadas em cadeia na ordem informada
      * @param clock relógio usado para determinar a data atual no resumo do dia
+     * @param eventos publicador de eventos de agendamento criado
      */
     public AgendamentoService(AgendamentoRepository agendamentos, ClienteRepository clientes,
             ProfissionalRepository profissionais, ServicoRepository servicos,
-            List<RegraAgendamento> regras, Clock clock) {
+            List<RegraAgendamento> regras, Clock clock, ApplicationEventPublisher eventos) {
         this.agendamentos = agendamentos;
         this.clientes = clientes;
         this.profissionais = profissionais;
         this.servicos = servicos;
         this.regras = List.copyOf(regras);
         this.clock = clock;
+        this.eventos = eventos;
     }
 
     /**
@@ -179,7 +184,7 @@ public class AgendamentoService {
         Profissional profissional = buscarProfissionalAtivo(profissionalId);
         Servico servico = buscarServicoAtivo(servicoId);
         aplicarRegras(ContextoAgendamento.de(profissional, servico, inicio, null));
-        return agendamentos.save(new Agendamento(cliente, profissional, servico, inicio));
+        return salvarNovo(new Agendamento(cliente, profissional, servico, inicio));
     }
 
     /**
@@ -202,7 +207,13 @@ public class AgendamentoService {
         aplicarRegras(ContextoAgendamento.de(profissional, servico, inicio, null));
         Cliente cliente = clientes.findFirstByTelefoneOrderByIdAsc(whatsapp)
                 .orElseGet(() -> clientes.save(new Cliente(nome.trim(), null, whatsapp)));
-        return agendamentos.save(new Agendamento(cliente, profissional, servico, inicio));
+        return salvarNovo(new Agendamento(cliente, profissional, servico, inicio));
+    }
+
+    private Agendamento salvarNovo(Agendamento novo) {
+        Agendamento salvo = agendamentos.save(novo);
+        eventos.publishEvent(new AgendamentoCriadoEvent(salvo.getId()));
+        return salvo;
     }
 
     private Profissional buscarProfissionalAtivo(Long profissionalId) {
