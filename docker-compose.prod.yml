@@ -40,5 +40,28 @@ services:
       retries: 10
       start_period: 40s
 
+  backup:
+    image: postgres:16
+    container_name: agendamento-backup
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    entrypoint: ["bash", "/scripts/backup.sh"]
+    environment:
+      TZ: ${BACKUP_TZ:-America/Sao_Paulo}
+      BACKUP_HORA: ${BACKUP_HORA:-03:00}
+      RETENCAO_DIARIOS: ${BACKUP_RETENCAO_DIARIOS:-7}
+      RETENCAO_SEMANAIS: ${BACKUP_RETENCAO_SEMANAIS:-4}
+      PGHOST: postgres
+      PGDATABASE: ${POSTGRES_DB:-agendamento}
+      PGUSER: ${POSTGRES_USER:-agendamento}
+      PGPASSWORD: ${POSTGRES_PASSWORD:-agendamento}
+      BACKUP_OFFSITE_DEST: ${BACKUP_OFFSITE_DEST:-}
+    volumes:
+      - postgres-backups:/backups
+      - ${BACKUP_SCRIPTS_DIR:-./deploy/backup}:/scripts:ro
+
 volumes:
   postgres-data:
+  postgres-backups:
