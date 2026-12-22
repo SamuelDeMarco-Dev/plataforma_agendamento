@@ -1,0 +1,119 @@
+/* Componentes base do design system. Requer tokens.css. Prefixo .ds- evita conflito com telas atuais. */
+.ds-pagina {
+  margin: 0;
+  background: var(--cor-fundo);
+  color: var(--cor-texto);
+  font-family: var(--fonte-texto);
+  font-size: var(--tamanho-base);
+  line-height: var(--altura-linha);
+}
+.ds-pagina *, .ds-pagina *::before, .ds-pagina *::after { box-sizing: border-box; }
+.ds-pagina h1, .ds-pagina h2, .ds-pagina h3 {
+  font-family: var(--fonte-titulo);
+  font-weight: 600;
+  line-height: 1.2;
+  margin: 0 0 var(--espaco-3);
+}
+.ds-pagina h1 { font-size: var(--tamanho-2xl); }
+.ds-pagina h2 { font-size: var(--tamanho-xl); }
+.ds-pagina h3 { font-size: var(--tamanho-lg); }
+.ds-pagina a { color: var(--cor-destaque); }
+.ds-pagina :focus-visible { outline: 3px solid var(--cor-foco); outline-offset: 2px; }
+.ds-container { max-width: 960px; margin: 0 auto; padding: var(--espaco-6) var(--espaco-4); }
+.ds-secao { margin-bottom: var(--espaco-7); }
+.ds-grupo { display: flex; flex-wrap: wrap; gap: var(--espaco-3); align-items: center; }
+.ds-muted { color: var(--cor-texto-suave); font-size: var(--tamanho-sm); }
+
+/* Ícones de linha */
+.ds-icone { width: 1.25em; height: 1.25em; fill: none; stroke: currentColor; stroke-width: 1.6;
+  stroke-linecap: round; stroke-linejoin: round; vertical-align: -0.2em; }
+
+/* Botões */
+.ds-btn {
+  display: inline-flex; align-items: center; gap: var(--espaco-2); justify-content: center;
+  padding: var(--espaco-3) var(--espaco-5); min-height: 44px;
+  border: 1px solid transparent; border-radius: var(--raio-pilula);
+  font: 600 var(--tamanho-sm) var(--fonte-texto); text-decoration: none; cursor: pointer;
+  transition: background var(--transicao), box-shadow var(--transicao);
+}
+.ds-btn-primario { background: var(--cor-destaque); color: #fff; box-shadow: var(--sombra-sm); }
+.ds-btn-primario:hover { background: var(--cor-destaque-escura); }
+.ds-btn-secundario { background: var(--cor-superficie); color: var(--cor-destaque); border-color: var(--cor-destaque); }
+.ds-btn-secundario:hover { background: var(--cor-destaque-suave); }
+.ds-btn-fantasma { background: transparent; color: var(--cor-texto); }
+.ds-btn-fantasma:hover { background: var(--cor-nude); }
+.ds-btn-perigo { background: var(--cor-erro); color: #fff; }
+.ds-btn:disabled, .ds-btn[aria-disabled="true"] { opacity: 0.5; cursor: not-allowed; }
+
+/* Campos */
+.ds-campo { display: flex; flex-direction: column; gap: var(--espaco-1); margin-bottom: var(--espaco-4); }
+.ds-rotulo { font-weight: 600; font-size: var(--tamanho-sm); }
+.ds-input, .ds-select, .ds-textarea {
+  width: 100%; padding: var(--espaco-3) var(--espaco-4); min-height: 44px;
+  background: var(--cor-superficie); color: var(--cor-texto);
+  border: 1px solid var(--cor-borda); border-radius: var(--raio-md);
+  font: inherit; transition: border-color var(--transicao), box-shadow var(--transicao);
+}
+.ds-input:focus, .ds-select:focus, .ds-textarea:focus {
+  border-color: var(--cor-destaque); outline: 3px solid var(--cor-foco); outline-offset: 1px;
+}
+.ds-input[aria-invalid="true"] { border-color: var(--cor-erro); }
+.ds-ajuda { color: var(--cor-texto-suave); font-size: var(--tamanho-xs); }
+.ds-erro { color: var(--cor-erro); font-size: var(--tamanho-xs); }
+
+/* Cards */
+.ds-card {
+  background: var(--cor-superficie); border: 1px solid var(--cor-borda);
+  border-radius: var(--raio-lg); padding: var(--espaco-5); box-shadow: var(--sombra-md);
+}
+.ds-card-grade { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: var(--espaco-5); }
+
+/* Chips e badges */
+.ds-chip {
+  display: inline-flex; align-items: center; padding: var(--espaco-2) var(--espaco-4);
+  background: var(--cor-rose-suave); color: var(--cor-texto); border: 1px solid var(--cor-rose);
+  border-radius: var(--raio-pilula); font-size: var(--tamanho-sm); cursor: pointer;
+}
+.ds-chip[aria-pressed="true"] { background: var(--cor-destaque); border-color: var(--cor-destaque); color: #fff; }
+.ds-badge {
+  display: inline-block; padding: 2px var(--espaco-3); border-radius: var(--raio-pilula);
+  font-size: var(--tamanho-xs); font-weight: 600;
+}
+.ds-badge-neutro { background: var(--cor-nude); color: var(--cor-texto); }
+.ds-badge-sucesso { background: var(--cor-sucesso-fundo); color: var(--cor-sucesso); }
+.ds-badge-aviso { background: var(--cor-aviso-fundo); color: var(--cor-aviso); }
+.ds-badge-erro { background: var(--cor-erro-fundo); color: var(--cor-erro); }
+
+/* Alertas */
+.ds-alerta { padding: var(--espaco-4); border-radius: var(--raio-md); border-left: 4px solid; margin-bottom: var(--espaco-3); }
+.ds-alerta-sucesso { background: var(--cor-sucesso-fundo); color: var(--cor-sucesso); }
+.ds-alerta-aviso { background: var(--cor-aviso-fundo); color: var(--cor-aviso); }
+.ds-alerta-erro { background: var(--cor-erro-fundo); color: var(--cor-erro); }
+
+/* Tabelas */
+.ds-tabela-wrap { overflow-x: auto; border: 1px solid var(--cor-borda); border-radius: var(--raio-md); background: var(--cor-superficie); }
+.ds-tabela { width: 100%; border-collapse: collapse; font-size: var(--tamanho-sm); }
+.ds-tabela th { text-align: left; background: var(--cor-nude); padding: var(--espaco-3) var(--espaco-4); font-weight: 600; }
+.ds-tabela td { padding: var(--espaco-3) var(--espaco-4); border-top: 1px solid var(--cor-borda); }
+.ds-tabela tbody tr:hover { background: var(--cor-rose-suave); }
+
+/* Navegação */
+.ds-nav { display: flex; flex-wrap: wrap; align-items: center; gap: var(--espaco-2);
+  padding: var(--espaco-3) var(--espaco-5); background: var(--cor-superficie);
+  border-bottom: 1px solid var(--cor-borda); }
+.ds-logo { display: inline-flex; align-items: center; gap: var(--espaco-2); margin-right: auto;
+  font-family: var(--fonte-titulo); font-size: var(--tamanho-lg); font-weight: 700; color: var(--cor-texto); text-decoration: none; }
+.ds-logo img { height: 36px; width: auto; border-radius: var(--raio-sm); }
+.ds-nav-link { padding: var(--espaco-2) var(--espaco-4); border-radius: var(--raio-pilula);
+  color: var(--cor-texto); text-decoration: none; font-size: var(--tamanho-sm); }
+.ds-nav-link:hover { background: var(--cor-nude); }
+.ds-nav-link[aria-current="page"] { background: var(--cor-destaque-suave); color: var(--cor-destaque-escura); font-weight: 600; }
+
+/* Amostras de cor (página de referência) */
+.ds-amostra { width: 96px; height: 64px; border-radius: var(--raio-md); border: 1px solid var(--cor-borda); }
+
+@media (max-width: 600px) {
+  .ds-pagina h1 { font-size: var(--tamanho-xl); }
+  .ds-card { padding: var(--espaco-4); }
+}
+@media (prefers-reduced-motion: reduce) { .ds-pagina * { transition: none !important; } }

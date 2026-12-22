@@ -1,0 +1,58 @@
+/*
+ * Design tokens da identidade visual (beleza/estética).
+ * A cor de destaque e o logo podem ser sobrescritos por estabelecimento:
+ * defina --cor-destaque (e opcionalmente --cor-destaque-escura) em :root ou em um contêiner.
+ * Contraste: texto grafite sobre off-white >= 12:1; texto sobre destaque (branco) >= 4.5:1 (AA).
+ */
+@import url("https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Inter:wght@400;500;600&display=swap");
+
+:root {
+  /* Paleta */
+  --cor-fundo: #fbf7f4;
+  --cor-superficie: #ffffff;
+  --cor-nude: #f1e4dc;
+  --cor-rose: #e9cfcc;
+  --cor-rose-suave: #f7ebe9;
+  --cor-destaque: #9a4f3a;          /* terracota; branco sobre ele = 6,3:1 */
+  --cor-destaque-escura: #7d3d2b;
+  --cor-destaque-suave: #f3e1da;
+  --cor-texto: #2e2a2a;             /* grafite */
+  --cor-texto-suave: #6b6262;       /* 5,4:1 sobre o fundo */
+  --cor-borda: #e6d8d0;
+  --cor-sucesso: #2f6b4f;
+  --cor-sucesso-fundo: #e4f1ea;
+  --cor-aviso: #7a5a12;
+  --cor-aviso-fundo: #f8efd6;
+  --cor-erro: #9b2c2c;
+  --cor-erro-fundo: #f9e3e1;
+  --cor-foco: #1f5f8b;
+
+  /* Tipografia */
+  --fonte-titulo: "Cormorant Garamond", "Playfair Display", Georgia, "Times New Roman", serif;
+  --fonte-texto: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+  --tamanho-xs: 0.8125rem;
+  --tamanho-sm: 0.9375rem;
+  --tamanho-base: 1rem;
+  --tamanho-lg: 1.25rem;
+  --tamanho-xl: 1.75rem;
+  --tamanho-2xl: 2.5rem;
+  --altura-linha: 1.6;
+
+  /* Espaçamento */
+  --espaco-1: 0.25rem;
+  --espaco-2: 0.5rem;
+  --espaco-3: 0.75rem;
+  --espaco-4: 1rem;
+  --espaco-5: 1.5rem;
+  --espaco-6: 2rem;
+  --espaco-7: 3rem;
+
+  /* Formas e sombras */
+  --raio-sm: 8px;
+  --raio-md: 14px;
+  --raio-lg: 22px;
+  --raio-pilula: 999px;
+  --sombra-sm: 0 1px 2px rgba(60, 40, 35, 0.06);
+  --sombra-md: 0 6px 20px rgba(60, 40, 35, 0.08);
+  --transicao: 150ms ease;
+}
