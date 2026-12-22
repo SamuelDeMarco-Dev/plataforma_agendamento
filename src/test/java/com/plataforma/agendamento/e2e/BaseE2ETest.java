@@ -13,6 +13,7 @@ import com.plataforma.agendamento.application.agendamento.AgendamentoService;
 import com.plataforma.agendamento.application.bloqueio.BloqueioAgendaService;
 import com.plataforma.agendamento.application.cliente.ClienteService;
 import com.plataforma.agendamento.application.estabelecimento.EstabelecimentoService;
+import com.plataforma.agendamento.domain.estabelecimento.Estabelecimento;
 import com.plataforma.agendamento.infrastructure.HorarioAtendimentoRepository;
 import com.plataforma.agendamento.infrastructure.ProfissionalRepository;
 import com.plataforma.agendamento.infrastructure.ServicoRepository;
@@ -20,6 +21,7 @@ import com.plataforma.agendamento.infrastructure.agendamento.AgendamentoReposito
 import com.plataforma.agendamento.infrastructure.bloqueio.BloqueioAgendaRepository;
 import com.plataforma.agendamento.infrastructure.cliente.ClienteRepository;
 import com.plataforma.agendamento.infrastructure.usuario.UsuarioRepository;
+import com.plataforma.agendamento.web.publico.RateLimitAutoatendimentoInterceptor;
 import com.plataforma.agendamento.web.publico.RateLimiterPorIp;
 import java.io.IOException;
 import java.net.URLEncoder;
@@ -98,6 +100,9 @@ abstract class BaseE2ETest {
 
     @Autowired
     protected RateLimiterPorIp rateLimiterPorIp;
+
+    @Autowired
+    protected RateLimitAutoatendimentoInterceptor rateLimitAutoatendimentoInterceptor;
 
     protected BrowserContext context;
     protected Page page;
@@ -180,7 +185,9 @@ abstract class BaseE2ETest {
         clienteRepository.deleteAll();
         usuarioRepository.deleteAll();
         estabelecimentoService.atualizar("Agenda", null, null, null, null, "America/Sao_Paulo", null);
+        estabelecimentoService.atualizarAntecedenciaMinima(Estabelecimento.PADRAO_ANTECEDENCIA_MINIMA_HORAS);
         rateLimiterPorIp.limpar();
+        rateLimitAutoatendimentoInterceptor.limpar();
     }
 
     /**

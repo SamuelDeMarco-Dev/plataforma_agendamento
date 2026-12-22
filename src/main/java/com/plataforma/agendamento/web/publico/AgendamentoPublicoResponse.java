@@ -8,6 +8,7 @@ import java.time.LocalDateTime;
  * Resposta da criação pública de agendamento (sem expor dados privados do cadastro interno).
  *
  * @param id identificador do agendamento
+ * @param tokenPublico token público não adivinhável para o link {@code /agendamento/{token}}
  * @param clienteNome nome da cliente
  * @param whatsapp WhatsApp da cliente no formato E.164 BR
  * @param servicoId identificador do serviço
@@ -20,6 +21,7 @@ import java.time.LocalDateTime;
  */
 public record AgendamentoPublicoResponse(
         Long id,
+        String tokenPublico,
         String clienteNome,
         String whatsapp,
         Long servicoId,
@@ -39,6 +41,7 @@ public record AgendamentoPublicoResponse(
     public static AgendamentoPublicoResponse de(Agendamento agendamento) {
         return new AgendamentoPublicoResponse(
                 agendamento.getId(),
+                agendamento.getTokenPublico(),
                 agendamento.getCliente().getNome(),
                 agendamento.getCliente().getTelefone(),
                 agendamento.getServico().getId(),

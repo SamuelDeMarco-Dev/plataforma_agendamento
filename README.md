@@ -50,7 +50,7 @@ Para parar o banco: `docker compose down` (adicione `-v` para apagar os dados).
 
 Com a aplicação rodando, o Swagger UI fica em `http://localhost:8080/swagger-ui.html` e a especificação OpenAPI em `http://localhost:8080/v3/api-docs` (ambos públicos, sem token).
 
-O login é feito com **Google SSO** (OAuth2/OIDC, sessão). Rotas `/api/**` exigem papel `ADMIN`; `/api/publico/**`, `/agendar/**`, Swagger e `/actuator/health` são abertos. Sem login, `/api/**` responde 401; logado sem ser admin, 403.
+O login é feito com **Google SSO** (OAuth2/OIDC, sessão). Rotas `/api/**` exigem papel `ADMIN`; `/api/publico/**`, `/agendar/**`, `/agendamento/**`, Swagger e `/actuator/health` são abertos. Sem login, `/api/**` responde 401; logado sem ser admin, 403.
 
 **Variáveis de ambiente** (nunca commite valores reais):
 
@@ -59,6 +59,7 @@ O login é feito com **Google SSO** (OAuth2/OIDC, sessão). Rotas `/api/**` exig
 | `GOOGLE_CLIENT_ID` | ID do cliente OAuth criado no Google Cloud |
 | `GOOGLE_CLIENT_SECRET` | Segredo do cliente OAuth |
 | `WHATSAPP_TOKEN` / `WHATSAPP_PHONE_ID` | Opcionais. Ativam o envio automático pela WhatsApp Cloud API da Meta (ver [Notificações por WhatsApp](docs/FUNCIONALIDADES.md)). Sem eles, só os links `wa.me` gratuitos ficam ativos |
+| `APP_PUBLIC_URL` | Opcional. URL pública base (ex.: `https://agenda.chimbadev.tech`) usada para compor o link `/agendamento/{token}` nas mensagens de WhatsApp |
 | `ADMIN_EMAILS` | E-mails adicionais (separados por vírgula) com papel `ADMIN`. Sem nenhum admin cadastrado, o primeiro login Google vira o dono; depois ele gerencia administradores em `/admin/configuracoes` |
 
 **Como criar as credenciais no Google Cloud:**

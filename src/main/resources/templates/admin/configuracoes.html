@@ -94,12 +94,22 @@
                         </div>
 
                         <div class="ds-campo admin-field-full">
+                            <label class="ds-rotulo" for="antecedenciaMinimaHoras">Antecedência mínima para cancelar ou remarcar (horas)</label>
+                            <input id="antecedenciaMinimaHoras" type="number" class="ds-input" th:field="*{antecedenciaMinimaHoras}"
+                                   th:classappend="${#fields.hasErrors('antecedenciaMinimaHoras')} ? ' is-invalid'"
+                                   th:attr="aria-invalid=${#fields.hasErrors('antecedenciaMinimaHoras')} ? 'true'"
+                                   min="0" max="720" required>
+                            <span class="ds-ajuda">Prazo mínimo em horas antes do horário marcado para o cliente cancelar ou remarcar pelo link público (/agendamento/{token}). Use 0 para permitir alterações até a hora do atendimento.</span>
+                            <span class="ds-erro" th:if="${#fields.hasErrors('antecedenciaMinimaHoras')}" th:errors="*{antecedenciaMinimaHoras}"></span>
+                        </div>
+
+                        <div class="ds-campo admin-field-full">
                             <label class="ds-rotulo" for="msgConfirmacao">Mensagem de confirmação (WhatsApp)</label>
                             <textarea id="msgConfirmacao" class="ds-textarea admin-textarea" th:field="*{msgConfirmacao}"
                                       th:classappend="${#fields.hasErrors('msgConfirmacao')} ? ' is-invalid'"
                                       maxlength="1000"
-                                      placeholder="Olá, {cliente}! Seu horário de {servico} com {profissional} está confirmado para {data} às {hora}. {estabelecimento}"></textarea>
-                            <span class="ds-ajuda">Variáveis: {cliente}, {servico}, {profissional}, {data}, {hora}, {estabelecimento}. Em branco usa o texto padrão.</span>
+                                      placeholder="Olá, {cliente}! Seu horário de {servico} com {profissional} está confirmado para {data} às {hora}. Para consultar, remarcar ou cancelar: {link} — {estabelecimento}"></textarea>
+                            <span class="ds-ajuda">Variáveis: {cliente}, {servico}, {profissional}, {data}, {hora}, {estabelecimento}, {link}. Em branco usa o texto padrão.</span>
                             <span class="ds-erro" th:if="${#fields.hasErrors('msgConfirmacao')}" th:errors="*{msgConfirmacao}"></span>
                         </div>
 
@@ -108,8 +118,8 @@
                             <textarea id="msgLembrete" class="ds-textarea admin-textarea" th:field="*{msgLembrete}"
                                       th:classappend="${#fields.hasErrors('msgLembrete')} ? ' is-invalid'"
                                       maxlength="1000"
-                                      placeholder="Olá, {cliente}! Lembrete: amanhã, {data} às {hora}, você tem {servico} com {profissional}. Até lá! {estabelecimento}"></textarea>
-                            <span class="ds-ajuda">Mesmas variáveis. Usada no botão "Lembrar no WhatsApp" e no lembrete automático de 24h.</span>
+                                      placeholder="Olá, {cliente}! Lembrete: amanhã, {data} às {hora}, você tem {servico} com {profissional}. Precisa remarcar ou cancelar? {link} — Até lá! {estabelecimento}"></textarea>
+                            <span class="ds-ajuda">Mesmas variáveis (incluindo {link} para remarcar/cancelar). Usada no botão "Lembrar no WhatsApp" e no lembrete automático de 24h.</span>
                             <span class="ds-erro" th:if="${#fields.hasErrors('msgLembrete')}" th:errors="*{msgLembrete}"></span>
                         </div>
 

@@ -27,8 +27,8 @@ import org.springframework.web.servlet.HandlerExceptionResolver;
 
 /**
  * Segurança com login Google (OAuth2/OIDC) e sessão: {@code /api/**} e {@code /admin/**} exigem
- * papel {@code ADMIN}; {@code /api/publico/**}, {@code /agendar/**}, {@code /login}, recursos
- * estáticos, Swagger e health são abertos.
+ * papel {@code ADMIN}; {@code /api/publico/**}, {@code /agendar/**}, {@code /agendamento/**},
+ * {@code /login}, recursos estáticos, Swagger e health são abertos.
  *
  * <p>Falhas de autenticação (401) e de autorização (403) em {@code /api/**} são delegadas ao
  * {@code ApiExceptionHandler}, mantendo o formato padronizado de erro. Em {@code /admin/**},
@@ -70,9 +70,10 @@ public class SecurityConfig {
         LoginUrlAuthenticationEntryPoint loginEntryPoint = new LoginUrlAuthenticationEntryPoint("/login");
         http.csrf(csrf -> csrf.ignoringRequestMatchers(API))
                 .authorizeHttpRequests(auth -> auth
-                        .requestMatchers("/api/publico/**", "/agendar/**", "/actuator/health",
-                                "/swagger-ui.html", "/swagger-ui/**", "/v3/api-docs/**",
-                                "/login", "/acesso-negado", "/css/**", "/images/**", "/favicon.ico")
+                        .requestMatchers("/api/publico/**", "/agendar/**", "/agendamento/**",
+                                "/actuator/health", "/swagger-ui.html", "/swagger-ui/**",
+                                "/v3/api-docs/**", "/login", "/acesso-negado",
+                                "/css/**", "/js/**", "/images/**", "/favicon.ico")
                         .permitAll()
                         .requestMatchers(API).hasRole("ADMIN")
                         .requestMatchers("/admin", ADMIN).hasRole("ADMIN")

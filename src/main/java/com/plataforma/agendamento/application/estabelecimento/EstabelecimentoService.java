@@ -71,4 +71,18 @@ public class EstabelecimentoService {
         e.atualizarMensagens(msgConfirmacao, msgLembrete);
         return repository.save(e);
     }
+
+    /**
+     * Atualiza a antecedência mínima (em horas) para o cliente cancelar ou remarcar pelo link.
+     *
+     * @param antecedenciaMinimaHoras horas de antecedência ({@code >= 0})
+     * @return estabelecimento atualizado
+     */
+    @Transactional
+    public Estabelecimento atualizarAntecedenciaMinima(int antecedenciaMinimaHoras) {
+        Estabelecimento e = repository.findById(Estabelecimento.ID_UNICO)
+                .orElseGet(() -> new Estabelecimento("Agenda", "America/Sao_Paulo"));
+        e.atualizarAntecedenciaMinima(antecedenciaMinimaHoras);
+        return repository.save(e);
+    }
 }

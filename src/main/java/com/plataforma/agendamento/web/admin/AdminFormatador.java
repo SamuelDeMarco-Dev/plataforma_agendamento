@@ -15,9 +15,12 @@ import java.time.temporal.TemporalAccessor;
 import java.util.Locale;
 import java.util.Map;
 import java.util.regex.Pattern;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.oauth2.core.user.OAuth2User;
 import org.springframework.stereotype.Component;
+import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
 /**
  * Utilitários de formatação e rótulos em português para os templates Thymeleaf do painel admin.
@@ -55,6 +58,25 @@ public class AdminFormatador {
             StatusAgendamento.CONCLUIDO, "ds-badge-sucesso",
             StatusAgendamento.CANCELADO, "ds-badge-erro",
             StatusAgendamento.NAO_COMPARECEU, "ds-badge-aviso");
+
+    private final String urlPublica;
+
+    /**
+     * Cria o formatador sem URL pública fixa (usa o contexto da requisição HTTP quando disponível).
+     */
+    public AdminFormatador() {
+        this("");
+    }
+
+    /**
+     * Cria o formatador com URL pública base opcional para links de autoatendimento no WhatsApp.
+     *
+     * @param urlPublica URL pública configurada (opcional)
+     */
+    @Autowired
+    public AdminFormatador(@Value("${app.url-publica:}") String urlPublica) {
+        this.urlPublica = urlPublica == null ? "" : urlPublica.trim();
+    }
 
     /**
      * Monta o link {@code wa.me} a partir de um telefone em qualquer formato, mantendo só dígitos e
@@ -275,6 +297,17 @@ public class AdminFormatador {
     public String linkNotificacao(Agendamento agendamento, Estabelecimento estabelecimento, String tipo) {
         TipoNotificacao t = TipoNotificacao.valueOf(tipo);
         return MensagemWhatsApp.link(agendamento.getCliente().getTelefone(),
-                MensagemWhatsApp.texto(t, agendamento, estabelecimento));
+                MensagemWhatsApp.texto(t, agendamento, estabelecimento, resolverUrlBase()));
+    }
+
+    private String resolverUrlBase() {
+        if (!urlPublica.isBlank()) {
+            return urlPublica;
+        }
+        try {
+            return ServletUriComponentsBuilder.fromCurrentContextPath().build().toUriString();
+        } catch (IllegalStateException ex) {
+            return null;
+        }
     }
 }

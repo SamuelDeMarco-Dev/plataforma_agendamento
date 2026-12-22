@@ -2,7 +2,10 @@ package com.plataforma.agendamento.web.admin;
 
 import com.plataforma.agendamento.domain.estabelecimento.Estabelecimento;
 import jakarta.validation.constraints.AssertTrue;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 import java.time.DateTimeException;
@@ -43,6 +46,11 @@ public class ConfiguracaoForm {
     @Size(max = 1000, message = "A mensagem deve ter no máximo 1000 caracteres")
     private String msgLembrete;
 
+    @NotNull(message = "Informe a antecedência mínima em horas (0 para sem prazo mínimo)")
+    @Min(value = 0, message = "A antecedência mínima deve ser maior ou igual a 0 horas")
+    @Max(value = 720, message = "A antecedência mínima deve ser de no máximo 720 horas")
+    private Integer antecedenciaMinimaHoras = Estabelecimento.PADRAO_ANTECEDENCIA_MINIMA_HORAS;
+
     /**
      * Cria um formulário com valores padrão.
      */
@@ -66,6 +74,7 @@ public class ConfiguracaoForm {
         f.corDestaque = e.getCorDestaque();
         f.msgConfirmacao = e.getMsgConfirmacao();
         f.msgLembrete = e.getMsgLembrete();
+        f.antecedenciaMinimaHoras = e.getAntecedenciaMinimaHoras();
         return f;
     }
 
@@ -247,5 +256,23 @@ public class ConfiguracaoForm {
      */
     public void setMsgLembrete(String msgLembrete) {
         this.msgLembrete = msgLembrete;
+    }
+
+    /**
+     * Antecedência mínima (em horas) para o cliente cancelar ou remarcar pelo link.
+     *
+     * @return horas de antecedência
+     */
+    public Integer getAntecedenciaMinimaHoras() {
+        return antecedenciaMinimaHoras;
+    }
+
+    /**
+     * Define a antecedência mínima (em horas) para o cliente cancelar ou remarcar pelo link.
+     *
+     * @param antecedenciaMinimaHoras horas de antecedência
+     */
+    public void setAntecedenciaMinimaHoras(Integer antecedenciaMinimaHoras) {
+        this.antecedenciaMinimaHoras = antecedenciaMinimaHoras;
     }
 }

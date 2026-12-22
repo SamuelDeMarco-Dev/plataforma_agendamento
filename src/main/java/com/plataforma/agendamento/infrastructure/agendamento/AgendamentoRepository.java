@@ -4,6 +4,7 @@ import com.plataforma.agendamento.domain.agendamento.Agendamento;
 import com.plataforma.agendamento.domain.agendamento.StatusAgendamento;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Optional;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.data.jpa.repository.Query;
@@ -14,6 +15,14 @@ import org.springframework.data.repository.query.Param;
  */
 public interface AgendamentoRepository
         extends JpaRepository<Agendamento, Long>, JpaSpecificationExecutor<Agendamento> {
+
+    /**
+     * Busca um agendamento pelo seu token público de autoatendimento.
+     *
+     * @param tokenPublico token público
+     * @return agendamento, se encontrado
+     */
+    Optional<Agendamento> findByTokenPublico(String tokenPublico);
 
     /**
      * Agendamentos com o status informado que começam no intervalo.

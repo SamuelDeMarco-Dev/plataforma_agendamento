@@ -4,12 +4,18 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
+import com.plataforma.agendamento.domain.Profissional;
+import com.plataforma.agendamento.domain.Servico;
+import com.plataforma.agendamento.domain.agendamento.Agendamento;
 import com.plataforma.agendamento.domain.agendamento.StatusAgendamento;
+import com.plataforma.agendamento.domain.cliente.Cliente;
+import com.plataforma.agendamento.domain.estabelecimento.Estabelecimento;
 import java.math.BigDecimal;
 import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
+import java.util.Set;
 import org.junit.jupiter.api.Test;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.oauth2.core.user.OAuth2User;
@@ -136,5 +142,22 @@ class AdminFormatadorTest {
         when(authVazio.getPrincipal()).thenReturn("user");
         when(authVazio.getName()).thenReturn(" ");
         assertThat(fmt.nomeUsuario(authVazio)).isEqualTo("Administrador");
+    }
+
+    @Test
+    void linkNotificacaoIncluiLinkDeAutoatendimentoComESemUrlPublica() {
+        Estabelecimento est = new Estabelecimento("Studio Ana", "America/Sao_Paulo");
+        Agendamento ag = new Agendamento(
+                new Cliente("Maria", null, "(49) 99931-3662"),
+                new Profissional("Bia", "bia@ex.com", true, Set.of()),
+                new Servico("Corte", null, 30, new BigDecimal("50.00"), true),
+                LocalDateTime.of(2099, 1, 5, 9, 30));
+
+        assertThat(fmt.linkNotificacao(ag, est, "CONFIRMACAO"))
+                .contains("%2Fagendamento%2F" + ag.getTokenPublico());
+
+        AdminFormatador comBase = new AdminFormatador("https://agenda.chimbadev.tech");
+        assertThat(comBase.linkNotificacao(ag, est, "LEMBRETE"))
+                .contains("https%3A%2F%2Fagenda.chimbadev.tech%2Fagendamento%2F" + ag.getTokenPublico());
     }
 }

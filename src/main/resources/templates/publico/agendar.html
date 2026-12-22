@@ -129,7 +129,22 @@
             </div>
         </dl>
 
+        <div id="conf-autoatendimento-box" class="selfservice-link-box" hidden>
+            <p class="selfservice-link-label">Precisa consultar, remarcar ou cancelar depois? Guarde seu link:</p>
+            <div class="selfservice-link-row">
+                <a id="conf-link-autoatendimento" class="selfservice-link-url" href="#"></a>
+                <button type="button" id="btn-copiar-link" class="ds-btn ds-btn-secundario btn-sm">Copiar link</button>
+            </div>
+            <span id="conf-link-copiado" class="selfservice-link-feedback" role="status" hidden>Link copiado!</span>
+        </div>
+
         <div class="confirm-actions">
+            <a id="btn-gerenciar-agendamento"
+               class="ds-btn ds-btn-primario btn-block"
+               href="#"
+               hidden>
+                Gerenciar agendamento (remarcar ou cancelar)
+            </a>
             <a id="btn-confirmacao-whatsapp"
                class="ds-btn ds-btn-whatsapp btn-block"
                href="https://wa.me/"

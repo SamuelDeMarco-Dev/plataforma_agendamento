@@ -93,6 +93,8 @@ class AgendamentoPublicoControllerTest {
                 "203.0.113.10")
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.id").isNumber())
+                .andExpect(jsonPath("$.tokenPublico").isString())
+                .andExpect(jsonPath("$.tokenPublico").isNotEmpty())
                 .andExpect(jsonPath("$.clienteNome").value("Maria Silva"))
                 .andExpect(jsonPath("$.whatsapp").value("+5511999990000"))
                 .andExpect(jsonPath("$.servicoId").value(servico))

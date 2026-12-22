@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title th:text="${estabelecimento != null and !#strings.isEmpty(estabelecimento.nome)} ? 'Meu agendamento — ' + ${estabelecimento.nome} : 'Meu agendamento — Plataforma de Agendamento'">Meu agendamento</title>
+    <meta name="robots" content="noindex, nofollow">
+    <link rel="stylesheet" th:href="@{/css/tokens.css}" href="/css/tokens.css">
+    <link rel="stylesheet" th:href="@{/css/base.css}" href="/css/base.css">
+    <link rel="stylesheet" th:href="@{/css/agendar.css}" href="/css/agendar.css">
+</head>
+<body class="ds-pagina agendar-page"
+      th:style="${@adminFmt.estiloCorDestaque(estabelecimento != null ? estabelecimento.corDestaque : null)}">
+
+<header class="agendar-header"
+        th:with="waLink=${estabelecimento != null ? @adminFmt.whatsappLink(estabelecimento.whatsapp) : null}">
+    <div class="agendar-header-inner">
+        <a class="agendar-brand" th:href="@{/agendar}" href="/agendar">
+            <img class="agendar-brand-logo"
+                 th:if="${estabelecimento != null and estabelecimento.logoUrl != null and !#strings.isEmpty(estabelecimento.logoUrl)}"
+                 th:src="${estabelecimento.logoUrl}" alt="">
+            <span class="agendar-brand-mark"
+                  th:if="${estabelecimento == null or estabelecimento.logoUrl == null or #strings.isEmpty(estabelecimento.logoUrl)}"
+                  aria-hidden="true">
+                <svg class="ds-icone" viewBox="0 0 24 24">
+                    <rect x="3" y="5" width="18" height="16" rx="3"></rect>
+                    <path d="M3 10h18M8 3v4M16 3v4"></path>
+                </svg>
+            </span>
+            <span class="agendar-brand-text">
+                <span class="agendar-brand-name"
+                      th:text="${estabelecimento != null} ? ${estabelecimento.nome} : 'Agenda'">Agenda</span>
+                <span class="agendar-brand-address"
+                      th:if="${estabelecimento != null and estabelecimento.endereco != null and !#strings.isEmpty(estabelecimento.endereco)}">
+                    <svg class="ds-icone" viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="M12 21s-6-5.2-6-10a6 6 0 1 1 12 0c0 4.8-6 10-6 10z"></path>
+                        <circle cx="12" cy="11" r="2.2"></circle>
+                    </svg>
+                    <span th:text="${estabelecimento.endereco}">Endereço</span>
+                </span>
+            </span>
+        </a>
+
+        <div class="agendar-header-meta">
+            <a class="agendar-header-wa"
+               th:if="${waLink != null}"
+               th:href="${waLink}"
+               target="_blank"
+               rel="noopener noreferrer">
+                <svg class="ds-icone" viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M21 11.5a8.4 8.4 0 0 1-12.5 7.3L3 20l1.3-5.2A8.4 8.4 0 1 1 21 11.5z"></path>
+                </svg>
+                <span th:text="${estabelecimento.whatsapp}">(11) 99999-9999</span>
+            </a>
+            <a class="ds-badge ds-badge-neutro agendar-pill" th:href="@{/agendar}" href="/agendar">Novo agendamento</a>
+        </div>
+    </div>
+</header>
+
+<main class="booking-shell selfservice-shell"
+      th:with="waEstab=${estabelecimento != null ? @adminFmt.whatsappLink(estabelecimento.whatsapp) : null}">
+
+    <!-- Estado: Token inválido / não encontrado (404) -->
+    <section th:if="${!encontrado}" class="ds-card confirm-widget" aria-labelledby="titulo-nao-encontrado">
+        <span class="hero-eyebrow">Link inválido</span>
+        <h1 id="titulo-nao-encontrado" class="confirm-title">Agendamento não encontrado</h1>
+        <p class="confirm-subtitle">Não encontramos nenhum agendamento com este link. Verifique se o endereço está completo ou faça um novo agendamento.</p>
+        <div class="confirm-actions">
+            <a class="ds-btn ds-btn-primario btn-block" th:href="@{/agendar}" href="/agendar">
+                Fazer um agendamento
+            </a>
+            <a class="ds-btn ds-btn-whatsapp btn-block"
+               th:if="${waEstab != null}"
+               th:href="${waEstab}"
+               target="_blank"
+               rel="noopener noreferrer">
+                Falar no WhatsApp
+            </a>
+        </div>
+    </section>
+
+    <!-- Estado: Agendamento encontrado -->
+    <div th:if="${encontrado}"
+         id="autoatendimento-app"
+         class="selfservice-stack"
+         th:attr="data-token=${agendamento.tokenPublico},data-hoje=${hoje},data-data-inicial=${dataInicial},data-pode-alterar=${agendamento.podeAlterar}">
+
+        <section class="ds-card booking-card" aria-labelledby="titulo-meu-agendamento">
+            <div class="widget-header">
+                <div>
+                    <span class="widget-kicker">Autoatendimento</span>
+                    <h1 id="titulo-meu-agendamento" class="hero-title">Seu agendamento</h1>
+                </div>
+                <span id="ag-status-badge"
+                      class="ds-badge"
+                      th:classappend="' ' + ${@adminFmt.statusClasse(agendamento.status)}"
+                      th:text="${@adminFmt.status(agendamento.status)}">Agendado</span>
+            </div>
+
+            <div id="ag-feedback-sucesso" class="ds-alerta ds-alerta-sucesso" role="status" hidden></div>
+            <div id="ag-feedback-erro" class="ds-alerta ds-alerta-erro" role="alert" hidden></div>
+
+            <dl class="confirm-grid">
+                <div class="confirm-item">
+                    <dt>Serviço</dt>
+                    <dd id="ag-servico"
+                        th:text="${agendamento.servicoNome} + ' (' + ${agendamento.servicoDuracaoFormatada} + ')'">
+                        Manicure (1h)
+                    </dd>
+                </div>
+                <div class="confirm-item">
+                    <dt>Valor</dt>
+                    <dd id="ag-preco" th:text="${agendamento.servicoPrecoFormatado}">R$ 50,00</dd>
+                </div>
+                <div class="confirm-item">
+                    <dt>Profissional</dt>
+                    <dd id="ag-profissional" th:text="${agendamento.profissionalNome}">Ana</dd>
+                </div>
+                <div class="confirm-item">
+                    <dt>Data</dt>
+                    <dd id="ag-data" th:text="${@adminFmt.data(agendamento.inicio)}">05/01/2099</dd>
+                </div>
+                <div class="confirm-item">
+                    <dt>Horário</dt>
+                    <dd id="ag-horario"
+                        th:text="${@adminFmt.hora(agendamento.inicio)} + ' – ' + ${@adminFmt.hora(agendamento.fim)}">
+                        09:00 – 10:00
+                    </dd>
+                </div>
+                <div class="confirm-item">
+                    <dt>Cliente</dt>
+                    <dd id="ag-cliente" th:text="${agendamento.clienteNome}">Maria</dd>
+                </div>
+                <div class="confirm-item"
+                     th:if="${estabelecimento != null and estabelecimento.endereco != null and !#strings.isEmpty(estabelecimento.endereco)}">
+                    <dt>Local</dt>
+                    <dd th:text="${estabelecimento.endereco}">Endereço</dd>
+                </div>
+            </dl>
+
+            <p class="inline-hint" th:if="${agendamento.antecedenciaMinimaHoras > 0}">
+                Alterações e cancelamentos são permitidos com no mínimo
+                <strong th:text="${@adminFmt.contagem(agendamento.antecedenciaMinimaHoras, 'hora', 'horas')}">2 horas</strong>
+                de antecedência.
+            </p>
+
+            <div id="ag-bloqueio"
+                 class="ds-alerta ds-alerta-aviso"
+                 role="status"
+                 th:hidden="${agendamento.podeAlterar}"
+                 th:text="${agendamento.motivoBloqueio}">
+                Não é possível alterar este agendamento.
+            </div>
+
+            <div id="ag-acoes-principais" class="selfservice-actions" th:hidden="${!agendamento.podeAlterar}">
+                <button type="button" id="btn-abrir-remarcar" class="ds-btn ds-btn-primario btn-block">
+                    Remarcar horário
+                </button>
+                <button type="button" id="btn-abrir-cancelar" class="ds-btn ds-btn-perigo-suave btn-block">
+                    Cancelar agendamento
+                </button>
+            </div>
+
+            <div id="ag-acoes-finalizado" class="confirm-actions" th:hidden="${agendamento.podeAlterar}">
+                <a class="ds-btn ds-btn-primario btn-block" th:href="@{/agendar}" href="/agendar">
+                    Fazer novo agendamento
+                </a>
+                <a class="ds-btn ds-btn-whatsapp btn-block"
+                   th:if="${waEstab != null}"
+                   th:href="${waEstab}"
+                   target="_blank"
+                   rel="noopener noreferrer">
+                    Falar no WhatsApp
+                </a>
+            </div>
+        </section>
+
+        <!-- Painel de confirmação de cancelamento -->
+        <section id="painel-cancelar" class="ds-card booking-card" hidden aria-labelledby="titulo-cancelar">
+            <div class="widget-header">
+                <div>
+                    <span class="widget-kicker">Confirmação</span>
+                    <h2 id="titulo-cancelar" class="widget-title">Cancelar este agendamento?</h2>
+                </div>
+            </div>
+            <p class="inline-hint">
+                Seu horário será liberado imediatamente e esta ação não poderá ser desfeita.
+            </p>
+            <div class="selfservice-actions">
+                <button type="button" id="btn-confirmar-cancelar" class="ds-btn ds-btn-perigo btn-block">
+                    Sim, cancelar agendamento
+                </button>
+                <button type="button" id="btn-voltar-cancelar" class="ds-btn ds-btn-secundario btn-block">
+                    Manter agendamento
+                </button>
+            </div>
+        </section>
+
+        <!-- Painel de remarcação -->
+        <section id="painel-remarcar" class="ds-card booking-card" hidden aria-labelledby="titulo-remarcar">
+            <div class="widget-header">
+                <div>
+                    <span class="widget-kicker">Remarcar</span>
+                    <h2 id="titulo-remarcar" class="widget-title">Escolha o novo dia e horário</h2>
+                </div>
+                <label class="date-picker-trigger" for="remarcar-data-input">
+                    <span>Outra data</span>
+                    <input id="remarcar-data-input"
+                           type="date"
+                           class="ds-input date-input"
+                           th:min="${hoje}"
+                           th:value="${dataInicial}"
+                           aria-label="Escolher outra data para remarcação">
+                </label>
+            </div>
+
+            <div class="day-carousel">
+                <button type="button"
+                        id="btn-remarcar-dias-anterior"
+                        class="carousel-btn"
+                        aria-label="Ver dias anteriores"
+                        disabled>
+                    <svg class="ds-icone" viewBox="0 0 24 24" aria-hidden="true">
+                        <polyline points="15 18 9 12 15 6"></polyline>
+                    </svg>
+                </button>
+
+                <div class="day-strip" id="remarcar-dias-strip" role="radiogroup" aria-label="Próximos dias">
+                    <button type="button"
+                            class="day-pill"
+                            th:each="dia : ${dias}"
+                            th:classappend="${dia.iso == dataInicial.toString()} ? ' is-selected'"
+                            th:attr="data-dia=${dia.iso},aria-pressed=${dia.iso == dataInicial.toString()}">
+                        <span class="day-week" th:text="${dia.hoje} ? 'Hoje' : ${dia.diaSemanaCurto}">Hoje</span>
+                        <span class="day-num" th:text="${dia.diaNumero}">19</span>
+                        <span class="day-month" th:text="${dia.mesCurto}">Dez</span>
+                    </button>
+                </div>
+
+                <button type="button"
+                        id="btn-remarcar-dias-proximo"
+                        class="carousel-btn"
+                        aria-label="Ver próximos dias">
+                    <svg class="ds-icone" viewBox="0 0 24 24" aria-hidden="true">
+                        <polyline points="9 18 15 12 9 6"></polyline>
+                    </svg>
+                </button>
+            </div>
+
+            <div id="remarcar-erro" class="ds-alerta ds-alerta-erro" role="alert" hidden></div>
+
+            <div id="remarcar-horarios" class="slots-area" aria-live="polite">
+                <div class="empty-state empty-state-compact">
+                    <p class="empty-title">Selecione um dia acima</p>
+                    <p class="empty-text">Mostraremos os horários livres disponíveis para remarcar.</p>
+                </div>
+            </div>
+
+            <div class="selfservice-actions">
+                <button type="button" id="btn-confirmar-remarcar" class="ds-btn ds-btn-primario btn-block" disabled>
+                    Confirmar novo horário
+                </button>
+                <button type="button" id="btn-fechar-remarcar" class="ds-btn ds-btn-secundario btn-block">
+                    Voltar
+                </button>
+            </div>
+        </section>
+    </div>
+</main>
+
+<script th:if="${encontrado}" th:src="@{/js/agendamento.js}" src="/js/agendamento.js" defer></script>
+</body>
+</html>

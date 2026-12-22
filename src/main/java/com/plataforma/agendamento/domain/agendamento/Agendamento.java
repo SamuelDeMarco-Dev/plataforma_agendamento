@@ -14,7 +14,9 @@ import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
+import java.security.SecureRandom;
 import java.time.LocalDateTime;
+import java.util.Base64;
 
 /**
  * Agendamento de um serviço para um cliente com um profissional.
@@ -23,6 +25,9 @@ import java.time.LocalDateTime;
 @Entity
 @Table(name = "agendamento")
 public class Agendamento {
+
+    private static final SecureRandom RANDOM = new SecureRandom();
+    private static final int TAMANHO_BYTES_TOKEN = 24;
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -50,6 +55,9 @@ public class Agendamento {
     @Column(nullable = false, length = 20)
     private StatusAgendamento status;
 
+    @Column(name = "token_publico", nullable = false, unique = true, length = 64)
+    private String tokenPublico;
+
     /**
      * Construtor exigido pelo JPA.
      */
@@ -71,6 +79,18 @@ public class Agendamento {
         this.inicio = inicio;
         this.fim = calcularFim(inicio, servico);
         this.status = StatusAgendamento.AGENDADO;
+        this.tokenPublico = gerarTokenPublico();
+    }
+
+    /**
+     * Gera um token público não adivinhável (192 bits aleatórios codificados em Base64 URL-safe).
+     *
+     * @return token único para uso em URLs de autoatendimento
+     */
+    public static String gerarTokenPublico() {
+        byte[] bytes = new byte[TAMANHO_BYTES_TOKEN];
+        RANDOM.nextBytes(bytes);
+        return Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
     }
 
     /**
@@ -204,5 +224,14 @@ public class Agendamento {
      */
     public StatusAgendamento getStatus() {
         return status;
+    }
+
+    /**
+     * Retorna o token público não adivinhável usado no link de autoatendimento.
+     *
+     * @return token público
+     */
+    public String getTokenPublico() {
+        return tokenPublico;
     }
 }
