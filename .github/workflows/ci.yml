@@ -26,6 +26,12 @@ jobs:
           java-version: '21'
           cache: maven
 
+      - name: Cache Maven wrapper
+        uses: actions/cache@v4
+        with:
+          path: ~/.m2/wrapper
+          key: maven-wrapper-${{ hashFiles('.mvn/wrapper/maven-wrapper.properties') }}
+
       - name: Cache navegadores Playwright
         uses: actions/cache@v4
         with:
@@ -64,6 +70,12 @@ jobs:
           distribution: temurin
           java-version: '21'
           cache: maven
+
+      - name: Cache Maven wrapper
+        uses: actions/cache@v4
+        with:
+          path: ~/.m2/wrapper
+          key: maven-wrapper-${{ hashFiles('.mvn/wrapper/maven-wrapper.properties') }}
 
       - name: Testes de mutação (PIT)
         run: ./mvnw -B -ntp -Pmutation verify
