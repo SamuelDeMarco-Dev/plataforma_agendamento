@@ -5,6 +5,9 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.text.NumberFormat;
 import java.time.DayOfWeek;
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
+import java.time.temporal.TemporalAccessor;
 import java.util.Locale;
 import java.util.Map;
 import org.springframework.security.core.Authentication;
@@ -18,6 +21,12 @@ import org.springframework.stereotype.Component;
 public class AdminFormatador {
 
     private static final Locale PT_BR = Locale.forLanguageTag("pt-BR");
+    private static final DateTimeFormatter DATA_BR = DateTimeFormatter.ofPattern("dd/MM/yyyy", PT_BR);
+    private static final DateTimeFormatter DATA_CURTA_BR = DateTimeFormatter.ofPattern("dd/MM", PT_BR);
+    private static final DateTimeFormatter HORA_BR = DateTimeFormatter.ofPattern("HH:mm", PT_BR);
+    private static final DateTimeFormatter DATA_HORA_BR = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm", PT_BR);
+    private static final DateTimeFormatter DATA_HORA_CURTA_BR = DateTimeFormatter.ofPattern("dd/MM HH:mm", PT_BR);
+    private static final DateTimeFormatter ISO_LOCAL_MIN = DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm");
 
     private static final Map<DayOfWeek, String> DIAS = Map.of(
             DayOfWeek.MONDAY, "Segunda-feira",
@@ -68,6 +77,78 @@ public class AdminFormatador {
      */
     public String statusClasse(StatusAgendamento status) {
         return status == null ? "badge-neutral" : STATUS_CLASSES.getOrDefault(status, "badge-neutral");
+    }
+
+    /**
+     * Formata uma data em padrão brasileiro ({@code dd/MM/yyyy}).
+     *
+     * @param valor data ou data/hora a formatar
+     * @return texto formatado ou string vazia se {@code null}
+     */
+    public String data(TemporalAccessor valor) {
+        return valor == null ? "" : DATA_BR.format(valor);
+    }
+
+    /**
+     * Formata uma data curta em padrão brasileiro ({@code dd/MM}).
+     *
+     * @param valor data ou data/hora a formatar
+     * @return texto formatado ou string vazia se {@code null}
+     */
+    public String dataCurta(TemporalAccessor valor) {
+        return valor == null ? "" : DATA_CURTA_BR.format(valor);
+    }
+
+    /**
+     * Formata um horário em padrão 24h ({@code HH:mm}).
+     *
+     * @param valor horário ou data/hora a formatar
+     * @return texto formatado ou string vazia se {@code null}
+     */
+    public String hora(TemporalAccessor valor) {
+        return valor == null ? "" : HORA_BR.format(valor);
+    }
+
+    /**
+     * Formata data e hora em padrão brasileiro ({@code dd/MM/yyyy HH:mm}).
+     *
+     * @param valor data e hora a formatar
+     * @return texto formatado ou string vazia se {@code null}
+     */
+    public String dataHora(LocalDateTime valor) {
+        return valor == null ? "" : DATA_HORA_BR.format(valor);
+    }
+
+    /**
+     * Formata data curta e hora em padrão brasileiro ({@code dd/MM HH:mm}).
+     *
+     * @param valor data e hora a formatar
+     * @return texto formatado ou string vazia se {@code null}
+     */
+    public String dataHoraCurta(LocalDateTime valor) {
+        return valor == null ? "" : DATA_HORA_CURTA_BR.format(valor);
+    }
+
+    /**
+     * Formata data e hora no formato ISO aceito por campos {@code datetime-local} ({@code yyyy-MM-dd'T'HH:mm}).
+     *
+     * @param valor data e hora a formatar
+     * @return texto formatado ou string vazia se {@code null}
+     */
+    public String isoDataHora(LocalDateTime valor) {
+        return valor == null ? "" : ISO_LOCAL_MIN.format(valor);
+    }
+
+    /**
+     * Formata uma contagem com concordância singular/plural em português (ex.: {@code "1 item"}, {@code "2 itens"}).
+     *
+     * @param quantidade quantidade de elementos
+     * @param singular forma no singular (usada quando {@code quantidade == 1})
+     * @param plural forma no plural (usada para {@code 0} ou valores diferentes de {@code 1})
+     * @return texto com a quantidade e o substantivo flexionado
+     */
+    public String contagem(long quantidade, String singular, String plural) {
+        return quantidade + " " + (quantidade == 1 ? singular : plural);
     }
 
     /**

@@ -28,6 +28,10 @@
             <form th:object="${form}"
                   th:action="${editandoId != null} ? @{/admin/bloqueios/{id}(id=${editandoId})} : @{/admin/bloqueios}"
                   method="post" class="form-grid">
+                <div class="alert alert-error field-full" role="alert" th:if="${#fields.hasAnyErrors()}" style="margin-bottom: 0;">
+                    Corrija os campos destacados abaixo antes de continuar.
+                </div>
+
                 <div class="field field-full">
                     <label for="profissionalId">Escopo do bloqueio</label>
                     <select id="profissionalId" class="select" th:field="*{profissionalId}">
@@ -40,19 +44,27 @@
 
                 <div class="field field-full">
                     <label for="inicio">Início</label>
-                    <input id="inicio" type="datetime-local" class="input tabular" th:field="*{inicio}" required>
+                    <input id="inicio" type="datetime-local" class="input tabular" th:field="*{inicio}"
+                           th:classappend="${#fields.hasErrors('inicio')} ? ' is-invalid'"
+                           th:attr="aria-invalid=${#fields.hasErrors('inicio')} ? 'true'"
+                           required>
                     <span class="field-error" th:if="${#fields.hasErrors('inicio')}" th:errors="*{inicio}"></span>
                 </div>
 
                 <div class="field field-full">
                     <label for="fim">Término</label>
-                    <input id="fim" type="datetime-local" class="input tabular" th:field="*{fim}" required>
+                    <input id="fim" type="datetime-local" class="input tabular" th:field="*{fim}"
+                           th:classappend="${#fields.hasErrors('fim')} ? ' is-invalid'"
+                           th:attr="aria-invalid=${#fields.hasErrors('fim')} ? 'true'"
+                           required>
                     <span class="field-error" th:if="${#fields.hasErrors('fim')}" th:errors="*{fim}"></span>
                 </div>
 
                 <div class="field field-full">
                     <label for="motivo">Motivo</label>
                     <input id="motivo" type="text" class="input" th:field="*{motivo}"
+                           th:classappend="${#fields.hasErrors('motivo')} ? ' is-invalid'"
+                           th:attr="aria-invalid=${#fields.hasErrors('motivo')} ? 'true'"
                            placeholder="Ex.: Feriado nacional, folga, férias" required maxlength="200">
                     <span class="field-error" th:if="${#fields.hasErrors('motivo')}" th:errors="*{motivo}"></span>
                 </div>
@@ -69,7 +81,7 @@
         <article class="widget span-8">
             <div class="widget-head">
                 <h2 class="widget-title">Bloqueios cadastrados</h2>
-                <span class="badge badge-neutral" th:text="${#lists.size(bloqueios)} + ' bloqueios'">0 bloqueios</span>
+                <span class="badge badge-neutral" th:text="${@adminFmt.contagem(#lists.size(bloqueios), 'bloqueio', 'bloqueios')}">0 bloqueios</span>
             </div>
 
             <div class="empty-state" th:if="${#lists.isEmpty(bloqueios)}">
@@ -95,9 +107,9 @@
                         </td>
                         <td data-label="Motivo"><strong th:text="${b.motivo}">Motivo</strong></td>
                         <td class="tabular" data-label="Período">
-                            <span th:text="${#temporals.format(b.inicio, 'dd/MM/yyyy HH:mm')}">01/01 00:00</span>
+                            <span th:text="${@adminFmt.dataHora(b.inicio)}">01/01 00:00</span>
                             <span> → </span>
-                            <span th:text="${#temporals.format(b.fim, 'dd/MM/yyyy HH:mm')}">01/01 23:59</span>
+                            <span th:text="${@adminFmt.dataHora(b.fim)}">01/01 23:59</span>
                         </td>
                         <td data-label="Ações">
                             <div class="item-actions">

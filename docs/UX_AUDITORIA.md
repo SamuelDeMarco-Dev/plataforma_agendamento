@@ -15,10 +15,10 @@ com o banco vazio e com dados cadastrados, além de fluxos de erro de validaçã
 | 5 | Média | Estado vazio | Em `/admin/agendamentos` sem cadastros, o formulário "Novo agendamento" aparecia com selects vazios, sem orientar o que fazer. | Corrigido: aviso com links para serviços/profissionais e cadastro rápido de cliente |
 | 6 | Média | Toque | Botões pequenos (`Sair` 29px, links do rodapé 19px de altura). | Corrigido: `btn-sm` com 36px mínimo no celular; rodapé com área maior |
 | 7 | Média | Feedback (/agendar) | Botão "Confirmar agendamento" desabilitado e esmaecido sem explicar o motivo. | Corrigido: dica contextual acima do botão |
-| 8 | Baixa | Textos | Plural incorreto ("1 itens", "1 profissionais"). | Pendência |
-| 9 | Baixa | Formulários | Campos de data usam o formato do navegador (`mm/dd/yyyy` em locale en-US); sem máscara pt-BR. | Pendência |
-| 10 | Baixa | Feedback | Após erro de validação o foco/scroll não vai ao primeiro campo inválido (há `.field-error`, mas sem resumo no topo). | Pendência |
-| 11 | Baixa | Login | Em dev sem Google configurado, a mensagem cita variáveis de ambiente (adequado a dev, mas não deve aparecer em produção). | Pendência |
+| 8 | Baixa | Textos | Plural incorreto ("1 itens", "1 profissionais"). | Corrigido (#75): concordância singular/plural via `AdminFormatador.contagem` em todas as telas admin e `/agendar` |
+| 9 | Baixa | Formulários | Campos de data usam o formato do navegador (`mm/dd/yyyy` em locale en-US); sem máscara pt-BR. | Corrigido (#75): locale fixo `pt_BR` no servidor (`spring.web.locale=pt_BR`), formatação centralizada de datas/horas pt-BR em `AdminFormatador` e resumo pt-BR dos filtros de data ativos |
+| 10 | Baixa | Feedback | Após erro de validação o foco/scroll não vai ao primeiro campo inválido (há `.field-error`, mas sem resumo no topo). | Corrigido (#75): resumo de erro no topo do formulário, `aria-invalid`/`is-invalid` nos campos inválidos e foco/rolagem automáticos no primeiro campo com erro (`admin.js` e `agendar.js`) |
+| 11 | Baixa | Login | Em dev sem Google configurado, a mensagem cita variáveis de ambiente (adequado a dev, mas não deve aparecer em produção). | Corrigido (#75): mensagens da tela de login sem jargão de variáveis de ambiente |
 
 Sem problemas encontrados: um `h1` por página, `lang="pt-BR"`, todos os campos com `label`, sem imagens sem `alt`,
 sem erros de console e sem rolagem horizontal da página.
@@ -35,6 +35,6 @@ Depois: cartões com todas as informações e ações visíveis, aba ativa centr
 
 ## Testes
 
-- E2E (`AdminE2ETest`): confirmação ao cancelar (recusar mantém o agendamento), tabela em cartões no celular com
-  ação visível e `aria-current`, orientação de estado vazio e *skip link*.
-- MVC (`AdminUiControllerTest`): `aria-current` e *skip link* no HTML renderizado.
+- Unitários (`AdminFormatadorTest`): pluralização (`contagem`) e formatação pt-BR de datas e horas.
+- MVC (`AdminUiControllerTest`): `aria-current`, *skip link*, pluralização, datas/horas pt-BR (incluindo filtros ativos), `aria-invalid` + resumo de erro de validação e tela de login sem jargão de variáveis de ambiente.
+- E2E (`AdminE2ETest`, `AgendamentoPublicoE2ETest`): confirmação ao cancelar (recusar mantém o agendamento), tabela em cartões no celular com ação visível e `aria-current`, orientação de estado vazio, *skip link* e foco automático no primeiro campo com erro de validação.

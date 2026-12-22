@@ -130,6 +130,8 @@ class AgendamentoPublicoE2ETest extends BaseE2ETest {
 
         assertThat(page.locator("#erro-whatsapp")).isVisible();
         assertThat(page.locator("#erro-whatsapp")).containsText("WhatsApp válido");
+        assertThat(page.locator("#input-whatsapp")).hasAttribute("aria-invalid", "true");
+        assertThat(page.locator("#input-whatsapp")).isFocused();
         assertThat(page.locator("#confirmacao-widget")).isHidden();
         Assertions.assertThat(agendamentoRepository.count()).isZero();
     }

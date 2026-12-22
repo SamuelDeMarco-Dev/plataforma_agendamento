@@ -2,6 +2,7 @@ package com.plataforma.agendamento.web.admin;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.not;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.oauth2Login;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -120,7 +121,11 @@ class AdminUiControllerTest {
         mvc.perform(get("/login"))
                 .andExpect(status().isOk())
                 .andExpect(view().name("admin/login"))
-                .andExpect(content().string(containsString("/oauth2/authorization/google")));
+                .andExpect(content().string(containsString("/oauth2/authorization/google")))
+                .andExpect(content().string(containsString("Acesso restrito a contas autorizadas de administrador.")))
+                .andExpect(content().string(not(containsString("ADMIN_EMAILS"))))
+                .andExpect(content().string(not(containsString("GOOGLE_CLIENT_ID"))))
+                .andExpect(content().string(not(containsString("GOOGLE_CLIENT_SECRET"))));
 
         mvc.perform(get("/css/admin.css"))
                 .andExpect(status().isOk())
@@ -576,5 +581,85 @@ class AdminUiControllerTest {
         mvc.perform(post("/admin/profissionais/{id}/remover", prof.id()).with(csrf()))
                 .andExpect(status().is3xxRedirection())
                 .andExpect(flash().attributeExists("erro"));
+    }
+
+    @Test
+    @WithMockUser(roles = "ADMIN")
+    void pendenciasUxPluralizacaoDatasPtBrValidacaoELogin() throws Exception {
+        Servico servico = servicoService.criar("Manicure", null, 45, new BigDecimal("60.00"), true);
+        ProfissionalResponse prof = profissionalService.criar(new ProfissionalRequest(
+                "Ana Paula", "ana.ux@studio.com", true, Set.of(servico.getId())));
+        LocalDate dia = LocalDate.now().plusDays(2);
+        profissionalService.adicionarHorario(prof.id(), new HorarioRequest(
+                dia.getDayOfWeek(), LocalTime.of(9, 0), LocalTime.of(18, 0)));
+        Cliente cliente = clienteService.criar("Maria UX", "maria.ux@email.com", "(11) 98888-0000");
+        agendamentoService.criar(cliente.getId(), prof.id(), servico.getId(), dia.atTime(10, 0));
+        bloqueioService.criar(null, dia.plusDays(1).atTime(8, 0), dia.plusDays(1).atTime(12, 0), "Treinamento");
+
+        DateTimeFormatter dataBr = DateTimeFormatter.ofPattern("dd/MM/yyyy");
+
+        // Pluralização correta para 1 registro em cada tela admin e /agendar
+        mvc.perform(get("/admin/servicos"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("1 item")))
+                .andExpect(content().string(not(containsString("1 itens"))));
+
+        mvc.perform(get("/admin/profissionais"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("1 profissional")))
+                .andExpect(content().string(not(containsString("1 profissionais"))))
+                .andExpect(content().string(containsString("1 faixa · Configurar")));
+
+        mvc.perform(get("/admin/profissionais/{id}/horarios", prof.id()))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("1 faixa")))
+                .andExpect(content().string(not(containsString("1 faixas"))))
+                .andExpect(content().string(containsString("09:00 às 18:00")));
+
+        mvc.perform(get("/admin/bloqueios"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("1 bloqueio")))
+                .andExpect(content().string(not(containsString("1 bloqueios"))))
+                .andExpect(content().string(containsString(dia.plusDays(1).format(dataBr) + " 08:00")));
+
+        mvc.perform(get("/admin/agendamentos").param("data", dia.toString()))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("1 encontrado")))
+                .andExpect(content().string(not(containsString("1 encontrados"))))
+                .andExpect(content().string(containsString("Dia: " + dia.format(dataBr))))
+                .andExpect(content().string(containsString("10:00 – 10:45")));
+
+        mvc.perform(get("/admin/agendamentos")
+                        .param("dataInicio", dia.toString())
+                        .param("dataFim", dia.plusDays(1).toString()))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString(
+                        "Período: " + dia.format(dataBr) + " a " + dia.plusDays(1).format(dataBr))));
+
+        mvc.perform(get("/admin"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("1 bloqueio")))
+                .andExpect(content().string(not(containsString("1 bloqueios"))));
+
+        mvc.perform(get("/agendar"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("1 disponível")))
+                .andExpect(content().string(not(containsString("1 disponíveis"))));
+
+        // Plural para 2 itens
+        servicoService.criar("Pedicure", null, 45, new BigDecimal("70.00"), true);
+        mvc.perform(get("/admin/servicos"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("2 itens")));
+
+        // Erro de validação renderiza resumo no topo e marca campo com aria-invalid e is-invalid
+        mvc.perform(post("/admin/servicos").with(csrf())
+                        .param("nome", "")
+                        .param("duracaoMinutos", "0")
+                        .param("preco", "-5"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Corrija os campos destacados abaixo antes de continuar.")))
+                .andExpect(content().string(containsString("aria-invalid=\"true\"")))
+                .andExpect(content().string(containsString("is-invalid")));
     }
 }

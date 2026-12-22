@@ -27,9 +27,16 @@
             <form th:object="${horarioForm}"
                   th:action="@{/admin/profissionais/{id}/horarios(id=${profissional.id()})}"
                   method="post" class="form-grid">
+                <div class="alert alert-error field-full" role="alert" th:if="${#fields.hasAnyErrors()}" style="margin-bottom: 0;">
+                    Corrija os campos destacados abaixo antes de continuar.
+                </div>
+
                 <div class="field field-full">
                     <label for="diaSemana">Dia da semana</label>
-                    <select id="diaSemana" class="select" th:field="*{diaSemana}" required>
+                    <select id="diaSemana" class="select" th:field="*{diaSemana}"
+                            th:classappend="${#fields.hasErrors('diaSemana')} ? ' is-invalid'"
+                            th:attr="aria-invalid=${#fields.hasErrors('diaSemana')} ? 'true'"
+                            required>
                         <option th:each="dia : ${diasSemana}"
                                 th:value="${dia}"
                                 th:text="${@adminFmt.dia(dia)}">Segunda-feira</option>
@@ -39,13 +46,19 @@
 
                 <div class="field">
                     <label for="inicio">Início</label>
-                    <input id="inicio" type="time" class="input tabular" th:field="*{inicio}" required>
+                    <input id="inicio" type="time" class="input tabular" th:field="*{inicio}"
+                           th:classappend="${#fields.hasErrors('inicio')} ? ' is-invalid'"
+                           th:attr="aria-invalid=${#fields.hasErrors('inicio')} ? 'true'"
+                           required>
                     <span class="field-error" th:if="${#fields.hasErrors('inicio')}" th:errors="*{inicio}"></span>
                 </div>
 
                 <div class="field">
                     <label for="fim">Término</label>
-                    <input id="fim" type="time" class="input tabular" th:field="*{fim}" required>
+                    <input id="fim" type="time" class="input tabular" th:field="*{fim}"
+                           th:classappend="${#fields.hasErrors('fim')} ? ' is-invalid'"
+                           th:attr="aria-invalid=${#fields.hasErrors('fim')} ? 'true'"
+                           required>
                     <span class="field-error" th:if="${#fields.hasErrors('fim')}" th:errors="*{fim}"></span>
                 </div>
 
@@ -58,7 +71,7 @@
         <article class="widget span-8">
             <div class="widget-head">
                 <h2 class="widget-title">Faixas cadastradas</h2>
-                <span class="badge badge-neutral" th:text="${#lists.size(horarios)} + ' faixas'">0 faixas</span>
+                <span class="badge badge-neutral" th:text="${@adminFmt.contagem(#lists.size(horarios), 'faixa', 'faixas')}">0 faixas</span>
             </div>
 
             <div class="empty-state" th:if="${#lists.isEmpty(horarios)}">
@@ -71,7 +84,7 @@
                         <span class="badge badge-blue" th:text="${@adminFmt.dia(h.diaSemana())}">Segunda-feira</span>
                         <div class="item-text">
                             <p class="item-title tabular"
-                               th:text="${#temporals.format(h.inicio(), 'HH:mm')} + ' às ' + ${#temporals.format(h.fim(), 'HH:mm')}">
+                               th:text="${@adminFmt.hora(h.inicio())} + ' às ' + ${@adminFmt.hora(h.fim())}">
                                 09:00 às 18:00
                             </p>
                         </div>

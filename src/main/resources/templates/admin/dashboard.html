@@ -8,7 +8,7 @@
     <div class="page-header">
         <div>
             <p class="page-kicker"
-               th:text="${@adminFmt.dia(hoje.dayOfWeek)} + ', ' + ${#temporals.format(hoje, 'dd/MM/yyyy')}">Hoje</p>
+               th:text="${@adminFmt.dia(hoje.dayOfWeek)} + ', ' + ${@adminFmt.data(hoje)}">Hoje</p>
             <h1 class="page-title">Visão Geral</h1>
             <p class="page-subtitle">Acompanhe a agenda do dia, próximos horários, receitas e bloqueios em tempo real.</p>
         </div>
@@ -22,15 +22,18 @@
         <article class="widget widget-interactive widget-hero-blue span-4">
             <div class="widget-head">
                 <p class="widget-label">Resumo do dia</p>
-                <span class="stat-pill" th:text="${#temporals.format(resumo.data(), 'dd/MM')}">Hoje</span>
+                <span class="stat-pill" th:text="${@adminFmt.dataCurta(resumo.data())}">Hoje</span>
             </div>
             <p class="widget-metric" th:text="${resumo.total()}">0</p>
-            <p class="widget-meta">agendamentos registrados para hoje</p>
+            <p class="widget-meta"
+               th:text="${resumo.total() == 1 ? 'agendamento registrado para hoje' : 'agendamentos registrados para hoje'}">
+                agendamentos registrados para hoje
+            </p>
             <div class="stat-pills">
-                <span class="stat-pill" th:text="${resumo.agendados()} + ' agendados'">0 agendados</span>
-                <span class="stat-pill" th:text="${resumo.concluidos()} + ' concluídos'">0 concluídos</span>
-                <span class="stat-pill" th:text="${resumo.cancelados()} + ' cancelados'">0 cancelados</span>
-                <span class="stat-pill" th:text="${resumo.naoCompareceram()} + ' faltas'">0 faltas</span>
+                <span class="stat-pill" th:text="${@adminFmt.contagem(resumo.agendados(), 'agendado', 'agendados')}">0 agendados</span>
+                <span class="stat-pill" th:text="${@adminFmt.contagem(resumo.concluidos(), 'concluído', 'concluídos')}">0 concluídos</span>
+                <span class="stat-pill" th:text="${@adminFmt.contagem(resumo.cancelados(), 'cancelado', 'cancelados')}">0 cancelados</span>
+                <span class="stat-pill" th:text="${@adminFmt.contagem(resumo.naoCompareceram(), 'falta', 'faltas')}">0 faltas</span>
             </div>
         </article>
 
@@ -54,7 +57,7 @@
         <article class="widget widget-interactive span-4">
             <div class="widget-head">
                 <p class="widget-label">Operação</p>
-                <span class="badge badge-purple" th:text="${#lists.size(bloqueiosAtivos)} + ' bloqueios'">0 bloqueios</span>
+                <span class="badge badge-purple" th:text="${@adminFmt.contagem(#lists.size(bloqueiosAtivos), 'bloqueio', 'bloqueios')}">0 bloqueios</span>
             </div>
             <div class="kpi-split">
                 <div class="kpi-tile">
@@ -104,11 +107,11 @@
             <ul class="item-list" th:unless="${#lists.isEmpty(agendamentosHoje)}">
                 <li class="item-row" th:each="ag : ${agendamentosHoje}">
                     <div class="item-main">
-                        <span class="time-pill" th:text="${#temporals.format(ag.inicio, 'HH:mm')}">09:00</span>
+                        <span class="time-pill" th:text="${@adminFmt.hora(ag.inicio)}">09:00</span>
                         <div class="item-text">
                             <p class="item-title" th:text="${ag.cliente.nome} + ' · ' + ${ag.servico.nome}">Cliente · Serviço</p>
                             <p class="item-sub"
-                               th:text="${ag.profissional.nome} + ' · ' + ${#temporals.format(ag.inicio, 'HH:mm')} + '–' + ${#temporals.format(ag.fim, 'HH:mm')} + ' · ' + ${@adminFmt.moeda(ag.servico.preco)}">
+                               th:text="${ag.profissional.nome} + ' · ' + ${@adminFmt.hora(ag.inicio)} + '–' + ${@adminFmt.hora(ag.fim)} + ' · ' + ${@adminFmt.moeda(ag.servico.preco)}">
                                 Profissional
                             </p>
                         </div>
@@ -153,7 +156,7 @@
             <ul class="item-list" th:unless="${#lists.isEmpty(proximosAgendamentos)}">
                 <li class="item-row" th:each="ag : ${proximosAgendamentos}">
                     <div class="item-main">
-                        <span class="time-pill" th:text="${#temporals.format(ag.inicio, 'dd/MM HH:mm')}">20/12 10:00</span>
+                        <span class="time-pill" th:text="${@adminFmt.dataHoraCurta(ag.inicio)}">20/12 10:00</span>
                         <div class="item-text">
                             <p class="item-title" th:text="${ag.cliente.nome}">Cliente</p>
                             <p class="item-sub" th:text="${ag.servico.nome} + ' · ' + ${ag.profissional.nome}">Serviço · Profissional</p>
@@ -187,7 +190,7 @@
                         <div class="item-text">
                             <p class="item-title" th:text="${bl.motivo}">Motivo</p>
                             <p class="item-sub tabular"
-                               th:text="${#temporals.format(bl.inicio, 'dd/MM/yyyy HH:mm')} + ' até ' + ${#temporals.format(bl.fim, 'dd/MM/yyyy HH:mm')}">
+                               th:text="${@adminFmt.dataHora(bl.inicio)} + ' até ' + ${@adminFmt.dataHora(bl.fim)}">
                                 Período
                             </p>
                         </div>

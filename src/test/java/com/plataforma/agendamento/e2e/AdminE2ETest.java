@@ -271,4 +271,21 @@ class AdminE2ETest extends BaseE2ETest {
         assertThat(page.locator(".alert-info")).containsText("é preciso ter ao menos um");
         assertThat(page.locator(".skip-link")).hasAttribute("href", "#conteudo");
     }
+
+    @Test
+    void erroDeValidacaoFocaPrimeiroCampoInvalido() {
+        autenticarViaTelaLogin(page, "admin@ex.com", "Admin Studio");
+        page.navigate(url("/admin/servicos"));
+
+        // Desabilita validação nativa do navegador para exercitar o retorno de validação do servidor
+        page.locator("form.form-grid").evaluate("form => { form.noValidate = true; }");
+        page.locator("#nome").fill("Manicure");
+        page.locator("#duracaoMinutos").fill("0");
+        page.locator("#preco").fill("50.00");
+        page.getByRole(AriaRole.BUTTON, new Page.GetByRoleOptions().setName("Cadastrar serviço")).click();
+
+        assertThat(page.locator(".alert-error")).containsText("Corrija os campos destacados");
+        assertThat(page.locator("#duracaoMinutos")).hasAttribute("aria-invalid", "true");
+        assertThat(page.locator("#duracaoMinutos")).isFocused();
+    }
 }
