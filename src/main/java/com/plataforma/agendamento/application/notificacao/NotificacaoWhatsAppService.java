@@ -1,0 +1,122 @@
+package com.plataforma.agendamento.application.notificacao;
+
+import com.plataforma.agendamento.application.estabelecimento.EstabelecimentoService;
+import com.plataforma.agendamento.domain.agendamento.Agendamento;
+import com.plataforma.agendamento.domain.agendamento.StatusAgendamento;
+import com.plataforma.agendamento.domain.estabelecimento.Estabelecimento;
+import com.plataforma.agendamento.domain.notificacao.NotificacaoWhatsApp;
+import com.plataforma.agendamento.domain.notificacao.TipoNotificacao;
+import com.plataforma.agendamento.infrastructure.agendamento.AgendamentoRepository;
+import com.plataforma.agendamento.infrastructure.notificacao.NotificacaoWhatsAppRepository;
+import java.time.Clock;
+import java.time.Duration;
+import java.time.LocalDateTime;
+import java.util.List;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+/**
+ * Envio automático (opcional) de confirmação e lembrete 24h antes, sem reenvio duplicado.
+ * Sem provedor configurado, todas as operações são no-op.
+ */
+@Service
+public class NotificacaoWhatsAppService {
+
+    private static final Logger LOG = LoggerFactory.getLogger(NotificacaoWhatsAppService.class);
+    private static final Duration ANTECEDENCIA_LEMBRETE = Duration.ofHours(24);
+
+    private final ObjectProvider<NotificadorWhatsApp> notificador;
+    private final AgendamentoRepository agendamentos;
+    private final NotificacaoWhatsAppRepository registros;
+    private final EstabelecimentoService estabelecimentos;
+    private final Clock clock;
+
+    /**
+     * Cria o serviço.
+     *
+     * @param notificador provedor automático (ausente quando a Cloud API não está configurada)
+     * @param agendamentos repositório de agendamentos
+     * @param registros registro de envios
+     * @param estabelecimentos configurações do estabelecimento
+     * @param clock relógio no fuso do estabelecimento
+     */
+    public NotificacaoWhatsAppService(ObjectProvider<NotificadorWhatsApp> notificador,
+            AgendamentoRepository agendamentos, NotificacaoWhatsAppRepository registros,
+            EstabelecimentoService estabelecimentos, Clock clock) {
+        this.notificador = notificador;
+        this.agendamentos = agendamentos;
+        this.registros = registros;
+        this.estabelecimentos = estabelecimentos;
+        this.clock = clock;
+    }
+
+    /**
+     * Indica se o envio automático está ativo.
+     *
+     * @return {@code true} se há provedor configurado
+     */
+    public boolean automaticoAtivo() {
+        return notificador.getIfAvailable() != null;
+    }
+
+    /**
+     * Envia a confirmação de um agendamento recém-criado, uma única vez.
+     *
+     * @param agendamentoId agendamento
+     * @return {@code true} se enviou agora
+     */
+    @Transactional
+    public boolean enviarConfirmacao(Long agendamentoId) {
+        return agendamentos.findById(agendamentoId)
+                .map(a -> enviar(a, TipoNotificacao.CONFIRMACAO, estabelecimentos.obter()))
+                .orElse(false);
+    }
+
+    /**
+     * Envia os lembretes dos agendamentos ativos que começam nas próximas 24h e ainda não receberam.
+     *
+     * @return quantidade enviada
+     */
+    @Transactional
+    public int enviarLembretes() {
+        if (!automaticoAtivo()) {
+            return 0;
+        }
+        LocalDateTime agora = LocalDateTime.now(clock);
+        List<Agendamento> proximos = agendamentos.findByStatusAndInicioBetween(
+                StatusAgendamento.AGENDADO, agora, agora.plus(ANTECEDENCIA_LEMBRETE));
+        Estabelecimento estabelecimento = estabelecimentos.obter();
+        int enviados = 0;
+        for (Agendamento a : proximos) {
+            if (enviar(a, TipoNotificacao.LEMBRETE, estabelecimento)) {
+                enviados++;
+            }
+        }
+        return enviados;
+    }
+
+    private boolean enviar(Agendamento a, TipoNotificacao tipo, Estabelecimento estabelecimento) {
+        NotificadorWhatsApp provedor = notificador.getIfAvailable();
+        String telefone = MensagemWhatsApp.telefoneInternacional(a.getCliente().getTelefone());
+        if (provedor == null || telefone == null || !a.isAtivo()
+                || registros.existsByAgendamentoIdAndTipo(a.getId(), tipo)) {
+            return false;
+        }
+        boolean aceito;
+        try {
+            aceito = provedor.enviar(telefone, MensagemWhatsApp.texto(tipo, a, estabelecimento));
+        } catch (RuntimeException ex) {
+            LOG.warn("Falha ao enviar {} do agendamento {}: {}", tipo, a.getId(), ex.getMessage());
+            return false;
+        }
+        if (!aceito) {
+            LOG.warn("Provedor recusou {} do agendamento {}", tipo, a.getId());
+            return false;
+        }
+        registros.save(new NotificacaoWhatsApp(a.getId(), tipo, LocalDateTime.now(clock)));
+        return true;
+    }
+}

@@ -129,6 +129,19 @@ class DonoEstabelecimentoTest {
     }
 
     @Test
+    void salvarMensagensWhatsappEditaveis() throws Exception {
+        mvc.perform(post("/admin/configuracoes").with(admin("dono@loja.com")).with(csrf())
+                        .param("nome", "Studio Bela").param("fusoHorario", "America/Sao_Paulo")
+                        .param("msgConfirmacao", "Oi {cliente}!").param("msgLembrete", ""))
+                .andExpect(status().is3xxRedirection());
+        assertThat(estabelecimentoService.obter().getMsgConfirmacao()).isEqualTo("Oi {cliente}!");
+        assertThat(estabelecimentoService.obter().getMsgLembrete()).isNull();
+        mvc.perform(get("/admin/configuracoes").with(admin("dono@loja.com")))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Oi {cliente}!")));
+    }
+
+    @Test
     void salvarConfiguracoesApareceEmAgendar() throws Exception {
         mvc.perform(post("/admin/configuracoes").with(admin("dono@loja.com")).with(csrf())
                         .param("nome", "Studio Bela").param("descricao", "Beleza")

@@ -16,6 +16,16 @@ public interface AgendamentoRepository
         extends JpaRepository<Agendamento, Long>, JpaSpecificationExecutor<Agendamento> {
 
     /**
+     * Agendamentos com o status informado que começam no intervalo.
+     *
+     * @param status status
+     * @param de início do intervalo (inclusive)
+     * @param ate fim do intervalo (inclusive)
+     * @return agendamentos encontrados
+     */
+    List<Agendamento> findByStatusAndInicioBetween(StatusAgendamento status, LocalDateTime de, LocalDateTime ate);
+
+    /**
      * Indica se o profissional tem agendamento com o status informado sobreposto ao intervalo.
      *
      * @param profissionalId profissional

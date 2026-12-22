@@ -56,4 +56,19 @@ public class EstabelecimentoService {
         e.atualizar(nome, descricao, endereco, whatsapp, logoUrl, fusoHorario, corNormalizada);
         return repository.save(e);
     }
+
+    /**
+     * Atualiza os textos das notificações de WhatsApp.
+     *
+     * @param msgConfirmacao modelo da confirmação (vazio usa o padrão)
+     * @param msgLembrete modelo do lembrete (vazio usa o padrão)
+     * @return estabelecimento atualizado
+     */
+    @Transactional
+    public Estabelecimento atualizarMensagens(String msgConfirmacao, String msgLembrete) {
+        Estabelecimento e = repository.findById(Estabelecimento.ID_UNICO)
+                .orElseGet(() -> new Estabelecimento("Agenda", "America/Sao_Paulo"));
+        e.atualizarMensagens(msgConfirmacao, msgLembrete);
+        return repository.save(e);
+    }
 }

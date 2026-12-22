@@ -37,6 +37,12 @@ public class ConfiguracaoForm {
             message = "Informe uma cor hexadecimal válida (ex.: #9a4f3a)")
     private String corDestaque;
 
+    @Size(max = 1000, message = "A mensagem deve ter no máximo 1000 caracteres")
+    private String msgConfirmacao;
+
+    @Size(max = 1000, message = "A mensagem deve ter no máximo 1000 caracteres")
+    private String msgLembrete;
+
     /**
      * Cria um formulário com valores padrão.
      */
@@ -58,6 +64,8 @@ public class ConfiguracaoForm {
         f.logoUrl = e.getLogoUrl();
         f.fusoHorario = e.getFusoHorario();
         f.corDestaque = e.getCorDestaque();
+        f.msgConfirmacao = e.getMsgConfirmacao();
+        f.msgLembrete = e.getMsgLembrete();
         return f;
     }
 
@@ -203,5 +211,41 @@ public class ConfiguracaoForm {
      */
     public void setCorDestaque(String corDestaque) {
         this.corDestaque = corDestaque;
+    }
+
+    /**
+     * Modelo da mensagem de confirmação.
+     *
+     * @return modelo
+     */
+    public String getMsgConfirmacao() {
+        return msgConfirmacao;
+    }
+
+    /**
+     * Define o modelo da mensagem de confirmação.
+     *
+     * @param msgConfirmacao modelo
+     */
+    public void setMsgConfirmacao(String msgConfirmacao) {
+        this.msgConfirmacao = msgConfirmacao;
+    }
+
+    /**
+     * Modelo da mensagem de lembrete.
+     *
+     * @return modelo
+     */
+    public String getMsgLembrete() {
+        return msgLembrete;
+    }
+
+    /**
+     * Define o modelo da mensagem de lembrete.
+     *
+     * @param msgLembrete modelo
+     */
+    public void setMsgLembrete(String msgLembrete) {
+        this.msgLembrete = msgLembrete;
     }
 }
