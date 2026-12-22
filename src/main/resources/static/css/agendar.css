@@ -813,3 +813,14 @@ input:focus-visible {
         top: 82px;
     }
 }
+
+.form-hint {
+    margin: 0;
+    text-align: center;
+    font-size: 13px;
+    color: var(--text-secondary);
+}
+
+.form-hint[hidden] {
+    display: none;
+}

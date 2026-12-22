@@ -4,7 +4,7 @@
 <body>
 <header th:replace="~{admin/fragments :: topbar(${abaAtiva})}"></header>
 
-<main class="page">
+<main class="page" id="conteudo">
     <div class="page-header">
         <div>
             <p class="page-kicker"
@@ -122,11 +122,11 @@
                                 <input type="hidden" name="origem" value="dashboard">
                                 <button type="submit" class="btn btn-success btn-sm">Concluir</button>
                             </form>
-                            <form class="inline-form" th:action="@{/admin/agendamentos/{id}/nao-compareceu(id=${ag.id})}" method="post">
+                            <form class="inline-form" th:action="@{/admin/agendamentos/{id}/nao-compareceu(id=${ag.id})}" method="post" data-confirm="Marcar este agendamento como não comparecimento?">
                                 <input type="hidden" name="origem" value="dashboard">
                                 <button type="submit" class="btn btn-warning btn-sm">Faltou</button>
                             </form>
-                            <form class="inline-form" th:action="@{/admin/agendamentos/{id}/cancelar(id=${ag.id})}" method="post">
+                            <form class="inline-form" th:action="@{/admin/agendamentos/{id}/cancelar(id=${ag.id})}" method="post" data-confirm="Cancelar este agendamento? A ação não pode ser desfeita.">
                                 <input type="hidden" name="origem" value="dashboard">
                                 <button type="submit" class="btn btn-danger btn-sm">Cancelar</button>
                             </form>

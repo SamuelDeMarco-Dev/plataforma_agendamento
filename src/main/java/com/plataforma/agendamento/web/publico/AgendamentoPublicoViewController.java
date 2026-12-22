@@ -55,6 +55,16 @@ public class AgendamentoPublicoViewController {
     }
 
     /**
+     * Redireciona a raiz do site para a página pública de agendamento.
+     *
+     * @return redirecionamento para {@code /agendar}
+     */
+    @GetMapping("/")
+    public String raiz() {
+        return "redirect:/agendar";
+    }
+
+    /**
      * Renderiza a página pública de agendamento.
      *
      * @param servico identificador opcional de serviço pré-selecionado

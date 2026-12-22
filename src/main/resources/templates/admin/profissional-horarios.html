@@ -4,7 +4,7 @@
 <body>
 <header th:replace="~{admin/fragments :: topbar(${abaAtiva})}"></header>
 
-<main class="page">
+<main class="page" id="conteudo">
     <div class="page-header">
         <div>
             <p class="page-kicker">Agenda semanal</p>
@@ -78,7 +78,8 @@
                     </div>
                     <form class="inline-form"
                           th:action="@{/admin/profissionais/{id}/horarios/{hid}/remover(id=${profissional.id()},hid=${h.id()})}"
-                          method="post">
+                          method="post"
+                          data-confirm="Remover este item? A ação não pode ser desfeita.">
                         <button type="submit" class="btn btn-danger btn-sm">Remover</button>
                     </form>
                 </li>

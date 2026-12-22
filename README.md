@@ -74,6 +74,10 @@ GOOGLE_CLIENT_ID=... GOOGLE_CLIENT_SECRET=... ADMIN_EMAILS=voce@exemplo.com ./mv
 
 Acesse `http://localhost:8080/login` (ou `/oauth2/authorization/google`) para entrar; após autenticar com um e-mail em `ADMIN_EMAILS`, o painel administrativo abre em `http://localhost:8080/admin` e o Swagger UI compartilha a mesma sessão. Logout: botão **Sair** no painel ou `POST /logout`.
 
+### Entrar como admin localmente (somente perfil `dev`)
+
+Sem credenciais do Google, o perfil `dev` (padrão) habilita um login local em `http://localhost:8080/login`: usuário `admin` e senha `admin` por padrão, configuráveis com `DEV_ADMIN_USER` e `DEV_ADMIN_PASSWORD`. Esse login **não existe** em outros perfis (ex.: `prod`). O botão "Entrar com Google" só aparece quando `GOOGLE_CLIENT_ID` está configurado; caso contrário a tela exibe um aviso.
+
 ## Docker (aplicação + PostgreSQL)
 
 O `Dockerfile` usa build multi-stage (build Maven + JRE 21) e executa como usuário não root. O `docker-compose.prod.yml` sobe a aplicação e o PostgreSQL com healthcheck.
@@ -93,6 +97,10 @@ GOOGLE_CLIENT_ID=... GOOGLE_CLIENT_SECRET=... ADMIN_EMAILS=voce@exemplo.com \
 ```
 
 Variáveis principais: `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `ADMIN_EMAILS`, `APP_IMAGE`, `APP_PORT` (padrão `8080`), `POSTGRES_DB/USER/PASSWORD`. A publicação da imagem no GHCR é feita pelo workflow `.github/workflows/docker-image.yml` (push na `main`/tags `v*`).
+
+## Deploy (VPS)
+
+Deploy em produção (https://agenda.chimbadev.tech) via workflow `Deploy VPS`: automático em tags `v*` ou manual em Actions. Passo a passo, secrets, rollback e operação em [docs/DEPLOY.md](docs/DEPLOY.md).
 
 ## Segurança
 
