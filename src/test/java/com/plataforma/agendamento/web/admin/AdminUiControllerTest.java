@@ -2,6 +2,7 @@ package com.plataforma.agendamento.web.admin;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.not;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.oauth2Login;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -11,7 +12,6 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.forwardedUrl;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.model;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrlPattern;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.view;
 
@@ -46,8 +46,8 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.ActiveProfiles;
@@ -115,16 +115,29 @@ class AdminUiControllerTest {
     void segurancaLoginEAcessoNegado() throws Exception {
         mvc.perform(get("/admin"))
                 .andExpect(status().is3xxRedirection())
-                .andExpect(redirectedUrlPattern("**/login"));
+                .andExpect(redirectedUrl("/login"));
 
         mvc.perform(get("/login"))
                 .andExpect(status().isOk())
                 .andExpect(view().name("admin/login"))
-                .andExpect(content().string(containsString("/oauth2/authorization/google")));
+                .andExpect(content().string(containsString("/oauth2/authorization/google")))
+                .andExpect(content().string(containsString("Acesso restrito a contas autorizadas de administrador.")))
+                .andExpect(content().string(not(containsString("ADMIN_EMAILS"))))
+                .andExpect(content().string(not(containsString("GOOGLE_CLIENT_ID"))))
+                .andExpect(content().string(not(containsString("GOOGLE_CLIENT_SECRET"))));
+
+        mvc.perform(get("/css/tokens.css"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("--cor-destaque")));
+
+        mvc.perform(get("/css/base.css"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString(".ds-card")));
 
         mvc.perform(get("/css/admin.css"))
                 .andExpect(status().isOk())
-                .andExpect(content().string(containsString("bento-grid")));
+                .andExpect(content().string(containsString("admin-shell")))
+                .andExpect(content().string(not(containsString("--apple-blue"))));
 
         mvc.perform(get("/admin").with(oauth2Login()
                         .authorities(new SimpleGrantedAuthority("ROLE_CLIENTE"))))
@@ -148,7 +161,7 @@ class AdminUiControllerTest {
                 new BigDecimal("85.00"), true);
         ProfissionalResponse prof = profissionalService.criar(new ProfissionalRequest(
                 "Ana Paula", "ana@studio.com", true, Set.of(servico.getId())));
-        LocalDate amanha = LocalDate.now().plusDays(1);
+        LocalDate amanha = LocalDate.now(java.time.ZoneId.of("America/Sao_Paulo")).plusDays(1);
         profissionalService.adicionarHorario(prof.id(), new HorarioRequest(
                 amanha.getDayOfWeek(), LocalTime.of(8, 0), LocalTime.of(19, 0)));
         Cliente cliente = clienteService.criar("Beatriz Costa", "bia@email.com", "(11) 98888-1111");
@@ -165,8 +178,27 @@ class AdminUiControllerTest {
                 .andExpect(model().attributeExists("resumo", "agendamentosHoje", "proximosAgendamentos",
                         "bloqueiosAtivos"))
                 .andExpect(content().string(containsString("Visão Geral")))
+                .andExpect(content().string(containsString("/css/tokens.css")))
+                .andExpect(content().string(containsString("/css/base.css")))
+                .andExpect(content().string(containsString("ds-pagina")))
+                .andExpect(content().string(containsString("admin-sidebar")))
+                .andExpect(content().string(containsString("aria-current=\"page\"")))
+                .andExpect(content().string(containsString("Pular para o conteúdo")))
                 .andExpect(content().string(containsString("Beatriz Costa")))
                 .andExpect(content().string(containsString("Feriado municipal")));
+    }
+
+    @Test
+    void dashboardMostraChecklistQuandoFaltaConfiguracao() throws Exception {
+        Servico servico = servicoService.criar("Combo", "pé e mão", 60, new BigDecimal("50.00"), true);
+        profissionalService.criar(new ProfissionalRequest("Ana", "ana.chk@studio.com", true,
+                Set.of(servico.getId())));
+
+        mvc.perform(get("/admin").with(oauth2Login().authorities(new SimpleGrantedAuthority("ROLE_ADMIN"))))
+                .andExpect(status().isOk())
+                .andExpect(model().attribute("checklistHorarios", false))
+                .andExpect(model().attribute("checklistVinculo", true))
+                .andExpect(content().string(containsString("Configuração inicial")));
     }
 
     @Test
@@ -321,6 +353,18 @@ class AdminUiControllerTest {
                 .andExpect(redirectedUrl("/admin/profissionais/" + prof.id() + "/horarios"))
                 .andExpect(flash().attributeExists("sucesso"));
 
+        // Vários dias de uma vez (ter-qui)
+        mvc.perform(post("/admin/profissionais/{id}/horarios", prof.id()).with(csrf())
+                        .param("dias", "TUESDAY", "WEDNESDAY", "THURSDAY")
+                        .param("inicio", "08:00")
+                        .param("fim", "18:00"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(flash().attributeExists("sucesso"));
+        org.assertj.core.api.Assertions.assertThat(profissionalService.listarHorarios(prof.id())).hasSize(4);
+        mvc.perform(get("/admin/profissionais/{id}/horarios", prof.id()))
+                .andExpect(status().isOk())
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("name=\"dias\"")));
+
         // Sobreposição
         mvc.perform(post("/admin/profissionais/{id}/horarios", prof.id()).with(csrf())
                         .param("diaSemana", DayOfWeek.MONDAY.name())
@@ -331,7 +375,7 @@ class AdminUiControllerTest {
 
         // Validação vazia de horário
         mvc.perform(post("/admin/profissionais/{id}/horarios", prof.id()).with(csrf())
-                        .param("diaSemana", DayOfWeek.TUESDAY.name()))
+                        .param("dias", DayOfWeek.FRIDAY.name()))
                 .andExpect(status().isOk())
                 .andExpect(model().attributeHasFieldErrors("horarioForm", "inicio", "fim"));
 
@@ -359,7 +403,8 @@ class AdminUiControllerTest {
     void crudBloqueiosCompleto() throws Exception {
         ProfissionalResponse prof = profissionalService.criar(new ProfissionalRequest(
                 "Julia Lima", "julia@studio.com", true, Set.of()));
-        LocalDateTime inicio = LocalDateTime.now().plusDays(3).withHour(9).withMinute(0).withSecond(0).withNano(0);
+        LocalDateTime inicio = LocalDateTime.now(java.time.ZoneId.of("America/Sao_Paulo")).plusDays(3)
+                .withHour(9).withMinute(0).withSecond(0).withNano(0);
         LocalDateTime fim = inicio.plusHours(4);
 
         mvc.perform(get("/admin/bloqueios"))
@@ -447,7 +492,7 @@ class AdminUiControllerTest {
                 new BigDecimal("180.00"), true);
         ProfissionalResponse prof = profissionalService.criar(new ProfissionalRequest(
                 "Fernanda Rocha", "fer@studio.com", true, Set.of(servico.getId())));
-        LocalDate dia = LocalDate.now().plusDays(2);
+        LocalDate dia = LocalDate.now(java.time.ZoneId.of("America/Sao_Paulo")).plusDays(2);
         profissionalService.adicionarHorario(prof.id(), new HorarioRequest(
                 dia.getDayOfWeek(), LocalTime.of(8, 0), LocalTime.of(19, 0)));
 
@@ -574,5 +619,85 @@ class AdminUiControllerTest {
         mvc.perform(post("/admin/profissionais/{id}/remover", prof.id()).with(csrf()))
                 .andExpect(status().is3xxRedirection())
                 .andExpect(flash().attributeExists("erro"));
+    }
+
+    @Test
+    @WithMockUser(roles = "ADMIN")
+    void pendenciasUxPluralizacaoDatasPtBrValidacaoELogin() throws Exception {
+        Servico servico = servicoService.criar("Manicure", null, 45, new BigDecimal("60.00"), true);
+        ProfissionalResponse prof = profissionalService.criar(new ProfissionalRequest(
+                "Ana Paula", "ana.ux@studio.com", true, Set.of(servico.getId())));
+        LocalDate dia = LocalDate.now(java.time.ZoneId.of("America/Sao_Paulo")).plusDays(2);
+        profissionalService.adicionarHorario(prof.id(), new HorarioRequest(
+                dia.getDayOfWeek(), LocalTime.of(9, 0), LocalTime.of(18, 0)));
+        Cliente cliente = clienteService.criar("Maria UX", "maria.ux@email.com", "(11) 98888-0000");
+        agendamentoService.criar(cliente.getId(), prof.id(), servico.getId(), dia.atTime(10, 0));
+        bloqueioService.criar(null, dia.plusDays(1).atTime(8, 0), dia.plusDays(1).atTime(12, 0), "Treinamento");
+
+        DateTimeFormatter dataBr = DateTimeFormatter.ofPattern("dd/MM/yyyy");
+
+        // Pluralização correta para 1 registro em cada tela admin e /agendar
+        mvc.perform(get("/admin/servicos"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("1 item")))
+                .andExpect(content().string(not(containsString("1 itens"))));
+
+        mvc.perform(get("/admin/profissionais"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("1 profissional")))
+                .andExpect(content().string(not(containsString("1 profissionais"))))
+                .andExpect(content().string(containsString("1 faixa · Horários de atendimento")));
+
+        mvc.perform(get("/admin/profissionais/{id}/horarios", prof.id()))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("1 faixa")))
+                .andExpect(content().string(not(containsString("1 faixas"))))
+                .andExpect(content().string(containsString("09:00 às 18:00")));
+
+        mvc.perform(get("/admin/bloqueios"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("1 bloqueio")))
+                .andExpect(content().string(not(containsString("1 bloqueios"))))
+                .andExpect(content().string(containsString(dia.plusDays(1).format(dataBr) + " 08:00")));
+
+        mvc.perform(get("/admin/agendamentos").param("data", dia.toString()))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("1 encontrado")))
+                .andExpect(content().string(not(containsString("1 encontrados"))))
+                .andExpect(content().string(containsString("Dia: " + dia.format(dataBr))))
+                .andExpect(content().string(containsString("10:00 – 10:45")));
+
+        mvc.perform(get("/admin/agendamentos")
+                        .param("dataInicio", dia.toString())
+                        .param("dataFim", dia.plusDays(1).toString()))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString(
+                        "Período: " + dia.format(dataBr) + " a " + dia.plusDays(1).format(dataBr))));
+
+        mvc.perform(get("/admin"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("1 bloqueio")))
+                .andExpect(content().string(not(containsString("1 bloqueios"))));
+
+        mvc.perform(get("/agendar"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("1 disponível")))
+                .andExpect(content().string(not(containsString("1 disponíveis"))));
+
+        // Plural para 2 itens
+        servicoService.criar("Pedicure", null, 45, new BigDecimal("70.00"), true);
+        mvc.perform(get("/admin/servicos"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("2 itens")));
+
+        // Erro de validação renderiza resumo no topo e marca campo com aria-invalid e is-invalid
+        mvc.perform(post("/admin/servicos").with(csrf())
+                        .param("nome", "")
+                        .param("duracaoMinutos", "0")
+                        .param("preco", "-5"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Corrija os campos destacados abaixo antes de continuar.")))
+                .andExpect(content().string(containsString("aria-invalid=\"true\"")))
+                .andExpect(content().string(containsString("is-invalid")));
     }
 }

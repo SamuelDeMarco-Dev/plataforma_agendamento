@@ -1,35 +1,54 @@
 <!DOCTYPE html>
 <html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{admin/fragments :: head('Entrar')}"></head>
-<body>
-<main class="auth-shell">
-    <section class="auth-card">
-        <span class="brand-mark" aria-hidden="true">A</span>
-        <h1>Painel Administrativo</h1>
+<body class="ds-pagina">
+<main class="admin-auth-shell">
+    <section class="ds-card admin-auth-card"
+             th:with="nomeEst=${estabelecimento != null and estabelecimento.nome != null and !#strings.isEmpty(estabelecimento.nome) ? estabelecimento.nome : 'Agenda Studio'}">
+        <img class="admin-brand-logo"
+             th:if="${estabelecimento != null and estabelecimento.logoUrl != null and !#strings.isEmpty(estabelecimento.logoUrl)}"
+             th:src="${estabelecimento.logoUrl}" alt="">
+        <span class="admin-brand-mark" aria-hidden="true"
+              th:if="${estabelecimento == null or estabelecimento.logoUrl == null or #strings.isEmpty(estabelecimento.logoUrl)}"
+              th:text="${#strings.substring(nomeEst, 0, 1)}">A</span>
+        <div>
+            <p class="admin-kicker" th:text="${nomeEst}">Agenda Studio</p>
+            <h1>Painel Administrativo</h1>
+        </div>
         <p>Acesse com sua conta Google autorizada para gerenciar agendamentos, serviços, profissionais e bloqueios.</p>
 
-        <div class="alert alert-info" th:if="${param.logout != null}" style="width: 100%; margin: 0;">
+        <div class="ds-alerta admin-alerta-info" role="status" th:if="${param.logout != null}">
             Sessão encerrada com segurança.
         </div>
-        <div class="alert alert-error" th:if="${param.error != null}" style="width: 100%; margin: 0;">
+        <div class="ds-alerta ds-alerta-erro" role="alert" th:if="${param.error != null}">
             Não foi possível concluir o login. Verifique as credenciais (ou se o e-mail do Google está verificado) e tente novamente.
         </div>
 
-        <form th:if="${loginLocal}" th:action="@{/login}" method="post" style="width: 100%; display: grid; gap: .5rem;">
-            <label for="username">Usuário (dev)</label>
-            <input id="username" name="username" type="text" autocomplete="username" required>
-            <label for="password">Senha</label>
-            <input id="password" name="password" type="password" autocomplete="current-password" required>
-            <button type="submit" class="btn">Entrar (desenvolvimento)</button>
+        <form th:if="${loginLocal}" th:action="@{/login}" method="post" class="admin-auth-form">
+            <div class="ds-campo">
+                <label class="ds-rotulo" for="username">Usuário (dev)</label>
+                <input id="username" name="username" type="text" class="ds-input" autocomplete="username" required>
+            </div>
+            <div class="ds-campo">
+                <label class="ds-rotulo" for="password">Senha</label>
+                <input id="password" name="password" type="password" class="ds-input" autocomplete="current-password" required>
+            </div>
+            <button type="submit" class="ds-btn ds-btn-secundario" style="width: 100%;">Entrar (desenvolvimento)</button>
         </form>
 
-        <a class="btn-google" th:if="${googleConfigurado}" th:href="@{/oauth2/authorization/google}">
-            Entrar com Google
+        <a class="ds-btn ds-btn-primario btn-google" th:if="${googleConfigurado}" th:href="@{/oauth2/authorization/google}">
+            <svg class="ds-icone" viewBox="0 0 24 24" aria-hidden="true">
+                <circle cx="12" cy="12" r="9"/>
+                <path d="M12 12h6M16.5 8.5A6 6 0 1 0 18 12"/>
+            </svg>
+            <span>Entrar com Google</span>
         </a>
-        <p class="widget-meta" th:if="${googleConfigurado}">Acesso restrito a e-mails cadastrados em <code>ADMIN_EMAILS</code>.</p>
-        <div class="alert alert-info" th:unless="${googleConfigurado}" style="width: 100%; margin: 0;">
-            Login com Google não configurado: defina <code>GOOGLE_CLIENT_ID</code> e <code>GOOGLE_CLIENT_SECRET</code>.
+        <p class="ds-muted" th:if="${googleConfigurado}">Acesso restrito a contas autorizadas de administrador.</p>
+        <div class="ds-alerta admin-alerta-info" role="status" th:unless="${googleConfigurado}">
+            O login com Google não está disponível neste ambiente. Entre em contato com o administrador se precisar de acesso.
         </div>
+
+        <a class="admin-auth-back" th:href="@{/agendar}">← Ir para a página de agendamento</a>
     </section>
 </main>
 </body>

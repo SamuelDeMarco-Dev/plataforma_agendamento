@@ -193,10 +193,13 @@ public class AdminProfissionalController {
             popularHorarios(id, model);
             return "admin/profissional-horarios";
         }
+        List<DayOfWeek> dias = form.getDias().isEmpty() ? List.of(form.getDiaSemana()) : form.getDias();
         try {
-            profissionalService.adicionarHorario(id,
-                    new HorarioRequest(form.getDiaSemana(), form.getInicio(), form.getFim()));
-            redirect.addFlashAttribute("sucesso", "Horário adicionado com sucesso.");
+            for (DayOfWeek dia : dias) {
+                profissionalService.adicionarHorario(id, new HorarioRequest(dia, form.getInicio(), form.getFim()));
+            }
+            redirect.addFlashAttribute("sucesso", dias.size() == 1 ? "Horário adicionado com sucesso."
+                    : dias.size() + " horários adicionados com sucesso.");
             return "redirect:/admin/profissionais/" + id + "/horarios";
         } catch (ResponseStatusException ex) {
             model.addAttribute("erroFormulario", extrairMensagem(ex));
@@ -245,6 +248,8 @@ public class AdminProfissionalController {
         model.addAttribute("profissional", profissionalService.buscar(profissionalId));
         model.addAttribute("horarios", profissionalService.listarHorarios(profissionalId));
         model.addAttribute("diasSemana", DayOfWeek.values());
+        model.addAttribute("servicosPorId", servicoService.listar().stream().collect(
+                Collectors.toMap(Servico::getId, Servico::getNome, (a, b) -> a, LinkedHashMap::new)));
     }
 
     private static String extrairMensagem(ResponseStatusException ex) {

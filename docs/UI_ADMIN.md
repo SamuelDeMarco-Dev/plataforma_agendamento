@@ -1,6 +1,6 @@
 # Painel Administrativo (UI Thymeleaf)
 
-Interface web responsiva construída com **Thymeleaf** e **CSS próprio** (`src/main/resources/static/css/admin.css`), sem frameworks CSS pesados, inspirada em **widgets Apple** (grade Bento de cards, tipografia de sistema, barra superior translúcida e numerais tabulares).
+Interface web responsiva construída com **Thymeleaf** sobre o [Design system](DESIGN.md) (`tokens.css`, `base.css` e `admin.css`), sem frameworks CSS pesados: layout limpo, navegação lateral no desktop e barra inferior fixa no mobile, tabelas e formulários consistentes, numerais tabulares e estados vazios ilustrados de forma simples.
 
 ## Rotas e segurança
 
@@ -8,12 +8,14 @@ Interface web responsiva construída com **Thymeleaf** e **CSS próprio** (`src/
 |---|---|---|
 | `GET /login` | Público | Tela de entrada com botão **Entrar com Google** (`/oauth2/authorization/google`) |
 | `GET /acesso-negado` | Público | Página 403 exibida quando um usuário autenticado não possui papel `ADMIN` |
-| `GET /admin` | `ADMIN` | Dashboard em cards estilo widgets Apple (resumo do dia, receita, operação, agendamentos do dia, próximos 14 dias e bloqueios) |
+| `GET /admin` | `ADMIN` | Dashboard com resumo do dia, receita realizada/prevista, operação, agendamentos do dia, próximos 14 dias e bloqueios |
 | `GET/POST /admin/agendamentos` | `ADMIN` | Gestão de agendamentos: filtros, paginação, novo agendamento, cadastro rápido de cliente, concluir, faltou, cancelar e remarcar |
 | `GET/POST /admin/servicos` | `ADMIN` | CRUD de serviços, duração, valores e disponibilidade |
 | `GET/POST /admin/profissionais` | `ADMIN` | CRUD de profissionais e associação de serviços atendidos |
 | `GET/POST /admin/profissionais/{id}/horarios` | `ADMIN` | Gestão das faixas semanais de horário de atendimento do profissional |
 | `GET/POST /admin/bloqueios` | `ADMIN` | CRUD de bloqueios de agenda (gerais ou por profissional) |
+| `GET/POST /admin/configuracoes` | `ADMIN` | Dados do estabelecimento (nome, descrição, endereço, WhatsApp, fuso e logo) e gestão de administradores |
+| `GET /admin/estilo` | `ADMIN` | Página de referência dos tokens e componentes do design system |
 
 Todos os formulários administrativos utilizam proteção CSRF habilitada automaticamente pelo Thymeleaf (`th:action`). Acessos sem autenticação a `/admin/**` redirecionam para `/login`; usuários autenticados sem papel `ADMIN` recebem status HTTP `403` com a tela `/acesso-negado`.
 
@@ -23,13 +25,13 @@ Todos os formulários administrativos utilizam proteção CSRF habilitada automa
 
 ![Tela de login do painel administrativo](imagens/admin-login.png)
 
-### Dashboard em widgets Apple (`/admin`)
+### Dashboard desktop com navegação lateral (`/admin`)
 
-![Dashboard administrativo em cards estilo widgets Apple](imagens/admin-dashboard.png)
+![Dashboard administrativo desktop com navegação lateral](imagens/admin-dashboard.png)
 
-### Layout responsivo mobile (`/admin`)
+### Layout responsivo mobile com barra inferior (`/admin`)
 
-![Dashboard administrativo em tela mobile](imagens/admin-dashboard-mobile.png)
+![Dashboard administrativo mobile com barra inferior](imagens/admin-dashboard-mobile.png)
 
 ### Gestão de agendamentos (`/admin/agendamentos`)
 
@@ -46,3 +48,13 @@ Todos os formulários administrativos utilizam proteção CSRF habilitada automa
 ### CRUD de bloqueios de agenda (`/admin/bloqueios`)
 
 ![Tela de bloqueios de agenda](imagens/admin-bloqueios.png)
+
+### Estado vazio ilustrado (`/admin/bloqueios`)
+
+![Estado vazio ilustrado](imagens/admin-bloqueios-vazio.png)
+
+### Configurações do estabelecimento (`/admin/configuracoes`)
+
+![Tela de configurações do estabelecimento e administradores](imagens/admin-configuracoes.png)
+
+Veja a auditoria de UX e as pendências de baixa prioridade em [UX_AUDITORIA.md](UX_AUDITORIA.md).

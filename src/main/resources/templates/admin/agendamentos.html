@@ -1,262 +1,286 @@
 <!DOCTYPE html>
 <html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{admin/fragments :: head('Gestão de Agendamentos')}"></head>
-<body>
-<header th:replace="~{admin/fragments :: topbar(${abaAtiva})}"></header>
+<body class="ds-pagina">
+<div class="admin-shell">
+    <aside th:replace="~{admin/fragments :: navegacao(${abaAtiva})}"></aside>
 
-<main class="page">
-    <div class="page-header">
-        <div>
-            <p class="page-kicker">Agenda</p>
-            <h1 class="page-title">Gestão de Agendamentos</h1>
-            <p class="page-subtitle">Filtre por dia, período, profissional ou status; conclua, cancele, remarque ou crie novos agendamentos.</p>
-        </div>
-    </div>
-
-    <div th:replace="~{admin/fragments :: alertas}"></div>
-
-    <section class="bento-grid">
-        <!-- Mini Resumo do Dia -->
-        <article class="widget span-12">
-            <div class="widget-head">
-                <p class="widget-label"
-                   th:text="'Resumo de ' + ${#temporals.format(resumoDia.data(), 'dd/MM/yyyy')}">Resumo do dia</p>
-                <span class="badge badge-green"
-                      th:text="'Realizada: ' + ${@adminFmt.moeda(resumoDia.receitaRealizada())} + ' / Prevista: ' + ${@adminFmt.moeda(resumoDia.receitaPrevista())}">
-                    Receita
-                </span>
-            </div>
-            <div class="form-grid form-grid-4">
-                <div class="kpi-tile">
-                    <strong th:text="${resumoDia.agendados()}">0</strong>
-                    <span>Agendados</span>
-                </div>
-                <div class="kpi-tile">
-                    <strong th:text="${resumoDia.concluidos()}">0</strong>
-                    <span>Concluídos</span>
-                </div>
-                <div class="kpi-tile">
-                    <strong th:text="${resumoDia.cancelados()}">0</strong>
-                    <span>Cancelados</span>
-                </div>
-                <div class="kpi-tile">
-                    <strong th:text="${resumoDia.naoCompareceram()}">0</strong>
-                    <span>Não compareceu</span>
+    <div class="admin-content-wrap">
+        <main class="admin-main" id="conteudo">
+            <div class="admin-header">
+                <div>
+                    <p class="admin-kicker">Agenda</p>
+                    <h1 class="admin-title">Gestão de Agendamentos</h1>
+                    <p class="admin-subtitle">Filtre por dia, período, profissional ou status; conclua, cancele, remarque ou crie novos agendamentos.</p>
                 </div>
             </div>
-        </article>
 
-        <!-- Novo Agendamento + Cliente Rápido -->
-        <article class="widget span-12">
-            <div class="widget-head">
-                <h2 class="widget-title">Novo agendamento</h2>
-                <span class="widget-meta">Valida horário de atendimento, conflitos e bloqueios automaticamente</span>
-            </div>
+            <div th:replace="~{admin/fragments :: alertas}"></div>
 
-            <form th:object="${agendamentoForm}" th:action="@{/admin/agendamentos}" method="post"
-                  class="form-grid form-grid-4">
-                <div class="field">
-                    <label for="clienteId">Cliente</label>
-                    <select id="clienteId" class="select" th:field="*{clienteId}" required>
-                        <option value="">Selecione o cliente</option>
-                        <option th:each="c : ${clientes}" th:value="${c.id}"
-                                th:text="${c.nome} + ' (' + ${c.telefone} + ')'">Cliente</option>
-                    </select>
-                </div>
-
-                <div class="field">
-                    <label for="profissionalId">Profissional</label>
-                    <select id="profissionalId" class="select" th:field="*{profissionalId}" required>
-                        <option value="">Selecione o profissional</option>
-                        <option th:each="p : ${profissionais}" th:if="${p.ativo()}"
-                                th:value="${p.id()}" th:text="${p.nome()}">Profissional</option>
-                    </select>
-                </div>
-
-                <div class="field">
-                    <label for="servicoId">Serviço</label>
-                    <select id="servicoId" class="select" th:field="*{servicoId}" required>
-                        <option value="">Selecione o serviço</option>
-                        <option th:each="s : ${servicos}" th:if="${s.ativo}"
-                                th:value="${s.id}"
-                                th:text="${s.nome} + ' · ' + ${s.duracaoMinutos} + ' min · ' + ${@adminFmt.moeda(s.preco)}">
-                            Serviço
-                        </option>
-                    </select>
-                </div>
-
-                <div class="field">
-                    <label for="inicio">Data e hora</label>
-                    <input id="inicio" type="datetime-local" class="input tabular" th:field="*{inicio}" required>
-                </div>
-
-                <div class="field field-full form-actions">
-                    <button type="submit" class="btn btn-primary">Agendar horário</button>
-                </div>
-            </form>
-
-            <details class="disclosure">
-                <summary>
-                    <span>+ Cadastrar cliente rapidamente</span>
-                    <span class="widget-meta">Expandir</span>
-                </summary>
-                <div class="disclosure-body">
-                    <form th:object="${clienteForm}" th:action="@{/admin/agendamentos/clientes}" method="post"
-                          class="form-grid form-grid-3">
-                        <div class="field">
-                            <label for="cliNome">Nome</label>
-                            <input id="cliNome" type="text" class="input" th:field="*{nome}" placeholder="Maria Silva" required maxlength="120">
+            <section class="admin-grid">
+                <!-- Mini Resumo do Dia -->
+                <article class="ds-card admin-card span-12">
+                    <div class="admin-card-head">
+                        <p class="admin-card-label"
+                           th:text="'Resumo de ' + ${@adminFmt.data(resumoDia.data())}">Resumo do dia</p>
+                        <span class="ds-badge ds-badge-sucesso"
+                              th:text="'Realizada: ' + ${@adminFmt.moeda(resumoDia.receitaRealizada())} + ' / Prevista: ' + ${@adminFmt.moeda(resumoDia.receitaPrevista())}">
+                            Receita
+                        </span>
+                    </div>
+                    <div class="admin-kpi-grid admin-kpi-grid-4">
+                        <div class="admin-kpi-tile">
+                            <strong th:text="${resumoDia.agendados()}">0</strong>
+                            <span>Agendados</span>
                         </div>
-                        <div class="field">
-                            <label for="cliEmail">E-mail</label>
-                            <input id="cliEmail" type="email" class="input" th:field="*{email}" placeholder="maria@email.com" required maxlength="180">
+                        <div class="admin-kpi-tile">
+                            <strong th:text="${resumoDia.concluidos()}">0</strong>
+                            <span>Concluídos</span>
                         </div>
-                        <div class="field">
-                            <label for="cliTelefone">Telefone / WhatsApp</label>
-                            <input id="cliTelefone" type="text" class="input" th:field="*{telefone}" placeholder="(11) 99999-0000" required maxlength="30">
+                        <div class="admin-kpi-tile">
+                            <strong th:text="${resumoDia.cancelados()}">0</strong>
+                            <span>Cancelados</span>
                         </div>
-                        <div class="field field-full form-actions">
-                            <button type="submit" class="btn btn-secondary">Salvar cliente</button>
+                        <div class="admin-kpi-tile">
+                            <strong th:text="${resumoDia.naoCompareceram()}">0</strong>
+                            <span>Não compareceu</span>
+                        </div>
+                    </div>
+                </article>
+
+                <!-- Novo Agendamento + Cliente Rápido -->
+                <article class="ds-card admin-card span-12">
+                    <div class="admin-card-head">
+                        <div>
+                            <h2 class="admin-card-title">Novo agendamento</h2>
+                            <p class="ds-muted" style="margin: 0;">Valida horário de atendimento, conflitos e bloqueios automaticamente.</p>
+                        </div>
+                    </div>
+
+                    <div class="ds-alerta admin-alerta-info" role="status"
+                         th:if="${#lists.isEmpty(clientes) or #lists.isEmpty(profissionais) or #lists.isEmpty(servicos)}">
+                        Para criar um agendamento é preciso ter ao menos um
+                        <a th:href="@{/admin/servicos}">serviço</a>, um
+                        <a th:href="@{/admin/profissionais}">profissional</a> e um cliente
+                        (use <strong>Cadastrar cliente rapidamente</strong> abaixo).
+                    </div>
+
+                    <form th:object="${agendamentoForm}" th:action="@{/admin/agendamentos}" method="post"
+                          class="admin-form-grid admin-form-grid-4">
+                        <div class="ds-campo">
+                            <label class="ds-rotulo" for="clienteId">Cliente</label>
+                            <select id="clienteId" class="ds-select" th:field="*{clienteId}" required>
+                                <option value="">Selecione o cliente</option>
+                                <option th:each="c : ${clientes}" th:value="${c.id}"
+                                        th:text="${c.nome} + ' (' + ${c.telefone} + ')'">Cliente</option>
+                            </select>
+                        </div>
+
+                        <div class="ds-campo">
+                            <label class="ds-rotulo" for="profissionalId">Profissional</label>
+                            <select id="profissionalId" class="ds-select" th:field="*{profissionalId}" required>
+                                <option value="">Selecione o profissional</option>
+                                <option th:each="p : ${profissionais}" th:if="${p.ativo()}"
+                                        th:value="${p.id()}" th:text="${p.nome()}">Profissional</option>
+                            </select>
+                        </div>
+
+                        <div class="ds-campo">
+                            <label class="ds-rotulo" for="servicoId">Serviço</label>
+                            <select id="servicoId" class="ds-select" th:field="*{servicoId}" required>
+                                <option value="">Selecione o serviço</option>
+                                <option th:each="s : ${servicos}" th:if="${s.ativo}"
+                                        th:value="${s.id}"
+                                        th:text="${s.nome} + ' · ' + ${s.duracaoMinutos} + ' min · ' + ${@adminFmt.moeda(s.preco)}">
+                                    Serviço
+                                </option>
+                            </select>
+                        </div>
+
+                        <div class="ds-campo">
+                            <label class="ds-rotulo" for="inicio">Data e hora</label>
+                            <input id="inicio" type="datetime-local" class="ds-input tabular" th:field="*{inicio}" required>
+                        </div>
+
+                        <div class="admin-field-full admin-form-actions">
+                            <button type="submit" class="ds-btn ds-btn-primario">Agendar horário</button>
                         </div>
                     </form>
-                </div>
-            </details>
-        </article>
 
-        <!-- Filtros -->
-        <article class="widget span-12">
-            <div class="widget-head">
-                <h2 class="widget-title">Filtros</h2>
-                <a class="btn btn-secondary btn-sm" th:href="@{/admin/agendamentos}">Limpar filtros</a>
-            </div>
-            <form th:action="@{/admin/agendamentos}" method="get" class="form-grid form-grid-4">
-                <div class="field">
-                    <label for="fData">Dia específico</label>
-                    <input id="fData" type="date" name="data" class="input tabular" th:value="${filtroData}">
-                </div>
-                <div class="field">
-                    <label for="fInicio">Período início</label>
-                    <input id="fInicio" type="date" name="dataInicio" class="input tabular" th:value="${filtroDataInicio}">
-                </div>
-                <div class="field">
-                    <label for="fFim">Período fim</label>
-                    <input id="fFim" type="date" name="dataFim" class="input tabular" th:value="${filtroDataFim}">
-                </div>
-                <div class="field">
-                    <label for="fProf">Profissional</label>
-                    <select id="fProf" name="profissionalId" class="select">
-                        <option value="">Todos</option>
-                        <option th:each="p : ${profissionais}" th:value="${p.id()}"
-                                th:selected="${filtroProfissionalId != null and filtroProfissionalId == p.id()}"
-                                th:text="${p.nome()}">Profissional</option>
-                    </select>
-                </div>
-                <div class="field">
-                    <label for="fStatus">Status</label>
-                    <select id="fStatus" name="status" class="select">
-                        <option value="">Todos</option>
-                        <option th:each="st : ${statuses}" th:value="${st}"
-                                th:selected="${filtroStatus != null and filtroStatus == st}"
-                                th:text="${@adminFmt.status(st)}">Agendado</option>
-                    </select>
-                </div>
-                <div class="field" style="justify-content: flex-end;">
-                    <button type="submit" class="btn btn-primary">Aplicar filtros</button>
-                </div>
-            </form>
-        </article>
+                    <details class="admin-disclosure">
+                        <summary>
+                            <span>+ Cadastrar cliente rapidamente</span>
+                            <span class="ds-muted">Expandir</span>
+                        </summary>
+                        <div class="admin-disclosure-body">
+                            <form th:object="${clienteForm}" th:action="@{/admin/agendamentos/clientes}" method="post"
+                                  class="admin-form-grid admin-form-grid-3">
+                                <div class="ds-campo">
+                                    <label class="ds-rotulo" for="cliNome">Nome</label>
+                                    <input id="cliNome" type="text" class="ds-input" th:field="*{nome}" placeholder="Maria Silva" required maxlength="120">
+                                </div>
+                                <div class="ds-campo">
+                                    <label class="ds-rotulo" for="cliEmail">E-mail</label>
+                                    <input id="cliEmail" type="email" class="ds-input" th:field="*{email}" placeholder="maria@email.com" required maxlength="180">
+                                </div>
+                                <div class="ds-campo">
+                                    <label class="ds-rotulo" for="cliTelefone">Telefone / WhatsApp</label>
+                                    <input id="cliTelefone" type="text" class="ds-input" th:field="*{telefone}" placeholder="(11) 99999-0000" required maxlength="30">
+                                </div>
+                                <div class="admin-field-full admin-form-actions">
+                                    <button type="submit" class="ds-btn ds-btn-secundario">Salvar cliente</button>
+                                </div>
+                            </form>
+                        </div>
+                    </details>
+                </article>
 
-        <!-- Listagem de agendamentos -->
-        <article class="widget span-12">
-            <div class="widget-head">
-                <h2 class="widget-title">Agendamentos</h2>
-                <span class="badge badge-neutral" th:text="${pagina.totalElements} + ' encontrados'">0 encontrados</span>
-            </div>
+                <!-- Filtros -->
+                <article class="ds-card admin-card span-12">
+                    <div class="admin-card-head">
+                        <h2 class="admin-card-title">Filtros</h2>
+                        <div class="admin-actions">
+                            <span class="ds-badge ds-badge-destaque" th:if="${filtroData != null}"
+                                  th:text="'Dia: ' + ${@adminFmt.data(filtroData)}">Dia</span>
+                            <span class="ds-badge ds-badge-destaque" th:if="${filtroDataInicio != null or filtroDataFim != null}"
+                                  th:text="'Período: ' + (${filtroDataInicio != null} ? ${@adminFmt.data(filtroDataInicio)} : '...') + ' a ' + (${filtroDataFim != null} ? ${@adminFmt.data(filtroDataFim)} : '...')">Período</span>
+                            <a class="ds-btn ds-btn-secundario admin-btn-sm" th:href="@{/admin/agendamentos}">Limpar filtros</a>
+                        </div>
+                    </div>
+                    <form th:action="@{/admin/agendamentos}" method="get" class="admin-form-grid admin-form-grid-4">
+                        <div class="ds-campo">
+                            <label class="ds-rotulo" for="fData">Dia específico</label>
+                            <input id="fData" type="date" name="data" class="ds-input tabular" th:value="${filtroData}">
+                        </div>
+                        <div class="ds-campo">
+                            <label class="ds-rotulo" for="fInicio">Período início</label>
+                            <input id="fInicio" type="date" name="dataInicio" class="ds-input tabular" th:value="${filtroDataInicio}">
+                        </div>
+                        <div class="ds-campo">
+                            <label class="ds-rotulo" for="fFim">Período fim</label>
+                            <input id="fFim" type="date" name="dataFim" class="ds-input tabular" th:value="${filtroDataFim}">
+                        </div>
+                        <div class="ds-campo">
+                            <label class="ds-rotulo" for="fProf">Profissional</label>
+                            <select id="fProf" name="profissionalId" class="ds-select">
+                                <option value="">Todos</option>
+                                <option th:each="p : ${profissionais}" th:value="${p.id()}"
+                                        th:selected="${filtroProfissionalId != null and filtroProfissionalId == p.id()}"
+                                        th:text="${p.nome()}">Profissional</option>
+                            </select>
+                        </div>
+                        <div class="ds-campo">
+                            <label class="ds-rotulo" for="fStatus">Status</label>
+                            <select id="fStatus" name="status" class="ds-select">
+                                <option value="">Todos</option>
+                                <option th:each="st : ${statuses}" th:value="${st}"
+                                        th:selected="${filtroStatus != null and filtroStatus == st}"
+                                        th:text="${@adminFmt.status(st)}">Agendado</option>
+                            </select>
+                        </div>
+                        <div class="ds-campo admin-field-end">
+                            <button type="submit" class="ds-btn ds-btn-primario">Aplicar filtros</button>
+                        </div>
+                    </form>
+                </article>
 
-            <div class="empty-state" th:if="${pagina.empty}">
-                Nenhum agendamento encontrado com os critérios selecionados.
-            </div>
+                <!-- Listagem de agendamentos -->
+                <article class="ds-card admin-card span-12">
+                    <div class="admin-card-head">
+                        <h2 class="admin-card-title">Agendamentos</h2>
+                        <span class="ds-badge ds-badge-neutro" th:text="${@adminFmt.contagem(pagina.totalElements, 'encontrado', 'encontrados')}">0 encontrados</span>
+                    </div>
 
-            <div class="table-wrap" th:unless="${pagina.empty}">
-                <table class="data-table">
-                    <thead>
-                    <tr>
-                        <th>Data / Hora</th>
-                        <th>Cliente</th>
-                        <th>Serviço</th>
-                        <th>Profissional</th>
-                        <th>Valor</th>
-                        <th>Status</th>
-                        <th>Ações</th>
-                    </tr>
-                    </thead>
-                    <tbody>
-                    <tr th:each="ag : ${pagina.content}">
-                        <td class="tabular">
-                            <strong th:text="${#temporals.format(ag.inicio, 'dd/MM/yyyy')}">20/12/2026</strong>
-                            <div class="item-sub"
-                                 th:text="${#temporals.format(ag.inicio, 'HH:mm')} + ' – ' + ${#temporals.format(ag.fim, 'HH:mm')}">
-                                09:00 – 09:45
-                            </div>
-                        </td>
-                        <td>
-                            <strong th:text="${ag.cliente.nome}">Cliente</strong>
-                            <div class="item-sub" th:text="${ag.cliente.telefone}">Telefone</div>
-                        </td>
-                        <td th:text="${ag.servico.nome}">Serviço</td>
-                        <td th:text="${ag.profissional.nome}">Profissional</td>
-                        <td class="tabular" th:text="${@adminFmt.moeda(ag.servico.preco)}">R$ 50,00</td>
-                        <td>
-                            <span class="badge"
-                                  th:classappend="' ' + ${@adminFmt.statusClasse(ag.status)}"
-                                  th:text="${@adminFmt.status(ag.status)}">Agendado</span>
-                        </td>
-                        <td>
-                            <div class="item-actions" th:if="${ag.ativo}">
-                                <form class="inline-form" th:action="@{/admin/agendamentos/{id}/concluir(id=${ag.id})}" method="post">
-                                    <button type="submit" class="btn btn-success btn-sm">Concluir</button>
-                                </form>
-                                <form class="inline-form" th:action="@{/admin/agendamentos/{id}/nao-compareceu(id=${ag.id})}" method="post">
-                                    <button type="submit" class="btn btn-warning btn-sm">Faltou</button>
-                                </form>
-                                <form class="inline-form" th:action="@{/admin/agendamentos/{id}/cancelar(id=${ag.id})}" method="post">
-                                    <button type="submit" class="btn btn-danger btn-sm">Cancelar</button>
-                                </form>
-                                <details class="remarcar-box">
-                                    <summary class="btn btn-secondary btn-sm">Remarcar</summary>
-                                    <form class="remarcar-popover"
-                                          th:action="@{/admin/agendamentos/{id}/remarcar(id=${ag.id})}" method="post">
-                                        <input type="datetime-local" name="novoInicio" class="input tabular" required
-                                               th:value="${#temporals.format(ag.inicio, 'yyyy-MM-dd''T''HH:mm')}">
-                                        <button type="submit" class="btn btn-primary btn-sm">Salvar</button>
-                                    </form>
-                                </details>
-                            </div>
-                            <span class="item-sub" th:unless="${ag.ativo}">Finalizado</span>
-                        </td>
-                    </tr>
-                    </tbody>
-                </table>
-            </div>
+                    <th:block th:if="${pagina.empty}">
+                        <div th:replace="~{admin/fragments :: vazio('agenda', 'Nenhum agendamento encontrado', 'Nenhum agendamento encontrado com os critérios selecionados. Ajuste os filtros ou crie um novo horário acima.')}"></div>
+                    </th:block>
 
-            <!-- Paginação -->
-            <div class="pagination" th:if="${pagina.totalPages > 1}">
-                <span th:text="'Página ' + (${pagina.number} + 1) + ' de ' + ${pagina.totalPages}">Página 1 de 1</span>
-                <div class="item-actions">
-                    <a class="btn btn-secondary btn-sm" th:if="${pagina.hasPrevious()}"
-                       th:href="@{/admin/agendamentos(pagina=${pagina.number - 1},data=${filtroData},dataInicio=${filtroDataInicio},dataFim=${filtroDataFim},profissionalId=${filtroProfissionalId},status=${filtroStatus})}">
-                        ← Anterior
-                    </a>
-                    <a class="btn btn-secondary btn-sm" th:if="${pagina.hasNext()}"
-                       th:href="@{/admin/agendamentos(pagina=${pagina.number + 1},data=${filtroData},dataInicio=${filtroDataInicio},dataFim=${filtroDataFim},profissionalId=${filtroProfissionalId},status=${filtroStatus})}">
-                        Próxima →
-                    </a>
-                </div>
-            </div>
-        </article>
-    </section>
-</main>
+                    <div class="ds-tabela-wrap" th:unless="${pagina.empty}">
+                        <table class="ds-tabela">
+                            <thead>
+                            <tr>
+                                <th scope="col">Data / Hora</th>
+                                <th scope="col">Cliente</th>
+                                <th scope="col">Serviço</th>
+                                <th scope="col">Profissional</th>
+                                <th scope="col">Valor</th>
+                                <th scope="col">Status</th>
+                                <th scope="col">Ações</th>
+                            </tr>
+                            </thead>
+                            <tbody>
+                            <tr th:each="ag : ${pagina.content}">
+                                <td class="tabular" data-label="Data / Hora">
+                                    <div>
+                                        <strong th:text="${@adminFmt.data(ag.inicio)}">20/12/2026</strong>
+                                        <div class="admin-item-sub"
+                                             th:text="${@adminFmt.hora(ag.inicio)} + ' – ' + ${@adminFmt.hora(ag.fim)}">
+                                            09:00 – 09:45
+                                        </div>
+                                    </div>
+                                </td>
+                                <td data-label="Cliente">
+                                    <div>
+                                        <strong th:text="${ag.cliente.nome}">Cliente</strong>
+                                        <div class="admin-item-sub" th:text="${ag.cliente.telefone}">Telefone</div>
+                                    </div>
+                                </td>
+                                <td th:text="${ag.servico.nome}" data-label="Serviço">Serviço</td>
+                                <td th:text="${ag.profissional.nome}" data-label="Profissional">Profissional</td>
+                                <td class="tabular" th:text="${@adminFmt.moeda(ag.servico.preco)}" data-label="Valor">R$ 50,00</td>
+                                <td data-label="Status">
+                                    <span class="ds-badge"
+                                          th:classappend="' ' + ${@adminFmt.statusClasse(ag.status)}"
+                                          th:text="${@adminFmt.status(ag.status)}">Agendado</span>
+                                </td>
+                                <td data-label="Ações">
+                                    <div class="admin-actions" th:if="${ag.ativo}">
+                                        <form class="admin-inline-form" th:action="@{/admin/agendamentos/{id}/concluir(id=${ag.id})}" method="post">
+                                            <button type="submit" class="ds-btn admin-btn-sucesso admin-btn-sm">Concluir</button>
+                                        </form>
+                                        <form class="admin-inline-form" th:action="@{/admin/agendamentos/{id}/nao-compareceu(id=${ag.id})}" method="post" data-confirm="Marcar este agendamento como não comparecimento?">
+                                            <button type="submit" class="ds-btn admin-btn-aviso admin-btn-sm">Faltou</button>
+                                        </form>
+                                        <form class="admin-inline-form" th:action="@{/admin/agendamentos/{id}/cancelar(id=${ag.id})}" method="post" data-confirm="Cancelar este agendamento? A ação não pode ser desfeita.">
+                                            <button type="submit" class="ds-btn admin-btn-perigo-suave admin-btn-sm">Cancelar</button>
+                                        </form>
+                                        <details class="admin-remarcar">
+                                            <summary class="ds-btn ds-btn-secundario admin-btn-sm">Remarcar</summary>
+                                            <form class="admin-remarcar-popover"
+                                                  th:action="@{/admin/agendamentos/{id}/remarcar(id=${ag.id})}" method="post">
+                                                <input type="datetime-local" name="novoInicio" class="ds-input tabular" required
+                                                       th:value="${@adminFmt.isoDataHora(ag.inicio)}">
+                                                <button type="submit" class="ds-btn ds-btn-primario admin-btn-sm">Salvar</button>
+                                            </form>
+                                        </details>
+                                    </div>
+                                    <span class="admin-item-sub" th:unless="${ag.ativo}">Finalizado</span>
+                                </td>
+                            </tr>
+                            </tbody>
+                        </table>
+                    </div>
 
-<footer th:replace="~{admin/fragments :: footer}"></footer>
+                    <!-- Paginação -->
+                    <div class="admin-pagination" th:if="${pagina.totalPages > 1}">
+                        <span th:text="'Página ' + (${pagina.number} + 1) + ' de ' + ${pagina.totalPages}">Página 1 de 1</span>
+                        <div class="admin-actions">
+                            <a class="ds-btn ds-btn-secundario admin-btn-sm" th:if="${pagina.hasPrevious()}"
+                               th:href="@{/admin/agendamentos(pagina=${pagina.number - 1},data=${filtroData},dataInicio=${filtroDataInicio},dataFim=${filtroDataFim},profissionalId=${filtroProfissionalId},status=${filtroStatus})}">
+                                ← Anterior
+                            </a>
+                            <a class="ds-btn ds-btn-secundario admin-btn-sm" th:if="${pagina.hasNext()}"
+                               th:href="@{/admin/agendamentos(pagina=${pagina.number + 1},data=${filtroData},dataInicio=${filtroDataInicio},dataFim=${filtroDataFim},profissionalId=${filtroProfissionalId},status=${filtroStatus})}">
+                                Próxima →
+                            </a>
+                        </div>
+                    </div>
+                </article>
+            </section>
+        </main>
+
+        <footer th:replace="~{admin/fragments :: footer}"></footer>
+    </div>
+</div>
 </body>
 </html>

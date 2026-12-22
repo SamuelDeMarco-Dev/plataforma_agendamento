@@ -1,15 +1,17 @@
 <!DOCTYPE html>
 <html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{admin/fragments :: head('Acesso restrito')}"></head>
-<body>
-<main class="auth-shell">
-    <section class="auth-card">
-        <span class="badge badge-red">403 · Acesso negado</span>
+<body class="ds-pagina">
+<main class="admin-auth-shell">
+    <section class="ds-card admin-auth-card">
+        <span class="ds-badge ds-badge-erro">403 · Acesso negado</span>
         <h1>Permissão necessária</h1>
-        <p>Sua conta Google autenticada não possui papel de administrador para acessar esta área.</p>
+        <p th:if="${emailUsado != null}">A conta <strong th:text="${emailUsado}">email@exemplo.com</strong> não tem acesso ao painel. Peça ao dono do estabelecimento para adicionar este e-mail como administrador, ou entre com outra conta.</p>
+        <p th:if="${emailUsado == null}">Sua conta autenticada não possui papel de administrador para acessar esta área.</p>
         <form th:action="@{/logout}" method="post" style="width: 100%;">
-            <button type="submit" class="btn btn-primary" style="width: 100%;">Sair e trocar de conta</button>
+            <button type="submit" class="ds-btn ds-btn-primario" style="width: 100%;">Sair e trocar de conta</button>
         </form>
+        <a class="admin-auth-back" th:href="@{/agendar}">← Ir para a página de agendamento</a>
     </section>
 </main>
 </body>

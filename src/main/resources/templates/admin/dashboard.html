@@ -1,204 +1,275 @@
 <!DOCTYPE html>
 <html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{admin/fragments :: head('Visão Geral')}"></head>
-<body>
-<header th:replace="~{admin/fragments :: topbar(${abaAtiva})}"></header>
+<body class="ds-pagina">
+<div class="admin-shell">
+    <aside th:replace="~{admin/fragments :: navegacao(${abaAtiva})}"></aside>
 
-<main class="page">
-    <div class="page-header">
-        <div>
-            <p class="page-kicker"
-               th:text="${@adminFmt.dia(hoje.dayOfWeek)} + ', ' + ${#temporals.format(hoje, 'dd/MM/yyyy')}">Hoje</p>
-            <h1 class="page-title">Visão Geral</h1>
-            <p class="page-subtitle">Acompanhe a agenda do dia, próximos horários, receitas e bloqueios em tempo real.</p>
-        </div>
-        <a class="btn btn-primary" th:href="@{/admin/agendamentos}">+ Novo agendamento</a>
+    <div class="admin-content-wrap">
+        <main class="admin-main" id="conteudo">
+            <div class="admin-header">
+                <div>
+                    <p class="admin-kicker"
+                       th:text="${@adminFmt.dia(hoje.dayOfWeek)} + ', ' + ${@adminFmt.data(hoje)}">Hoje</p>
+                    <h1 class="admin-title">Visão Geral</h1>
+                    <p class="admin-subtitle">Acompanhe a agenda do dia, próximos horários, receitas e bloqueios em tempo real.</p>
+                </div>
+                <a class="ds-btn ds-btn-primario" th:href="@{/admin/agendamentos}">+ Novo agendamento</a>
+            </div>
+
+            <div th:replace="~{admin/fragments :: alertas}"></div>
+
+            <section class="ds-card admin-card admin-card-espaco" id="checklist-inicial" th:unless="${checklistCompleto}"
+                     aria-labelledby="titulo-checklist">
+                <div class="admin-card-head">
+                    <div>
+                        <p class="admin-card-label">Primeiros passos</p>
+                        <h2 class="admin-card-title" id="titulo-checklist">Configuração inicial: faltam passos para aparecerem horários em /agendar</h2>
+                    </div>
+                </div>
+                <ol class="admin-list">
+                    <li class="admin-item">
+                        <span class="admin-check-status"
+                              th:classappend="${checklistServico} ? ' admin-check-ok' : ' admin-check-pendente'">
+                            <svg class="ds-icone" viewBox="0 0 24 24" aria-hidden="true" th:if="${checklistServico}">
+                                <circle cx="12" cy="12" r="9"/><path d="M8.5 12.5l2.5 2.5 4.5-5"/>
+                            </svg>
+                            <svg class="ds-icone" viewBox="0 0 24 24" aria-hidden="true" th:unless="${checklistServico}">
+                                <circle cx="12" cy="12" r="9"/>
+                            </svg>
+                            <span>1. Cadastrar um serviço</span>
+                        </span>
+                        <a class="ds-btn ds-btn-secundario admin-btn-sm" th:href="@{/admin/servicos}">Serviços</a>
+                    </li>
+                    <li class="admin-item">
+                        <span class="admin-check-status"
+                              th:classappend="${checklistProfissional} ? ' admin-check-ok' : ' admin-check-pendente'">
+                            <svg class="ds-icone" viewBox="0 0 24 24" aria-hidden="true" th:if="${checklistProfissional}">
+                                <circle cx="12" cy="12" r="9"/><path d="M8.5 12.5l2.5 2.5 4.5-5"/>
+                            </svg>
+                            <svg class="ds-icone" viewBox="0 0 24 24" aria-hidden="true" th:unless="${checklistProfissional}">
+                                <circle cx="12" cy="12" r="9"/>
+                            </svg>
+                            <span>2. Cadastrar um profissional</span>
+                        </span>
+                        <a class="ds-btn ds-btn-secundario admin-btn-sm" th:href="@{/admin/profissionais}">Profissionais</a>
+                    </li>
+                    <li class="admin-item">
+                        <span class="admin-check-status"
+                              th:classappend="${checklistVinculo} ? ' admin-check-ok' : ' admin-check-pendente'">
+                            <svg class="ds-icone" viewBox="0 0 24 24" aria-hidden="true" th:if="${checklistVinculo}">
+                                <circle cx="12" cy="12" r="9"/><path d="M8.5 12.5l2.5 2.5 4.5-5"/>
+                            </svg>
+                            <svg class="ds-icone" viewBox="0 0 24 24" aria-hidden="true" th:unless="${checklistVinculo}">
+                                <circle cx="12" cy="12" r="9"/>
+                            </svg>
+                            <span>3. Vincular serviços ao profissional</span>
+                        </span>
+                        <a class="ds-btn ds-btn-secundario admin-btn-sm" th:href="@{/admin/profissionais}">Editar profissional</a>
+                    </li>
+                    <li class="admin-item">
+                        <span class="admin-check-status"
+                              th:classappend="${checklistHorarios} ? ' admin-check-ok' : ' admin-check-pendente'">
+                            <svg class="ds-icone" viewBox="0 0 24 24" aria-hidden="true" th:if="${checklistHorarios}">
+                                <circle cx="12" cy="12" r="9"/><path d="M8.5 12.5l2.5 2.5 4.5-5"/>
+                            </svg>
+                            <svg class="ds-icone" viewBox="0 0 24 24" aria-hidden="true" th:unless="${checklistHorarios}">
+                                <circle cx="12" cy="12" r="9"/>
+                            </svg>
+                            <span>4. Definir os horários de atendimento</span>
+                        </span>
+                        <a class="ds-btn ds-btn-secundario admin-btn-sm" th:href="@{/admin/profissionais}">Horários de atendimento</a>
+                    </li>
+                </ol>
+            </section>
+
+            <section class="admin-grid" aria-label="Resumo e painéis">
+                <!-- Resumo do Dia -->
+                <article class="ds-card admin-card admin-card-destaque span-4">
+                    <div class="admin-card-head">
+                        <p class="admin-card-label">Resumo do dia</p>
+                        <span class="admin-pill-clara" th:text="${@adminFmt.dataCurta(resumo.data())}">Hoje</span>
+                    </div>
+                    <p class="admin-metric" th:text="${resumo.total()}">0</p>
+                    <p class="admin-metric-meta"
+                       th:text="${resumo.total() == 1 ? 'agendamento registrado para hoje' : 'agendamentos registrados para hoje'}">
+                        agendamentos registrados para hoje
+                    </p>
+                    <div class="admin-pills">
+                        <span class="admin-pill-clara" th:text="${@adminFmt.contagem(resumo.agendados(), 'agendado', 'agendados')}">0 agendados</span>
+                        <span class="admin-pill-clara" th:text="${@adminFmt.contagem(resumo.concluidos(), 'concluído', 'concluídos')}">0 concluídos</span>
+                        <span class="admin-pill-clara" th:text="${@adminFmt.contagem(resumo.cancelados(), 'cancelado', 'cancelados')}">0 cancelados</span>
+                        <span class="admin-pill-clara" th:text="${@adminFmt.contagem(resumo.naoCompareceram(), 'falta', 'faltas')}">0 faltas</span>
+                    </div>
+                </article>
+
+                <!-- Receita do Dia -->
+                <article class="ds-card admin-card span-4"
+                         th:with="pct=${@adminFmt.percentualReceita(resumo.receitaRealizada(), resumo.receitaPrevista())}">
+                    <div class="admin-card-head">
+                        <p class="admin-card-label">Receita de hoje</p>
+                        <span class="ds-badge ds-badge-sucesso" th:text="${pct} + '% realizada'">0% realizada</span>
+                    </div>
+                    <p class="admin-metric admin-metric-sm" th:text="${@adminFmt.moeda(resumo.receitaRealizada())}">R$ 0,00</p>
+                    <p class="admin-metric-meta">
+                        Prevista no dia: <strong th:text="${@adminFmt.moeda(resumo.receitaPrevista())}">R$ 0,00</strong>
+                    </p>
+                    <div class="admin-progress" role="progressbar" th:aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100">
+                        <div class="admin-progress-fill" th:style="'width:' + ${pct} + '%'"></div>
+                    </div>
+                </article>
+
+                <!-- Operação & Atalhos -->
+                <article class="ds-card admin-card span-4">
+                    <div class="admin-card-head">
+                        <p class="admin-card-label">Operação</p>
+                        <span class="ds-badge ds-badge-neutro" th:text="${@adminFmt.contagem(#lists.size(bloqueiosAtivos), 'bloqueio', 'bloqueios')}">0 bloqueios</span>
+                    </div>
+                    <div class="admin-kpi-grid">
+                        <div class="admin-kpi-tile">
+                            <strong th:text="${totalServicosAtivos} + '/' + ${totalServicos}">0/0</strong>
+                            <span>Serviços ativos</span>
+                        </div>
+                        <div class="admin-kpi-tile">
+                            <strong th:text="${totalProfissionaisAtivos} + '/' + ${totalProfissionais}">0/0</strong>
+                            <span>Profissionais ativos</span>
+                        </div>
+                    </div>
+                    <div class="admin-quick-grid">
+                        <a class="admin-quick-link" th:href="@{/admin/servicos}">
+                            Serviços
+                            <span>Preços e duração</span>
+                        </a>
+                        <a class="admin-quick-link" th:href="@{/admin/profissionais}">
+                            Profissionais
+                            <span>Equipe e horários</span>
+                        </a>
+                        <a class="admin-quick-link" th:href="@{/admin/bloqueios}">
+                            Bloqueios
+                            <span>Folgas e feriados</span>
+                        </a>
+                        <a class="admin-quick-link" th:href="@{/admin/agendamentos}">
+                            Agenda
+                            <span>Filtros e status</span>
+                        </a>
+                    </div>
+                </article>
+
+                <!-- Agendamentos do Dia -->
+                <article class="ds-card admin-card span-7">
+                    <div class="admin-card-head">
+                        <div>
+                            <p class="admin-card-label">Agenda de hoje</p>
+                            <h2 class="admin-card-title">Agendamentos do dia</h2>
+                        </div>
+                        <a class="ds-btn ds-btn-secundario admin-btn-sm"
+                           th:href="@{/admin/agendamentos(data=${hoje})}">Ver todos</a>
+                    </div>
+
+                    <th:block th:if="${#lists.isEmpty(agendamentosHoje)}">
+                        <div th:replace="~{admin/fragments :: vazio('agenda', 'Agenda livre hoje', 'Nenhum agendamento para hoje. Novos horários aparecerão aqui.')}"></div>
+                    </th:block>
+
+                    <ul class="admin-list" th:unless="${#lists.isEmpty(agendamentosHoje)}">
+                        <li class="admin-item" th:each="ag : ${agendamentosHoje}">
+                            <div class="admin-item-main">
+                                <span class="admin-time-pill" th:text="${@adminFmt.hora(ag.inicio)}">09:00</span>
+                                <div class="admin-item-text">
+                                    <p class="admin-item-title" th:text="${ag.cliente.nome} + ' · ' + ${ag.servico.nome}">Cliente · Serviço</p>
+                                    <p class="admin-item-sub"
+                                       th:text="${ag.profissional.nome} + ' · ' + ${@adminFmt.hora(ag.inicio)} + '–' + ${@adminFmt.hora(ag.fim)} + ' · ' + ${@adminFmt.moeda(ag.servico.preco)}">
+                                        Profissional
+                                    </p>
+                                </div>
+                            </div>
+                            <div class="admin-actions">
+                                <span class="ds-badge"
+                                      th:classappend="' ' + ${@adminFmt.statusClasse(ag.status)}"
+                                      th:text="${@adminFmt.status(ag.status)}">Agendado</span>
+                                <th:block th:if="${ag.ativo}">
+                                    <form class="admin-inline-form" th:action="@{/admin/agendamentos/{id}/concluir(id=${ag.id})}" method="post">
+                                        <input type="hidden" name="origem" value="dashboard">
+                                        <button type="submit" class="ds-btn admin-btn-sucesso admin-btn-sm">Concluir</button>
+                                    </form>
+                                    <form class="admin-inline-form" th:action="@{/admin/agendamentos/{id}/nao-compareceu(id=${ag.id})}" method="post" data-confirm="Marcar este agendamento como não comparecimento?">
+                                        <input type="hidden" name="origem" value="dashboard">
+                                        <button type="submit" class="ds-btn admin-btn-aviso admin-btn-sm">Faltou</button>
+                                    </form>
+                                    <form class="admin-inline-form" th:action="@{/admin/agendamentos/{id}/cancelar(id=${ag.id})}" method="post" data-confirm="Cancelar este agendamento? A ação não pode ser desfeita.">
+                                        <input type="hidden" name="origem" value="dashboard">
+                                        <button type="submit" class="ds-btn admin-btn-perigo-suave admin-btn-sm">Cancelar</button>
+                                    </form>
+                                </th:block>
+                            </div>
+                        </li>
+                    </ul>
+                </article>
+
+                <!-- Próximos Agendamentos -->
+                <article class="ds-card admin-card span-5">
+                    <div class="admin-card-head">
+                        <div>
+                            <p class="admin-card-label">Próximos 14 dias</p>
+                            <h2 class="admin-card-title">Próximos agendamentos</h2>
+                        </div>
+                        <a class="ds-btn ds-btn-secundario admin-btn-sm" th:href="@{/admin/agendamentos(status='AGENDADO')}">Gerenciar</a>
+                    </div>
+
+                    <th:block th:if="${#lists.isEmpty(proximosAgendamentos)}">
+                        <div th:replace="~{admin/fragments :: vazio('agenda', 'Sem horários futuros', 'Nenhum agendamento futuro ativo nos próximos 14 dias.')}"></div>
+                    </th:block>
+
+                    <ul class="admin-list" th:unless="${#lists.isEmpty(proximosAgendamentos)}">
+                        <li class="admin-item" th:each="ag : ${proximosAgendamentos}">
+                            <div class="admin-item-main">
+                                <span class="admin-time-pill" th:text="${@adminFmt.dataHoraCurta(ag.inicio)}">20/12 10:00</span>
+                                <div class="admin-item-text">
+                                    <p class="admin-item-title" th:text="${ag.cliente.nome}">Cliente</p>
+                                    <p class="admin-item-sub" th:text="${ag.servico.nome} + ' · ' + ${ag.profissional.nome}">Serviço · Profissional</p>
+                                </div>
+                            </div>
+                            <span class="ds-badge ds-badge-destaque" th:text="${@adminFmt.moeda(ag.servico.preco)}">R$ 0,00</span>
+                        </li>
+                    </ul>
+                </article>
+
+                <!-- Bloqueios Ativos e Futuros -->
+                <article class="ds-card admin-card span-12">
+                    <div class="admin-card-head">
+                        <div>
+                            <p class="admin-card-label">Folgas, feriados e férias</p>
+                            <h2 class="admin-card-title">Próximos bloqueios de agenda</h2>
+                        </div>
+                        <a class="ds-btn ds-btn-secundario admin-btn-sm" th:href="@{/admin/bloqueios}">Configurar bloqueios</a>
+                    </div>
+
+                    <th:block th:if="${#lists.isEmpty(bloqueiosAtivos)}">
+                        <div th:replace="~{admin/fragments :: vazio('bloqueios', 'Sem bloqueios ativos', 'Nenhum bloqueio ativo ou futuro cadastrado.')}"></div>
+                    </th:block>
+
+                    <ul class="admin-list" th:unless="${#lists.isEmpty(bloqueiosAtivos)}">
+                        <li class="admin-item" th:each="bl : ${bloqueiosAtivos}">
+                            <div class="admin-item-main">
+                                <span class="ds-badge"
+                                      th:classappend="${bl.geral} ? ' ds-badge-destaque' : ' ds-badge-aviso'"
+                                      th:text="${bl.geral} ? 'Geral' : ${bl.profissional.nome}">Geral</span>
+                                <div class="admin-item-text">
+                                    <p class="admin-item-title" th:text="${bl.motivo}">Motivo</p>
+                                    <p class="admin-item-sub tabular"
+                                       th:text="${@adminFmt.dataHora(bl.inicio)} + ' até ' + ${@adminFmt.dataHora(bl.fim)}">
+                                        Período
+                                    </p>
+                                </div>
+                            </div>
+                            <a class="ds-btn ds-btn-secundario admin-btn-sm" th:href="@{/admin/bloqueios(editar=${bl.id})}">Editar</a>
+                        </li>
+                    </ul>
+                </article>
+            </section>
+        </main>
+
+        <footer th:replace="~{admin/fragments :: footer}"></footer>
     </div>
-
-    <div th:replace="~{admin/fragments :: alertas}"></div>
-
-    <section class="bento-grid" aria-label="Widgets do painel">
-        <!-- Widget 1: Resumo do Dia (Hero Apple Blue) -->
-        <article class="widget widget-interactive widget-hero-blue span-4">
-            <div class="widget-head">
-                <p class="widget-label">Resumo do dia</p>
-                <span class="stat-pill" th:text="${#temporals.format(resumo.data(), 'dd/MM')}">Hoje</span>
-            </div>
-            <p class="widget-metric" th:text="${resumo.total()}">0</p>
-            <p class="widget-meta">agendamentos registrados para hoje</p>
-            <div class="stat-pills">
-                <span class="stat-pill" th:text="${resumo.agendados()} + ' agendados'">0 agendados</span>
-                <span class="stat-pill" th:text="${resumo.concluidos()} + ' concluídos'">0 concluídos</span>
-                <span class="stat-pill" th:text="${resumo.cancelados()} + ' cancelados'">0 cancelados</span>
-                <span class="stat-pill" th:text="${resumo.naoCompareceram()} + ' faltas'">0 faltas</span>
-            </div>
-        </article>
-
-        <!-- Widget 2: Receita do Dia -->
-        <article class="widget widget-interactive widget-hero-green span-4"
-                 th:with="pct=${@adminFmt.percentualReceita(resumo.receitaRealizada(), resumo.receitaPrevista())}">
-            <div class="widget-head">
-                <p class="widget-label">Receita de hoje</p>
-                <span class="badge badge-green" th:text="${pct} + '% realizada'">0% realizada</span>
-            </div>
-            <p class="widget-metric widget-metric-sm" th:text="${@adminFmt.moeda(resumo.receitaRealizada())}">R$ 0,00</p>
-            <p class="widget-meta">
-                Prevista no dia: <strong th:text="${@adminFmt.moeda(resumo.receitaPrevista())}">R$ 0,00</strong>
-            </p>
-            <div class="progress-track" role="progressbar" th:aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100">
-                <div class="progress-fill" th:style="'width:' + ${pct} + '%'"></div>
-            </div>
-        </article>
-
-        <!-- Widget 3: Operação & Atalhos -->
-        <article class="widget widget-interactive span-4">
-            <div class="widget-head">
-                <p class="widget-label">Operação</p>
-                <span class="badge badge-purple" th:text="${#lists.size(bloqueiosAtivos)} + ' bloqueios'">0 bloqueios</span>
-            </div>
-            <div class="kpi-split">
-                <div class="kpi-tile">
-                    <strong th:text="${totalServicosAtivos} + '/' + ${totalServicos}">0/0</strong>
-                    <span>Serviços ativos</span>
-                </div>
-                <div class="kpi-tile">
-                    <strong th:text="${totalProfissionaisAtivos} + '/' + ${totalProfissionais}">0/0</strong>
-                    <span>Profissionais ativos</span>
-                </div>
-            </div>
-            <div class="quick-actions">
-                <a class="quick-action" th:href="@{/admin/servicos}">
-                    Serviços
-                    <span>Preços e duração</span>
-                </a>
-                <a class="quick-action" th:href="@{/admin/profissionais}">
-                    Profissionais
-                    <span>Equipe e horários</span>
-                </a>
-                <a class="quick-action" th:href="@{/admin/bloqueios}">
-                    Bloqueios
-                    <span>Folgas e feriados</span>
-                </a>
-                <a class="quick-action" th:href="@{/admin/agendamentos}">
-                    Agenda
-                    <span>Filtros e status</span>
-                </a>
-            </div>
-        </article>
-
-        <!-- Widget 4: Agendamentos do Dia -->
-        <article class="widget span-7">
-            <div class="widget-head">
-                <div>
-                    <p class="widget-label">Agenda de hoje</p>
-                    <h2 class="widget-title">Agendamentos do dia</h2>
-                </div>
-                <a class="btn btn-secondary btn-sm"
-                   th:href="@{/admin/agendamentos(data=${hoje})}">Ver todos</a>
-            </div>
-
-            <div class="empty-state" th:if="${#lists.isEmpty(agendamentosHoje)}">
-                Nenhum agendamento para hoje.
-            </div>
-
-            <ul class="item-list" th:unless="${#lists.isEmpty(agendamentosHoje)}">
-                <li class="item-row" th:each="ag : ${agendamentosHoje}">
-                    <div class="item-main">
-                        <span class="time-pill" th:text="${#temporals.format(ag.inicio, 'HH:mm')}">09:00</span>
-                        <div class="item-text">
-                            <p class="item-title" th:text="${ag.cliente.nome} + ' · ' + ${ag.servico.nome}">Cliente · Serviço</p>
-                            <p class="item-sub"
-                               th:text="${ag.profissional.nome} + ' · ' + ${#temporals.format(ag.inicio, 'HH:mm')} + '–' + ${#temporals.format(ag.fim, 'HH:mm')} + ' · ' + ${@adminFmt.moeda(ag.servico.preco)}">
-                                Profissional
-                            </p>
-                        </div>
-                    </div>
-                    <div class="item-actions">
-                        <span class="badge"
-                              th:classappend="' ' + ${@adminFmt.statusClasse(ag.status)}"
-                              th:text="${@adminFmt.status(ag.status)}">Agendado</span>
-                        <th:block th:if="${ag.ativo}">
-                            <form class="inline-form" th:action="@{/admin/agendamentos/{id}/concluir(id=${ag.id})}" method="post">
-                                <input type="hidden" name="origem" value="dashboard">
-                                <button type="submit" class="btn btn-success btn-sm">Concluir</button>
-                            </form>
-                            <form class="inline-form" th:action="@{/admin/agendamentos/{id}/nao-compareceu(id=${ag.id})}" method="post">
-                                <input type="hidden" name="origem" value="dashboard">
-                                <button type="submit" class="btn btn-warning btn-sm">Faltou</button>
-                            </form>
-                            <form class="inline-form" th:action="@{/admin/agendamentos/{id}/cancelar(id=${ag.id})}" method="post">
-                                <input type="hidden" name="origem" value="dashboard">
-                                <button type="submit" class="btn btn-danger btn-sm">Cancelar</button>
-                            </form>
-                        </th:block>
-                    </div>
-                </li>
-            </ul>
-        </article>
-
-        <!-- Widget 5: Próximos Agendamentos -->
-        <article class="widget span-5">
-            <div class="widget-head">
-                <div>
-                    <p class="widget-label">Próximos 14 dias</p>
-                    <h2 class="widget-title">Próximos agendamentos</h2>
-                </div>
-                <a class="btn btn-secondary btn-sm" th:href="@{/admin/agendamentos(status='AGENDADO')}">Gerenciar</a>
-            </div>
-
-            <div class="empty-state" th:if="${#lists.isEmpty(proximosAgendamentos)}">
-                Nenhum agendamento futuro ativo nos próximos 14 dias.
-            </div>
-
-            <ul class="item-list" th:unless="${#lists.isEmpty(proximosAgendamentos)}">
-                <li class="item-row" th:each="ag : ${proximosAgendamentos}">
-                    <div class="item-main">
-                        <span class="time-pill" th:text="${#temporals.format(ag.inicio, 'dd/MM HH:mm')}">20/12 10:00</span>
-                        <div class="item-text">
-                            <p class="item-title" th:text="${ag.cliente.nome}">Cliente</p>
-                            <p class="item-sub" th:text="${ag.servico.nome} + ' · ' + ${ag.profissional.nome}">Serviço · Profissional</p>
-                        </div>
-                    </div>
-                    <span class="badge badge-blue" th:text="${@adminFmt.moeda(ag.servico.preco)}">R$ 0,00</span>
-                </li>
-            </ul>
-        </article>
-
-        <!-- Widget 6: Bloqueios Ativos e Futuros -->
-        <article class="widget span-12">
-            <div class="widget-head">
-                <div>
-                    <p class="widget-label">Folgas, feriados e férias</p>
-                    <h2 class="widget-title">Próximos bloqueios de agenda</h2>
-                </div>
-                <a class="btn btn-secondary btn-sm" th:href="@{/admin/bloqueios}">Configurar bloqueios</a>
-            </div>
-
-            <div class="empty-state" th:if="${#lists.isEmpty(bloqueiosAtivos)}">
-                Nenhum bloqueio ativo ou futuro cadastrado.
-            </div>
-
-            <ul class="item-list" th:unless="${#lists.isEmpty(bloqueiosAtivos)}">
-                <li class="item-row" th:each="bl : ${bloqueiosAtivos}">
-                    <div class="item-main">
-                        <span class="badge"
-                              th:classappend="${bl.geral} ? ' badge-purple' : ' badge-amber'"
-                              th:text="${bl.geral} ? 'Geral' : ${bl.profissional.nome}">Geral</span>
-                        <div class="item-text">
-                            <p class="item-title" th:text="${bl.motivo}">Motivo</p>
-                            <p class="item-sub tabular"
-                               th:text="${#temporals.format(bl.inicio, 'dd/MM/yyyy HH:mm')} + ' até ' + ${#temporals.format(bl.fim, 'dd/MM/yyyy HH:mm')}">
-                                Período
-                            </p>
-                        </div>
-                    </div>
-                    <a class="btn btn-secondary btn-sm" th:href="@{/admin/bloqueios(editar=${bl.id})}">Editar</a>
-                </li>
-            </ul>
-        </article>
-    </section>
-</main>
-
-<footer th:replace="~{admin/fragments :: footer}"></footer>
+</div>
 </body>
 </html>

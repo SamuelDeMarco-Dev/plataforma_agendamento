@@ -4,54 +4,146 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title th:text="${titulo} + ' · Painel Admin'">Painel Admin</title>
+    <link rel="stylesheet" th:href="@{/css/tokens.css}">
+    <link rel="stylesheet" th:href="@{/css/base.css}">
     <link rel="stylesheet" th:href="@{/css/admin.css}">
+    <script th:src="@{/js/admin.js}" defer></script>
 </head>
-<body>
+<body class="ds-pagina">
 
-<header class="topbar" th:fragment="topbar(abaAtiva)">
-    <div class="topbar-inner">
-        <a class="brand" th:href="@{/admin}">
-            <span class="brand-mark" aria-hidden="true">A</span>
-            <span>Agenda Studio</span>
+<aside class="admin-sidebar" th:fragment="navegacao(abaAtiva)">
+    <a class="skip-link" href="#conteudo">Pular para o conteúdo</a>
+
+    <a class="admin-brand" th:href="@{/admin}"
+       th:with="nomeEst=${estabelecimento != null and estabelecimento.nome != null and !#strings.isEmpty(estabelecimento.nome) ? estabelecimento.nome : 'Agenda Studio'}">
+        <img class="admin-brand-logo"
+             th:if="${estabelecimento != null and estabelecimento.logoUrl != null and !#strings.isEmpty(estabelecimento.logoUrl)}"
+             th:src="${estabelecimento.logoUrl}" alt="">
+        <span class="admin-brand-mark" aria-hidden="true"
+              th:if="${estabelecimento == null or estabelecimento.logoUrl == null or #strings.isEmpty(estabelecimento.logoUrl)}"
+              th:text="${#strings.substring(nomeEst, 0, 1)}">A</span>
+        <span class="admin-brand-text">
+            <span class="admin-brand-name" th:text="${nomeEst}">Agenda Studio</span>
+            <span class="admin-brand-sub">Painel admin</span>
+        </span>
+    </a>
+
+    <nav class="admin-nav" aria-label="Navegação administrativa">
+        <a class="admin-nav-link" th:href="@{/admin}"
+           th:attr="aria-current=${abaAtiva == 'dashboard'} ? 'page'">
+            <svg class="ds-icone" viewBox="0 0 24 24" aria-hidden="true">
+                <rect x="3" y="3" width="7" height="7" rx="1.5"/>
+                <rect x="14" y="3" width="7" height="7" rx="1.5"/>
+                <rect x="3" y="14" width="7" height="7" rx="1.5"/>
+                <rect x="14" y="14" width="7" height="7" rx="1.5"/>
+            </svg>
+            <span>Visão Geral</span>
         </a>
+        <a class="admin-nav-link" th:href="@{/admin/agendamentos}"
+           th:attr="aria-current=${abaAtiva == 'agendamentos'} ? 'page'">
+            <svg class="ds-icone" viewBox="0 0 24 24" aria-hidden="true">
+                <rect x="3" y="5" width="18" height="16" rx="3"/>
+                <path d="M3 10h18M8 3v4M16 3v4"/>
+            </svg>
+            <span>Agendamentos</span>
+        </a>
+        <a class="admin-nav-link" th:href="@{/admin/servicos}"
+           th:attr="aria-current=${abaAtiva == 'servicos'} ? 'page'">
+            <svg class="ds-icone" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M12 3l2.2 5.8L20 11l-5.8 2.2L12 19l-2.2-5.8L4 11l5.8-2.2z"/>
+            </svg>
+            <span>Serviços</span>
+        </a>
+        <a class="admin-nav-link" th:href="@{/admin/profissionais}"
+           th:attr="aria-current=${abaAtiva == 'profissionais'} ? 'page'">
+            <svg class="ds-icone" viewBox="0 0 24 24" aria-hidden="true">
+                <circle cx="9" cy="8" r="3.5"/>
+                <path d="M3 20c0-3.5 2.7-6 6-6s6 2.5 6 6"/>
+                <circle cx="17" cy="9" r="2.5"/>
+                <path d="M17 14.5c2.2 0 4 1.6 4 4.5"/>
+            </svg>
+            <span>Profissionais</span>
+        </a>
+        <a class="admin-nav-link" th:href="@{/admin/bloqueios}"
+           th:attr="aria-current=${abaAtiva == 'bloqueios'} ? 'page'">
+            <svg class="ds-icone" viewBox="0 0 24 24" aria-hidden="true">
+                <circle cx="12" cy="12" r="9"/>
+                <path d="M6.5 6.5l11 11"/>
+            </svg>
+            <span>Bloqueios</span>
+        </a>
+        <a class="admin-nav-link" th:href="@{/admin/configuracoes}"
+           th:attr="aria-current=${abaAtiva == 'configuracoes'} ? 'page'">
+            <svg class="ds-icone" viewBox="0 0 24 24" aria-hidden="true">
+                <circle cx="12" cy="12" r="3"/>
+                <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.01a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+            </svg>
+            <span>Configurações</span>
+        </a>
+    </nav>
 
-        <nav class="nav-pills" aria-label="Navegação administrativa">
-            <a class="nav-pill" th:href="@{/admin}"
-               th:classappend="${abaAtiva == 'dashboard'} ? ' active'">Visão Geral</a>
-            <a class="nav-pill" th:href="@{/admin/agendamentos}"
-               th:classappend="${abaAtiva == 'agendamentos'} ? ' active'">Agendamentos</a>
-            <a class="nav-pill" th:href="@{/admin/servicos}"
-               th:classappend="${abaAtiva == 'servicos'} ? ' active'">Serviços</a>
-            <a class="nav-pill" th:href="@{/admin/profissionais}"
-               th:classappend="${abaAtiva == 'profissionais'} ? ' active'">Profissionais</a>
-            <a class="nav-pill" th:href="@{/admin/bloqueios}"
-               th:classappend="${abaAtiva == 'bloqueios'} ? ' active'">Bloqueios</a>
-        </nav>
-
-        <div class="topbar-user">
-            <span class="user-chip"
-                  th:with="usuario=${usuarioNome != null ? usuarioNome : 'Admin'}">
-                <span class="user-avatar" aria-hidden="true"
-                      th:text="${#strings.substring(usuario, 0, 1)}">A</span>
-                <span class="user-chip-name" th:text="${usuario}">Admin</span>
-            </span>
-            <form class="inline-form" th:action="@{/logout}" method="post">
-                <button type="submit" class="btn btn-secondary btn-sm">Sair</button>
-            </form>
+    <div class="admin-sidebar-footer">
+        <div class="admin-user"
+             th:with="usuario=${usuarioNome != null ? usuarioNome : 'Admin'}">
+            <span class="admin-user-avatar" aria-hidden="true"
+                  th:text="${#strings.substring(usuario, 0, 1)}">A</span>
+            <span class="admin-user-name" th:text="${usuario}">Admin</span>
         </div>
+        <form class="admin-logout-form" th:action="@{/logout}" method="post">
+            <button type="submit" class="ds-btn ds-btn-fantasma">
+                <svg class="ds-icone" viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>
+                    <polyline points="16 17 21 12 16 7"/>
+                    <line x1="21" y1="12" x2="9" y2="12"/>
+                </svg>
+                <span>Sair</span>
+            </button>
+        </form>
     </div>
-</header>
+</aside>
 
 <div th:fragment="alertas">
-    <div class="alert alert-success" role="status" th:if="${sucesso != null}" th:text="${sucesso}"></div>
-    <div class="alert alert-error" role="alert" th:if="${erro != null}" th:text="${erro}"></div>
-    <div class="alert alert-error" role="alert" th:if="${erroFormulario != null}" th:text="${erroFormulario}"></div>
-    <div class="alert alert-error" role="alert" th:if="${erroFiltro != null}" th:text="${erroFiltro}"></div>
+    <div class="ds-alerta ds-alerta-sucesso" role="status" th:if="${sucesso != null}" th:text="${sucesso}"></div>
+    <div class="ds-alerta ds-alerta-erro" role="alert" th:if="${erro != null}" th:text="${erro}"></div>
+    <div class="ds-alerta ds-alerta-erro" role="alert" th:if="${erroFormulario != null}" th:text="${erroFormulario}"></div>
+    <div class="ds-alerta ds-alerta-erro" role="alert" th:if="${erroFiltro != null}" th:text="${erroFiltro}"></div>
 </div>
 
-<footer class="footer" th:fragment="footer">
+<div class="admin-empty" th:fragment="vazio(tipo, titulo, texto)">
+    <div class="admin-empty-ilustracao" aria-hidden="true">
+        <svg th:if="${tipo == 'agenda'}" viewBox="0 0 24 24">
+            <rect x="3" y="5" width="18" height="16" rx="3"/>
+            <path d="M3 10h18M8 3v4M16 3v4M9 15l2 2 4-4"/>
+        </svg>
+        <svg th:if="${tipo == 'servicos'}" viewBox="0 0 24 24">
+            <path d="M12 3l2.2 5.8L20 11l-5.8 2.2L12 19l-2.2-5.8L4 11l5.8-2.2z"/>
+            <path d="M19 4v3M17.5 5.5h3"/>
+        </svg>
+        <svg th:if="${tipo == 'equipe'}" viewBox="0 0 24 24">
+            <circle cx="9" cy="8" r="3.5"/>
+            <path d="M3 20c0-3.5 2.7-6 6-6s6 2.5 6 6"/>
+            <path d="M18 8v6M15 11h6"/>
+        </svg>
+        <svg th:if="${tipo == 'horarios'}" viewBox="0 0 24 24">
+            <circle cx="12" cy="12" r="9"/>
+            <path d="M12 7v5l3.5 2"/>
+        </svg>
+        <svg th:if="${tipo == 'bloqueios'}" viewBox="0 0 24 24">
+            <circle cx="12" cy="12" r="9"/>
+            <path d="M6.5 6.5l11 11"/>
+        </svg>
+    </div>
+    <p class="admin-empty-titulo" th:text="${titulo}">Nenhum registro</p>
+    <p class="admin-empty-texto" th:text="${texto}">Cadastre um item para começar.</p>
+</div>
+
+<footer class="admin-footer" th:fragment="footer">
     <span>Plataforma de Agendamento · Painel Administrativo</span>
-    <a th:href="@{/swagger-ui.html}" target="_blank" rel="noopener">API Docs (Swagger)</a>
+    <span class="admin-footer-links">
+        <a th:href="@{/agendar}" target="_blank" rel="noopener">Página de agendamento</a>
+        <a th:href="@{/admin/estilo}">Design system</a>
+        <a th:href="@{/swagger-ui.html}" target="_blank" rel="noopener">API Docs (Swagger)</a>
+    </span>
 </footer>
 
 </body>

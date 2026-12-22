@@ -5,8 +5,12 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.text.NumberFormat;
 import java.time.DayOfWeek;
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
+import java.time.temporal.TemporalAccessor;
 import java.util.Locale;
 import java.util.Map;
+import java.util.regex.Pattern;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.oauth2.core.user.OAuth2User;
 import org.springframework.stereotype.Component;
@@ -18,6 +22,14 @@ import org.springframework.stereotype.Component;
 public class AdminFormatador {
 
     private static final Locale PT_BR = Locale.forLanguageTag("pt-BR");
+    private static final DateTimeFormatter DATA_BR = DateTimeFormatter.ofPattern("dd/MM/yyyy", PT_BR);
+    private static final DateTimeFormatter DATA_CURTA_BR = DateTimeFormatter.ofPattern("dd/MM", PT_BR);
+    private static final DateTimeFormatter HORA_BR = DateTimeFormatter.ofPattern("HH:mm", PT_BR);
+    private static final DateTimeFormatter DATA_HORA_BR = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm", PT_BR);
+    private static final DateTimeFormatter DATA_HORA_CURTA_BR = DateTimeFormatter.ofPattern("dd/MM HH:mm", PT_BR);
+    private static final DateTimeFormatter ISO_LOCAL_MIN = DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm");
+
+    private static final Pattern HEX_COR = Pattern.compile("^#[0-9a-fA-F]{6}$");
 
     private static final Map<DayOfWeek, String> DIAS = Map.of(
             DayOfWeek.MONDAY, "Segunda-feira",
@@ -35,10 +47,63 @@ public class AdminFormatador {
             StatusAgendamento.NAO_COMPARECEU, "Não compareceu");
 
     private static final Map<StatusAgendamento, String> STATUS_CLASSES = Map.of(
-            StatusAgendamento.AGENDADO, "badge-blue",
-            StatusAgendamento.CONCLUIDO, "badge-green",
-            StatusAgendamento.CANCELADO, "badge-red",
-            StatusAgendamento.NAO_COMPARECEU, "badge-amber");
+            StatusAgendamento.AGENDADO, "ds-badge-destaque",
+            StatusAgendamento.CONCLUIDO, "ds-badge-sucesso",
+            StatusAgendamento.CANCELADO, "ds-badge-erro",
+            StatusAgendamento.NAO_COMPARECEU, "ds-badge-aviso");
+
+    /**
+     * Monta o link {@code wa.me} a partir de um telefone em qualquer formato, mantendo só dígitos e
+     * prefixando o DDI 55 quando ausente.
+     *
+     * @param telefone telefone informado (ex.: {@code (49) 99931-3662})
+     * @return URL do WhatsApp, ou {@code null} se não houver dígitos
+     */
+    public String whatsappLink(String telefone) {
+        if (telefone == null) {
+            return null;
+        }
+        String digitos = telefone.replaceAll("\\D", "");
+        if (digitos.isEmpty()) {
+            return null;
+        }
+        boolean comDdi = digitos.startsWith("55") && digitos.length() >= 12;
+        return "https://wa.me/" + (comDdi ? digitos : "55" + digitos);
+    }
+
+    /**
+     * Gera declarações CSS inline sobrescrevendo os tokens de cor de destaque do design system
+     * ({@code --cor-destaque}, {@code --cor-destaque-escura} e {@code --cor-destaque-suave}).
+     *
+     * @param corHex cor hexadecimal no formato {@code #rrggbb}
+     * @return string de estilo CSS pronta para {@code th:style}, ou {@code null} se ausente/inválida
+     */
+    public String estiloCorDestaque(String corHex) {
+        if (corHex == null) {
+            return null;
+        }
+        String limpa = corHex.trim();
+        if (!HEX_COR.matcher(limpa).matches()) {
+            return null;
+        }
+        String base = limpa.toLowerCase(Locale.ROOT);
+        int r = Integer.parseInt(base.substring(1, 3), 16);
+        int g = Integer.parseInt(base.substring(3, 5), 16);
+        int b = Integer.parseInt(base.substring(5, 7), 16);
+        String escura = formatarHex(Math.round(r * 0.80f), Math.round(g * 0.80f), Math.round(b * 0.80f));
+        String suave = formatarHex(
+                Math.round(r * 0.14f + 255 * 0.86f),
+                Math.round(g * 0.14f + 255 * 0.86f),
+                Math.round(b * 0.14f + 255 * 0.86f));
+        return "--cor-destaque:" + base + ";--cor-destaque-escura:" + escura + ";--cor-destaque-suave:" + suave;
+    }
+
+    private static String formatarHex(int r, int g, int b) {
+        return String.format(Locale.ROOT, "#%02x%02x%02x",
+                Math.max(0, Math.min(255, r)),
+                Math.max(0, Math.min(255, g)),
+                Math.max(0, Math.min(255, b)));
+    }
 
     /**
      * Retorna o nome em português do dia da semana.
@@ -67,7 +132,79 @@ public class AdminFormatador {
      * @return classe CSS correspondente
      */
     public String statusClasse(StatusAgendamento status) {
-        return status == null ? "badge-neutral" : STATUS_CLASSES.getOrDefault(status, "badge-neutral");
+        return status == null ? "ds-badge-neutro" : STATUS_CLASSES.getOrDefault(status, "ds-badge-neutro");
+    }
+
+    /**
+     * Formata uma data em padrão brasileiro ({@code dd/MM/yyyy}).
+     *
+     * @param valor data ou data/hora a formatar
+     * @return texto formatado ou string vazia se {@code null}
+     */
+    public String data(TemporalAccessor valor) {
+        return valor == null ? "" : DATA_BR.format(valor);
+    }
+
+    /**
+     * Formata uma data curta em padrão brasileiro ({@code dd/MM}).
+     *
+     * @param valor data ou data/hora a formatar
+     * @return texto formatado ou string vazia se {@code null}
+     */
+    public String dataCurta(TemporalAccessor valor) {
+        return valor == null ? "" : DATA_CURTA_BR.format(valor);
+    }
+
+    /**
+     * Formata um horário em padrão 24h ({@code HH:mm}).
+     *
+     * @param valor horário ou data/hora a formatar
+     * @return texto formatado ou string vazia se {@code null}
+     */
+    public String hora(TemporalAccessor valor) {
+        return valor == null ? "" : HORA_BR.format(valor);
+    }
+
+    /**
+     * Formata data e hora em padrão brasileiro ({@code dd/MM/yyyy HH:mm}).
+     *
+     * @param valor data e hora a formatar
+     * @return texto formatado ou string vazia se {@code null}
+     */
+    public String dataHora(LocalDateTime valor) {
+        return valor == null ? "" : DATA_HORA_BR.format(valor);
+    }
+
+    /**
+     * Formata data curta e hora em padrão brasileiro ({@code dd/MM HH:mm}).
+     *
+     * @param valor data e hora a formatar
+     * @return texto formatado ou string vazia se {@code null}
+     */
+    public String dataHoraCurta(LocalDateTime valor) {
+        return valor == null ? "" : DATA_HORA_CURTA_BR.format(valor);
+    }
+
+    /**
+     * Formata data e hora no formato ISO aceito por campos {@code datetime-local} ({@code yyyy-MM-dd'T'HH:mm}).
+     *
+     * @param valor data e hora a formatar
+     * @return texto formatado ou string vazia se {@code null}
+     */
+    public String isoDataHora(LocalDateTime valor) {
+        return valor == null ? "" : ISO_LOCAL_MIN.format(valor);
+    }
+
+    /**
+     * Formata uma contagem com concordância singular/plural em português (ex.: {@code "1 item"}, {@code "2 itens"}).
+     *
+     * @param quantidade quantidade de elementos
+     * @param singular forma no singular (usada quando {@code quantidade == 1})
+     * @param plural forma no plural (usada para {@code 0} ou valores diferentes de {@code 1})
+     * @return texto com a quantidade e o substantivo flexionado
+     */
+    public String contagem(long quantidade, String singular, String plural) {
+        return quantidade + " " + (quantidade == 1 ? singular : plural);
     }
 
     /**

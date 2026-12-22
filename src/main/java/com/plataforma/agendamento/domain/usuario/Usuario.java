@@ -30,6 +30,9 @@ public class Usuario {
     @Column(nullable = false, length = 20)
     private Papel papel;
 
+    @Column(nullable = false)
+    private boolean dono;
+
     /**
      * Construtor exigido pelo JPA.
      */
@@ -94,5 +97,32 @@ public class Usuario {
      */
     public Papel getPapel() {
         return papel;
+    }
+
+    /**
+     * Indica se é o dono do estabelecimento (primeiro administrador registrado).
+     *
+     * @return {@code true} se for o dono
+     */
+    public boolean isDono() {
+        return dono;
+    }
+
+    /**
+     * Marca ou desmarca o usuário como dono do estabelecimento.
+     *
+     * @param valor {@code true} para marcar como dono
+     */
+    public void setDono(boolean valor) {
+        this.dono = valor;
+    }
+
+    /**
+     * Altera o papel de acesso.
+     *
+     * @param novoPapel papel desejado
+     */
+    public void setPapel(Papel novoPapel) {
+        this.papel = novoPapel;
     }
 }

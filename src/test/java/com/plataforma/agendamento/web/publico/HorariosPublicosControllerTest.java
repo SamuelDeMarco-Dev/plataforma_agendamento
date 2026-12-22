@@ -11,8 +11,8 @@ import com.jayway.jsonpath.JsonPath;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
@@ -99,6 +99,22 @@ class HorariosPublicosControllerTest {
         admin("/api/bloqueios", "{\"inicio\":\"" + DIA + "T00:00:00\",\"fim\":\"" + DIA
                 + "T23:59:00\",\"motivo\":\"Feriado\"}").andExpect(status().isCreated());
         consulta(null).andExpect(status().isOk()).andExpect(jsonPath("$", hasSize(0)));
+    }
+
+    @Test
+    void proximoDiaComVagaPulaDiasSemAtendimento() throws Exception {
+        // terça 2099-01-06 não tem faixa; a próxima segunda é 2099-01-12
+        mvc.perform(get(URL + "/proximo?servico=" + servico + "&data=2099-01-06"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.data").value("2099-01-12"));
+        mvc.perform(get(URL + "/proximo?servico=" + servico + "&data=" + DIA))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.data").value(DIA));
+    }
+
+    @Test
+    void proximoDiaSemVagaRetorna204() throws Exception {
+        long sozinho = id(admin("/api/servicos", "{\"nome\":\"Sem agenda\",\"duracaoMinutos\":30,\"preco\":10.00}"));
+        mvc.perform(get(URL + "/proximo?servico=" + sozinho + "&data=" + DIA))
+                .andExpect(status().isNoContent());
     }
 
     @Test

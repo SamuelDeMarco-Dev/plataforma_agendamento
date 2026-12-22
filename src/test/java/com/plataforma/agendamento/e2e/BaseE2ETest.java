@@ -12,6 +12,7 @@ import com.plataforma.agendamento.application.ServicoService;
 import com.plataforma.agendamento.application.agendamento.AgendamentoService;
 import com.plataforma.agendamento.application.bloqueio.BloqueioAgendaService;
 import com.plataforma.agendamento.application.cliente.ClienteService;
+import com.plataforma.agendamento.application.estabelecimento.EstabelecimentoService;
 import com.plataforma.agendamento.infrastructure.HorarioAtendimentoRepository;
 import com.plataforma.agendamento.infrastructure.ProfissionalRepository;
 import com.plataforma.agendamento.infrastructure.ServicoRepository;
@@ -91,6 +92,9 @@ abstract class BaseE2ETest {
 
     @Autowired
     protected AgendamentoService agendamentoService;
+
+    @Autowired
+    protected EstabelecimentoService estabelecimentoService;
 
     @Autowired
     protected RateLimiterPorIp rateLimiterPorIp;
@@ -175,6 +179,7 @@ abstract class BaseE2ETest {
         servicoRepository.deleteAll();
         clienteRepository.deleteAll();
         usuarioRepository.deleteAll();
+        estabelecimentoService.atualizar("Agenda", null, null, null, null, "America/Sao_Paulo", null);
         rateLimiterPorIp.limpar();
     }
 

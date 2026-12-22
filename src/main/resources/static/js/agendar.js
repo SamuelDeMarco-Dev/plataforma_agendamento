@@ -42,10 +42,20 @@
     var formErro = document.getElementById("form-erro");
     var btnConfirmar = document.getElementById("btn-confirmar");
     var btnConfirmarTexto = document.getElementById("btn-confirmar-texto");
+    var dicaConfirmar = document.getElementById("dica-confirmar");
 
     var fluxoSection = document.getElementById("fluxo-agendamento");
     var confirmacaoWidget = document.getElementById("confirmacao-widget");
+    var btnConfirmacaoWhatsapp = document.getElementById("btn-confirmacao-whatsapp");
+    var btnConfirmacaoWhatsappTexto = document.getElementById("btn-confirmacao-whatsapp-texto");
     var btnNovo = document.getElementById("btn-novo-agendamento");
+
+    var diasStrip = document.getElementById("dias-strip");
+    var btnDiasAnterior = document.getElementById("btn-dias-anterior");
+    var btnDiasProximo = document.getElementById("btn-dias-proximo");
+
+    var estabelecimentoNome = app.dataset.estabelecimentoNome || "";
+    var estabelecimentoWhatsappUrl = app.dataset.estabelecimentoWhatsappUrl || "";
 
     var activeFetch = null;
     var submitting = false;
@@ -108,10 +118,12 @@
         erroNome.hidden = true;
         erroNome.textContent = "";
         inputNome.classList.remove("is-invalid");
+        inputNome.removeAttribute("aria-invalid");
 
         erroWhatsapp.hidden = true;
         erroWhatsapp.textContent = "";
         inputWhatsapp.classList.remove("is-invalid");
+        inputWhatsapp.removeAttribute("aria-invalid");
 
         formErro.hidden = true;
         formErro.textContent = "";
@@ -119,11 +131,31 @@
 
     function mostrarErroCampo(input, el, msg) {
         input.classList.add("is-invalid");
+        input.setAttribute("aria-invalid", "true");
         el.textContent = msg;
         el.hidden = false;
     }
 
+    function focarPrimeiroCampoInvalido() {
+        var primeiro = form && form.querySelector(".is-invalid, [aria-invalid='true']");
+        if (primeiro) {
+            if (primeiro.scrollIntoView) {
+                primeiro.scrollIntoView({ behavior: "smooth", block: "center" });
+            }
+            if (primeiro.focus) {
+                primeiro.focus();
+            }
+        }
+    }
+
     function atualizarEtapas() {
+        if (confirmacaoWidget && !confirmacaoWidget.hidden) {
+            stepChips.forEach(function (chip) {
+                chip.classList.remove("is-active");
+                chip.classList.add("is-done");
+            });
+            return;
+        }
         var passoAtual = 1;
         if (state.servicoId) {
             passoAtual = 3;
@@ -162,6 +194,12 @@
 
         resumoPreco.textContent = state.servicoId ? state.servicoPreco : "—";
         btnConfirmar.disabled = submitting || !state.servicoId || !state.slot;
+        if (dicaConfirmar) {
+            dicaConfirmar.hidden = !btnConfirmar.disabled || submitting;
+            dicaConfirmar.textContent = !state.servicoId
+                ? "Escolha um serviço para continuar."
+                : "Escolha um horário disponível para liberar a confirmação.";
+        }
         atualizarEtapas();
     }
 
@@ -243,6 +281,9 @@
             var ativo = btn.dataset.dia === isoDate;
             btn.classList.toggle("is-selected", ativo);
             btn.setAttribute("aria-pressed", String(ativo));
+            if (ativo && btn.scrollIntoView) {
+                btn.scrollIntoView({ behavior: "smooth", inline: "nearest", block: "nearest" });
+            }
         });
         atualizarResumo();
         if (recarregar && state.servicoId) {
@@ -276,12 +317,57 @@
         horariosContainer.appendChild(box);
     }
 
+    function formatarDataCurta(iso) {
+        var p = iso.split("-");
+        return p[2] + "/" + p[1];
+    }
+
+    function sugerirProximoDia() {
+        var params = new URLSearchParams({ servico: state.servicoId, data: state.data });
+        if (state.profissionalId) {
+            params.set("profissional", state.profissionalId);
+        }
+        var servicoConsulta = state.servicoId;
+        var dataConsulta = state.data;
+        fetch("/api/publico/horarios/proximo?" + params.toString(), { headers: { "Accept": "application/json" } })
+            .then(function (resp) {
+                return resp.status === 200 ? resp.json() : null;
+            })
+            .then(function (body) {
+                if (state.servicoId !== servicoConsulta || state.data !== dataConsulta) {
+                    return;
+                }
+                var box = horariosContainer.querySelector(".empty-state");
+                if (!box) {
+                    return;
+                }
+                var texto = document.createElement("p");
+                texto.className = "empty-text";
+                if (body && body.data) {
+                    var btn = document.createElement("button");
+                    btn.type = "button";
+                    btn.className = "ds-btn ds-btn-secundario btn-sm";
+                    btn.textContent = "Ver " + formatarDataCurta(body.data);
+                    btn.addEventListener("click", function () {
+                        selecionarData(body.data, true);
+                    });
+                    texto.textContent = "Próximo dia com vaga: " + formatarDataCurta(body.data) + ". ";
+                    texto.appendChild(btn);
+                } else {
+                    texto.textContent = "Não há vagas nos próximos 60 dias. Entre em contato pelo WhatsApp do estabelecimento.";
+                }
+                box.appendChild(texto);
+            })
+            .catch(function () { /* sugestão é opcional */ });
+    }
+
     function renderHorarios(lista) {
         if (!lista || lista.length === 0) {
             renderVazio(
                 "Nenhum horário livre neste dia",
                 "Experimente escolher outra data ou deixar o profissional como \"Qualquer profissional\"."
             );
+            sugerirProximoDia();
             return;
         }
 
@@ -407,6 +493,28 @@
         document.getElementById("conf-cliente").textContent = dados.clienteNome;
         document.getElementById("conf-whatsapp").textContent = formatarWhatsappExibicao(dados.whatsapp);
 
+        if (btnConfirmacaoWhatsapp) {
+            var textoResumo = "Olá! Agendamento confirmado (#" + dados.id + ")"
+                + (estabelecimentoNome ? " — " + estabelecimentoNome : "")
+                + "\nServiço: " + dados.servicoNome
+                + "\nProfissional: " + dados.profissionalNome
+                + "\nData: " + formatarDataBr(dados.inicio)
+                + " às " + extrairHora(dados.inicio) + "–" + extrairHora(dados.fim)
+                + "\nCliente: " + dados.clienteNome;
+            var baseWa = estabelecimentoWhatsappUrl || "https://wa.me/";
+            btnConfirmacaoWhatsapp.href = baseWa + "?text=" + encodeURIComponent(textoResumo);
+            if (btnConfirmacaoWhatsappTexto) {
+                btnConfirmacaoWhatsappTexto.textContent = estabelecimentoWhatsappUrl
+                    ? "Falar no WhatsApp"
+                    : "Enviar resumo no WhatsApp";
+            }
+        }
+
+        stepChips.forEach(function (chip) {
+            chip.classList.remove("is-active");
+            chip.classList.add("is-done");
+        });
+
         fluxoSection.hidden = true;
         confirmacaoWidget.hidden = false;
         window.scrollTo({ top: 0, behavior: "smooth" });
@@ -440,6 +548,7 @@
         }
 
         if (!valido) {
+            focarPrimeiroCampoInvalido();
             return;
         }
 
@@ -482,6 +591,8 @@
                     if (!res.body.campos.nome && !res.body.campos.whatsapp) {
                         formErro.textContent = res.body.mensagem || "Verifique os dados informados.";
                         formErro.hidden = false;
+                    } else {
+                        focarPrimeiroCampoInvalido();
                     }
                     return;
                 }
@@ -540,6 +651,27 @@
         dataInput.addEventListener("change", function () {
             selecionarData(dataInput.value, true);
         });
+    }
+
+    function atualizarBotoesCarrossel() {
+        if (!diasStrip || !btnDiasAnterior || !btnDiasProximo) {
+            return;
+        }
+        var maxScroll = diasStrip.scrollWidth - diasStrip.clientWidth;
+        btnDiasAnterior.disabled = diasStrip.scrollLeft <= 2;
+        btnDiasProximo.disabled = maxScroll <= 2 || diasStrip.scrollLeft >= maxScroll - 2;
+    }
+
+    if (diasStrip && btnDiasAnterior && btnDiasProximo) {
+        btnDiasAnterior.addEventListener("click", function () {
+            diasStrip.scrollBy({ left: -240, behavior: "smooth" });
+        });
+        btnDiasProximo.addEventListener("click", function () {
+            diasStrip.scrollBy({ left: 240, behavior: "smooth" });
+        });
+        diasStrip.addEventListener("scroll", atualizarBotoesCarrossel, { passive: true });
+        window.addEventListener("resize", atualizarBotoesCarrossel);
+        atualizarBotoesCarrossel();
     }
 
     if (inputWhatsapp) {
