@@ -100,7 +100,7 @@ Variáveis principais: `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `ADMIN_EMAILS
 
 ## Deploy (VPS)
 
-Deploy em produção (https://agenda.chimbadev.tech) via workflow `Deploy VPS`: automático em tags `v*` ou manual em Actions. Passo a passo, secrets, rollback e operação em [docs/DEPLOY.md](docs/DEPLOY.md).
+Deploy em produção (https://agenda.chimbadev.tech) via workflow `Deploy VPS` (com novas tentativas e timeouts explícitos): automático em tags `v*` ou manual em Actions. O workflow `Monitoramento` verifica `/actuator/health` a cada 15 minutos e gerencia issues com a label `incidente`. Passo a passo, secrets, rollback, monitoramento e operação em [docs/DEPLOY.md](docs/DEPLOY.md).
 
 ## Segurança
 

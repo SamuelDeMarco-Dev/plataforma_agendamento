@@ -21,6 +21,11 @@ internet → nginx do host (80/443, TLS Let's Encrypt) → 127.0.0.1:8080 → co
    (gerado a partir dos Secrets, permissão 600) para `/opt/agendamento`, faz `pull` da
    imagem, `docker compose -p agendamento up -d`, espera o healthcheck e testa
    `https://agenda.chimbadev.tech/actuator/health`.
+4. **Resiliência e timeouts:** o job tem timeout explícito de 15 min (com limites por etapa),
+   `ssh-keyscan` usa `-T 15` e até 5 tentativas com espera progressiva (5s a 20s), `ssh`/`scp`
+   usam `ConnectTimeout=15`/`ServerAliveInterval=15` e até 5 tentativas em falhas de conexão
+   (no deploy remoto, apenas em erro de transporte SSH código `255`), e o smoke test `curl`
+   usa `--connect-timeout 10 --max-time 15`.
 
 Para lançar uma versão: `git tag v1.0.0 && git push origin v1.0.0`.
 
@@ -108,3 +113,16 @@ rode `backup.sh once` e `restore.sh` como acima.
 O perfil `prod` (`application-prod.properties`) lê o banco de `DB_URL`/`DB_USERNAME`/`DB_PASSWORD`
 e usa `server.forward-headers-strategy=framework`, para que a URL de retorno do OAuth2 seja
 gerada com `https://agenda.chimbadev.tech` atrás do nginx.
+
+## Monitoramento
+
+O workflow **Monitoramento** (`.github/workflows/monitoramento.yml`) roda a cada 15 minutos
+(`*/15 * * * *`) e também pode ser disparado manualmente em *Actions → Monitoramento → Run workflow*:
+
+- Consulta `https://agenda.chimbadev.tech/actuator/health` (até 3 tentativas com intervalo de 10s
+  e timeout explícito), exigindo HTTP `200` e JSON com `"status": "UP"`.
+- **Quando falha:** cria automaticamente a label `incidente` (caso não exista), abre uma issue com
+  o diagnóstico e o link da execução — ou comenta na issue `incidente` já aberta se o problema
+  persistir — e encerra o job com falha para visibilidade no Actions.
+- **Quando normaliza:** comenta os dados da recuperação e fecha automaticamente a(s) issue(s)
+  aberta(s) com a label `incidente`.
