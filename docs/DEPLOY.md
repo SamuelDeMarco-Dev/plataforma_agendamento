@@ -60,9 +60,50 @@ O login no GHCR usa o `GITHUB_TOKEN` do próprio workflow.
 cd /opt/agendamento
 docker compose -p agendamento -f docker-compose.prod.yml ps
 docker logs -f agendamento-app
-# backup do banco
-docker exec agendamento-postgres pg_dump -U agendamento agendamento > backup-$(date +%F).sql
+# backup manual imediato (além do automático)
+docker exec agendamento-backup bash /scripts/backup.sh once
 ```
+
+## Backup automático do PostgreSQL
+
+O serviço `backup` (`agendamento-backup`, imagem `postgres:16`) roda `deploy/backup/backup.sh`:
+um `pg_dump` comprimido (`.sql.gz`) por dia às **03:00** (`America/Sao_Paulo`), no volume
+próprio `postgres-backups` (separado de `postgres-data`; o deploy nunca remove volumes).
+
+- `diario/`: últimos **7** dumps; `semanal/`: cópia do dump de domingo, últimos **4**.
+- Variáveis opcionais no `.env`: `BACKUP_HORA` (HH:MM), `BACKUP_TZ`, `BACKUP_RETENCAO_DIARIOS`,
+  `BACKUP_RETENCAO_SEMANAIS`.
+- **Cópia off-site (desligada por padrão):** defina `BACKUP_OFFSITE_DEST=usuario@host:/caminho`
+  (requer `rsync` e chave SSH no container; ignorada com aviso se indisponível).
+- O workflow de deploy envia os scripts para `/opt/agendamento/deploy/backup/` e o
+  `remote-deploy.sh` garante o serviço com `up -d backup`.
+
+```bash
+docker logs agendamento-backup                                   # agenda e últimos backups
+docker exec agendamento-backup ls -l /backups/diario /backups/semanal
+```
+
+### Restauração (passo a passo)
+
+O `restore.sh` restaura em um banco **novo** e se recusa a tocar no banco em uso.
+
+```bash
+cd /opt/agendamento
+# 1. escolha o arquivo
+docker exec agendamento-backup ls /backups/diario
+# 2. restaure em agendamento_restore (ou outro nome)
+docker exec agendamento-backup bash /scripts/restore.sh /backups/diario/agendamento-AAAAMMDD-HHMMSS.sql.gz
+# 3. confira os dados
+docker exec agendamento-postgres psql -U agendamento -d agendamento_restore -c '\dt'
+```
+
+Para substituir o banco de produção (desastre): pare a app (`docker stop agendamento-app`),
+renomeie o banco atual (`ALTER DATABASE agendamento RENAME TO agendamento_antigo;` conectado a
+`postgres`), renomeie `agendamento_restore` para `agendamento`, e suba a app (`docker start
+agendamento-app`). Só descarte `agendamento_antigo` após validar.
+
+Testar localmente: `docker compose -f docker-compose.prod.yml up -d postgres backup`, crie dados,
+rode `backup.sh once` e `restore.sh` como acima.
 
 O perfil `prod` (`application-prod.properties`) lê o banco de `DB_URL`/`DB_USERNAME`/`DB_PASSWORD`
 e usa `server.forward-headers-strategy=framework`, para que a URL de retorno do OAuth2 seja

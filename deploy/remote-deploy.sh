@@ -12,6 +12,8 @@ echo "APP_IMAGE=${IMAGE}" >> .env
 echo "$GHCR_TOKEN" | docker login ghcr.io -u "$GHCR_USER" --password-stdin >/dev/null
 docker compose -p agendamento -f docker-compose.prod.yml pull app
 docker compose -p agendamento -f docker-compose.prod.yml up -d --no-build --remove-orphans
+# Garante o serviço de backup (não recria volumes; postgres-data e postgres-backups são preservados)
+docker compose -p agendamento -f docker-compose.prod.yml up -d --no-build backup
 docker logout ghcr.io >/dev/null
 
 # Aguarda o healthcheck do container da aplicação

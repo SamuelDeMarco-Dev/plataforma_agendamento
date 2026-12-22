@@ -82,9 +82,11 @@ jobs:
           ADMIN_EMAILS=${ADMIN_EMAILS}
           EOF
           SSH="ssh -i ~/.ssh/deploy_key"
-          $SSH "$VPS_USER@$VPS_HOST" 'install -m 700 -d /opt/agendamento'
+          $SSH "$VPS_USER@$VPS_HOST" 'install -m 700 -d /opt/agendamento /opt/agendamento/deploy/backup'
           scp -i ~/.ssh/deploy_key docker-compose.prod.yml deploy/remote-deploy.sh \
             "$VPS_USER@$VPS_HOST:/opt/agendamento/"
+          scp -i ~/.ssh/deploy_key deploy/backup/backup.sh deploy/backup/restore.sh \
+            "$VPS_USER@$VPS_HOST:/opt/agendamento/deploy/backup/"
           scp -i ~/.ssh/deploy_key app.env "$VPS_USER@$VPS_HOST:/opt/agendamento/.env"
           rm -f app.env
 
