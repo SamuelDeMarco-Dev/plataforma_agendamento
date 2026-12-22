@@ -74,6 +74,10 @@ class AdminFormatadorTest {
         assertThat(fmt.moeda(new BigDecimal("125.50"))).contains("125,50");
         assertThat(fmt.moeda(null)).contains("0,00");
 
+        assertThat(fmt.percentual(new BigDecimal("12.5"))).isEqualTo("12,5%");
+        assertThat(fmt.percentual(new BigDecimal("33.36"))).isEqualTo("33,4%");
+        assertThat(fmt.percentual(null)).isEqualTo("0,0%");
+
         assertThat(fmt.percentualReceita(new BigDecimal("50"), new BigDecimal("200"))).isEqualTo(25);
         assertThat(fmt.percentualReceita(new BigDecimal("300"), new BigDecimal("200"))).isEqualTo(100);
         assertThat(fmt.percentualReceita(null, new BigDecimal("200"))).isZero();

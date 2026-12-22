@@ -2,10 +2,12 @@ package com.plataforma.agendamento.application.notificacao;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import com.plataforma.agendamento.application.estabelecimento.EstabelecimentoService;
 import com.plataforma.agendamento.domain.Profissional;
 import com.plataforma.agendamento.domain.Servico;
 import com.plataforma.agendamento.domain.agendamento.Agendamento;
 import com.plataforma.agendamento.domain.cliente.Cliente;
+import com.plataforma.agendamento.domain.estabelecimento.Estabelecimento;
 import com.plataforma.agendamento.domain.notificacao.TipoNotificacao;
 import com.plataforma.agendamento.infrastructure.ProfissionalRepository;
 import com.plataforma.agendamento.infrastructure.ServicoRepository;
@@ -79,6 +81,8 @@ class NotificacaoWhatsAppServiceTest {
     @Autowired
     private NotificacaoWhatsAppRepository registros;
     @Autowired
+    private EstabelecimentoService estabelecimentos;
+    @Autowired
     private Clock clock;
 
     private Cliente cliente;
@@ -90,6 +94,9 @@ class NotificacaoWhatsAppServiceTest {
         falso.enviadas.clear();
         falso.aceitar = true;
         falso.falhar = false;
+        Estabelecimento est = estabelecimentos.obter();
+        estabelecimentos.atualizar(est.getNome(), est.getDescricao(), est.getEndereco(),
+                null, est.getLogoUrl(), est.getFusoHorario(), est.getCorDestaque());
         cliente = clientes.save(new Cliente("Maria", null, "(49) 99931-3662"));
         servico = servicos.save(new Servico("Corte", null, 30, new BigDecimal("50.00"), true));
         profissional = profissionais.save(new Profissional("Bia", "bia.notif@ex.com", true, Set.of()));
@@ -167,5 +174,46 @@ class NotificacaoWhatsAppServiceTest {
         falso.falhar = true;
         agendador.aoCriar(new AgendamentoCriadoEvent(-5L));
         agendador.lembretes();
+    }
+
+    @Test
+    void enviaAvisoAoDonoQuandoWhatsappConfiguradoESemDuplicar() {
+        Estabelecimento est = estabelecimentos.obter();
+        estabelecimentos.atualizar(est.getNome(), est.getDescricao(), est.getEndereco(),
+                "(49) 98888-7777", est.getLogoUrl(), est.getFusoHorario(), est.getCorDestaque());
+        Agendamento a = agendar(LocalDateTime.now(clock).plusDays(2));
+
+        assertThat(service.enviarAvisoDono(a.getId())).isTrue();
+        assertThat(service.enviarAvisoDono(a.getId())).isFalse();
+
+        assertThat(falso.enviadas).hasSize(1);
+        assertThat(falso.enviadas.get(0))
+                .startsWith("5549988887777: Novo agendamento")
+                .contains("Maria", "Corte", "Bia");
+        assertThat(registros.existsByAgendamentoIdAndTipo(a.getId(), TipoNotificacao.AVISO_DONO)).isTrue();
+    }
+
+    @Test
+    void agendadorEnviaConfirmacaoEAvisoDonoQuandoEstabelecimentoTemWhatsapp() {
+        Estabelecimento est = estabelecimentos.obter();
+        estabelecimentos.atualizar(est.getNome(), est.getDescricao(), est.getEndereco(),
+                "(49) 98888-7777", est.getLogoUrl(), est.getFusoHorario(), est.getCorDestaque());
+        Agendamento a = agendar(LocalDateTime.now(clock).plusDays(2));
+
+        agendador.aoCriar(new AgendamentoCriadoEvent(a.getId()));
+
+        assertThat(falso.enviadas).hasSize(2);
+        assertThat(falso.enviadas.get(0)).startsWith("5549999313662:");
+        assertThat(falso.enviadas.get(1)).startsWith("5549988887777: Novo agendamento");
+        assertThat(registros.existsByAgendamentoIdAndTipo(a.getId(), TipoNotificacao.CONFIRMACAO)).isTrue();
+        assertThat(registros.existsByAgendamentoIdAndTipo(a.getId(), TipoNotificacao.AVISO_DONO)).isTrue();
+    }
+
+    @Test
+    void naoEnviaAvisoDonoSemWhatsappDoEstabelecimentoOuInexistente() {
+        Agendamento a = agendar(LocalDateTime.now(clock).plusDays(2));
+        assertThat(service.enviarAvisoDono(a.getId())).isFalse();
+        assertThat(service.enviarAvisoDono(-99L)).isFalse();
+        assertThat(falso.enviadas).isEmpty();
     }
 }

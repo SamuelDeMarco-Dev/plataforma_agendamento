@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{admin/fragments :: head('Relatórios')}"></head>
+<body class="ds-pagina">
+<div class="admin-shell">
+    <aside th:replace="~{admin/fragments :: navegacao(${abaAtiva})}"></aside>
+
+    <div class="admin-content-wrap">
+        <main class="admin-main" id="conteudo">
+            <div class="admin-header">
+                <div>
+                    <p class="admin-kicker"
+                       th:text="'Período: ' + ${@adminFmt.data(relatorio.dataInicio())} + ' a ' + ${@adminFmt.data(relatorio.dataFim())}">
+                        Período
+                    </p>
+                    <h1 class="admin-title">Relatórios</h1>
+                    <p class="admin-subtitle">
+                        Faturamento realizado e previsto, serviços mais procurados, taxas de faltas e cancelamentos e clientes recorrentes.
+                    </p>
+                </div>
+                <a class="ds-btn ds-btn-primario" id="btn-exportar-csv"
+                   th:href="@{/admin/relatorios/exportar.csv(dataInicio=${filtroDataInicio}, dataFim=${filtroDataFim}, profissionalId=${filtroProfissionalId})}">
+                    Exportar CSV
+                </a>
+            </div>
+
+            <div th:replace="~{admin/fragments :: alertas}"></div>
+
+            <!-- Filtros de Período -->
+            <section class="ds-card admin-card admin-card-espaco" aria-labelledby="titulo-filtros-relatorio">
+                <div class="admin-card-head">
+                    <div>
+                        <p class="admin-card-label">Filtro de período</p>
+                        <h2 class="admin-card-title" id="titulo-filtros-relatorio">Selecionar intervalo</h2>
+                    </div>
+                    <div class="admin-presets" aria-label="Atalhos de período">
+                        <a class="ds-btn ds-btn-secundario admin-btn-sm"
+                           th:href="@{/admin/relatorios(dataInicio=${ultimos7Inicio}, dataFim=${hoje}, profissionalId=${filtroProfissionalId})}">
+                            Últimos 7 dias
+                        </a>
+                        <a class="ds-btn ds-btn-secundario admin-btn-sm"
+                           th:href="@{/admin/relatorios(dataInicio=${mesAtualInicio}, dataFim=${mesAtualFim}, profissionalId=${filtroProfissionalId})}">
+                            Este mês
+                        </a>
+                        <a class="ds-btn ds-btn-secundario admin-btn-sm"
+                           th:href="@{/admin/relatorios(dataInicio=${mesAnteriorInicio}, dataFim=${mesAnteriorFim}, profissionalId=${filtroProfissionalId})}">
+                            Mês anterior
+                        </a>
+                        <a class="ds-btn ds-btn-secundario admin-btn-sm"
+                           th:href="@{/admin/relatorios(dataInicio=${ultimos30Inicio}, dataFim=${hoje}, profissionalId=${filtroProfissionalId})}">
+                            Últimos 30 dias
+                        </a>
+                        <a class="ds-btn ds-btn-secundario admin-btn-sm"
+                           th:href="@{/admin/relatorios(dataInicio=${ultimos90Inicio}, dataFim=${hoje}, profissionalId=${filtroProfissionalId})}">
+                            Últimos 90 dias
+                        </a>
+                    </div>
+                </div>
+
+                <form class="admin-form-grid admin-form-grid-4" th:action="@{/admin/relatorios}" method="get">
+                    <div class="ds-campo">
+                        <label class="ds-label" for="rDataInicio">Data inicial</label>
+                        <input class="ds-input" id="rDataInicio" name="dataInicio" type="date"
+                               th:value="${filtroDataInicio}">
+                    </div>
+                    <div class="ds-campo">
+                        <label class="ds-label" for="rDataFim">Data final</label>
+                        <input class="ds-input" id="rDataFim" name="dataFim" type="date"
+                               th:value="${filtroDataFim}">
+                    </div>
+                    <div class="ds-campo">
+                        <label class="ds-label" for="rProfissional">Profissional</label>
+                        <select class="ds-select" id="rProfissional" name="profissionalId">
+                            <option value="">Todos os profissionais</option>
+                            <option th:each="p : ${profissionais}" th:value="${p.id()}" th:text="${p.nome()}"
+                                    th:selected="${filtroProfissionalId != null and filtroProfissionalId.equals(p.id())}">
+                                Profissional
+                            </option>
+                        </select>
+                    </div>
+                    <div class="ds-campo admin-field-end">
+                        <div class="admin-form-actions">
+                            <button type="submit" class="ds-btn ds-btn-primario">Aplicar período</button>
+                            <a class="ds-btn ds-btn-fantasma" th:href="@{/admin/relatorios}">Limpar</a>
+                        </div>
+                    </div>
+                </form>
+            </section>
+
+            <!-- Cards KPI -->
+            <section class="admin-grid" aria-label="Indicadores do período">
+                <article class="ds-card admin-card admin-card-destaque span-4"
+                         th:with="pct=${@adminFmt.percentualReceita(relatorio.faturamentoRealizado(), relatorio.faturamentoPrevisto())}">
+                    <div class="admin-card-head">
+                        <p class="admin-card-label">Faturamento realizado</p>
+                        <span class="admin-pill-clara" th:text="${pct} + '% do previsto'">0% do previsto</span>
+                    </div>
+                    <p class="admin-metric admin-metric-sm" th:text="${@adminFmt.moeda(relatorio.faturamentoRealizado())}">R$ 0,00</p>
+                    <p class="admin-metric-meta">
+                        Ticket médio: <strong th:text="${@adminFmt.moeda(relatorio.ticketMedio())}">R$ 0,00</strong>
+                    </p>
+                    <div class="admin-pills">
+                        <span class="admin-pill-clara"
+                              th:text="${@adminFmt.contagem(relatorio.concluidos(), 'concluído', 'concluídos')}">0 concluídos</span>
+                        <span class="admin-pill-clara"
+                              th:text="${@adminFmt.percentual(relatorio.taxaConclusao())} + ' conclusão'">0,0% conclusão</span>
+                    </div>
+                </article>
+
+                <article class="ds-card admin-card span-4"
+                         th:with="pct=${@adminFmt.percentualReceita(relatorio.faturamentoRealizado(), relatorio.faturamentoPrevisto())}">
+                    <div class="admin-card-head">
+                        <p class="admin-card-label">Faturamento previsto</p>
+                        <span class="ds-badge ds-badge-sucesso"
+                              th:text="${@adminFmt.contagem(relatorio.agendados(), 'a realizar', 'a realizar')}">0 a realizar</span>
+                    </div>
+                    <p class="admin-metric admin-metric-sm" th:text="${@adminFmt.moeda(relatorio.faturamentoPrevisto())}">R$ 0,00</p>
+                    <p class="admin-metric-meta">
+                        A realizar (agendados): <strong th:text="${@adminFmt.moeda(relatorio.faturamentoARealizar())}">R$ 0,00</strong>
+                    </p>
+                    <div class="admin-progress" role="progressbar" th:aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100">
+                        <div class="admin-progress-fill" th:style="'width:' + ${pct} + '%'"></div>
+                    </div>
+                </article>
+
+                <article class="ds-card admin-card span-4">
+                    <div class="admin-card-head">
+                        <p class="admin-card-label">Faltas e cancelamentos</p>
+                        <span class="ds-badge ds-badge-neutro"
+                              th:text="${@adminFmt.contagem(relatorio.totalAgendamentos(), 'agendamento', 'agendamentos')}">0 agendamentos</span>
+                    </div>
+                    <div class="admin-kpi-grid">
+                        <div class="admin-kpi-tile">
+                            <strong th:text="${@adminFmt.percentual(relatorio.taxaFaltas())}">0,0%</strong>
+                            <span th:text="'Taxa de faltas (' + ${@adminFmt.contagem(relatorio.naoCompareceram(), 'falta', 'faltas')} + ')'">Taxa de faltas</span>
+                        </div>
+                        <div class="admin-kpi-tile">
+                            <strong th:text="${@adminFmt.percentual(relatorio.taxaCancelamentos())}">0,0%</strong>
+                            <span th:text="'Cancelamentos (' + ${relatorio.cancelados()} + ')'">Cancelamentos</span>
+                        </div>
+                    </div>
+                    <p class="admin-metric-meta">
+                        Clientes únicos: <strong th:text="${relatorio.totalClientesUnicos()}">0</strong>
+                        · Recorrentes: <strong th:text="${#lists.size(relatorio.clientesRecorrentes())}">0</strong>
+                        (<span th:text="${@adminFmt.percentual(relatorio.taxaRecorrencia())}">0,0%</span>)
+                    </p>
+                </article>
+
+                <!-- Faturamento por dia -->
+                <article class="ds-card admin-card span-12">
+                    <div class="admin-card-head">
+                        <div>
+                            <p class="admin-card-label">Evolução diária</p>
+                            <h2 class="admin-card-title">Faturamento por dia no período</h2>
+                        </div>
+                        <span class="ds-badge ds-badge-neutro"
+                              th:text="${@adminFmt.contagem(#lists.size(relatorio.faturamentoPorDia()), 'dia com movimento', 'dias com movimento')}">0 dias</span>
+                    </div>
+
+                    <th:block th:if="${#lists.isEmpty(relatorio.faturamentoPorDia())}">
+                        <div th:replace="~{admin/fragments :: vazio('relatorios', 'Sem movimentação no período', 'Nenhum agendamento encontrado no intervalo selecionado. Ajuste as datas acima para consultar outro período.')}"></div>
+                    </th:block>
+
+                    <div class="ds-tabela-wrap" th:unless="${#lists.isEmpty(relatorio.faturamentoPorDia())}">
+                        <table class="ds-tabela">
+                            <thead>
+                            <tr>
+                                <th>Data</th>
+                                <th>Agendamentos</th>
+                                <th>Concluídos</th>
+                                <th>Realizado</th>
+                                <th>Previsto</th>
+                                <th>Proporção</th>
+                            </tr>
+                            </thead>
+                            <tbody>
+                            <tr th:each="dia : ${relatorio.faturamentoPorDia()}"
+                                th:with="pctDia=${@adminFmt.percentualReceita(dia.faturamentoPrevisto(), maxFaturamentoDia)}">
+                                <td data-label="Data" class="tabular" th:text="${@adminFmt.data(dia.data())}">01/01/2026</td>
+                                <td data-label="Agendamentos" class="tabular" th:text="${dia.totalAgendamentos()}">0</td>
+                                <td data-label="Concluídos" class="tabular" th:text="${dia.concluidos()}">0</td>
+                                <td data-label="Realizado" class="tabular" th:text="${@adminFmt.moeda(dia.faturamentoRealizado())}">R$ 0,00</td>
+                                <td data-label="Previsto" class="tabular" th:text="${@adminFmt.moeda(dia.faturamentoPrevisto())}">R$ 0,00</td>
+                                <td data-label="Proporção" class="admin-relatorio-barra-col">
+                                    <div class="admin-progress" aria-hidden="true">
+                                        <div class="admin-progress-fill" th:style="'width:' + ${pctDia} + '%'"></div>
+                                    </div>
+                                </td>
+                            </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </article>
+
+                <!-- Serviços mais procurados -->
+                <article class="ds-card admin-card span-6">
+                    <div class="admin-card-head">
+                        <div>
+                            <p class="admin-card-label">Demanda por serviço</p>
+                            <h2 class="admin-card-title">Serviços mais procurados</h2>
+                        </div>
+                        <span class="ds-badge ds-badge-neutro"
+                              th:text="${@adminFmt.contagem(#lists.size(relatorio.servicosMaisProcurados()), 'serviço', 'serviços')}">0 serviços</span>
+                    </div>
+
+                    <th:block th:if="${#lists.isEmpty(relatorio.servicosMaisProcurados())}">
+                        <div th:replace="~{admin/fragments :: vazio('servicos', 'Nenhum serviço no período', 'Os serviços mais agendados aparecerão aqui conforme houver atendimentos.')}"></div>
+                    </th:block>
+
+                    <div class="ds-tabela-wrap" th:unless="${#lists.isEmpty(relatorio.servicosMaisProcurados())}">
+                        <table class="ds-tabela">
+                            <thead>
+                            <tr>
+                                <th>Serviço</th>
+                                <th>Qtde</th>
+                                <th>Concl.</th>
+                                <th>Share</th>
+                                <th>Realizado</th>
+                                <th>Previsto</th>
+                            </tr>
+                            </thead>
+                            <tbody>
+                            <tr th:each="s : ${relatorio.servicosMaisProcurados()}">
+                                <td data-label="Serviço"><strong th:text="${s.servicoNome()}">Serviço</strong></td>
+                                <td data-label="Qtde" class="tabular" th:text="${s.quantidade()}">0</td>
+                                <td data-label="Concl." class="tabular" th:text="${s.concluidos()}">0</td>
+                                <td data-label="Share" class="tabular" th:text="${@adminFmt.percentual(s.participacaoPercentual())}">0,0%</td>
+                                <td data-label="Realizado" class="tabular" th:text="${@adminFmt.moeda(s.faturamentoRealizado())}">R$ 0,00</td>
+                                <td data-label="Previsto" class="tabular" th:text="${@adminFmt.moeda(s.faturamentoPrevisto())}">R$ 0,00</td>
+                            </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </article>
+
+                <!-- Clientes recorrentes -->
+                <article class="ds-card admin-card span-6">
+                    <div class="admin-card-head">
+                        <div>
+                            <p class="admin-card-label">Fidelização (2+ agendamentos)</p>
+                            <h2 class="admin-card-title">Clientes recorrentes</h2>
+                        </div>
+                        <span class="ds-badge ds-badge-destaque"
+                              th:text="${@adminFmt.contagem(#lists.size(relatorio.clientesRecorrentes()), 'recorrente', 'recorrentes')}">0 recorrentes</span>
+                    </div>
+
+                    <th:block th:if="${#lists.isEmpty(relatorio.clientesRecorrentes())}">
+                        <div th:replace="~{admin/fragments :: vazio('equipe', 'Sem clientes recorrentes', 'Clientes com 2 ou mais agendamentos no período aparecerão listados aqui.')}"></div>
+                    </th:block>
+
+                    <div class="ds-tabela-wrap" th:unless="${#lists.isEmpty(relatorio.clientesRecorrentes())}">
+                        <table class="ds-tabela">
+                            <thead>
+                            <tr>
+                                <th>Cliente</th>
+                                <th>Visitas</th>
+                                <th>Concl.</th>
+                                <th>Valor gasto</th>
+                                <th>Último</th>
+                            </tr>
+                            </thead>
+                            <tbody>
+                            <tr th:each="c : ${relatorio.clientesRecorrentes()}">
+                                <td data-label="Cliente">
+                                    <strong th:text="${c.clienteNome()}">Cliente</strong>
+                                    <div class="admin-item-sub"
+                                         th:if="${c.clienteTelefone() != null and !#strings.isEmpty(c.clienteTelefone())}"
+                                         th:with="waLink=${@adminFmt.whatsappLink(c.clienteTelefone())}">
+                                        <a th:if="${waLink != null}"
+                                           th:href="${waLink}"
+                                           target="_blank" rel="noopener"
+                                           th:text="${c.clienteTelefone()}">Telefone</a>
+                                        <span th:unless="${waLink != null}"
+                                              th:text="${c.clienteTelefone()}">Telefone</span>
+                                    </div>
+                                </td>
+                                <td data-label="Visitas" class="tabular" th:text="${c.totalAgendamentos()}">2</td>
+                                <td data-label="Concl." class="tabular" th:text="${c.concluidos()}">2</td>
+                                <td data-label="Valor gasto" class="tabular" th:text="${@adminFmt.moeda(c.valorGasto())}">R$ 0,00</td>
+                                <td data-label="Último" class="tabular" th:text="${@adminFmt.dataHoraCurta(c.ultimoAgendamento())}">01/01 10:00</td>
+                            </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </article>
+            </section>
+        </main>
+
+        <footer th:replace="~{admin/fragments :: footer}"></footer>
+    </div>
+</div>
+</body>
+</html>

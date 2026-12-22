@@ -19,6 +19,46 @@
 
             <div th:replace="~{admin/fragments :: alertas}"></div>
 
+            <section class="ds-card admin-card admin-card-espaco admin-novos-card" id="novos-agendamentos"
+                     th:unless="${#lists.isEmpty(novosAgendamentos)}"
+                     aria-labelledby="titulo-novos-agendamentos">
+                <div class="admin-card-head">
+                    <div>
+                        <p class="admin-card-label">Novidades</p>
+                        <h2 class="admin-card-title" id="titulo-novos-agendamentos">
+                            Novos desde a última visita
+                            <span class="ds-badge ds-badge-destaque"
+                                  th:with="qtdNovos=${novosAgendamentosCount != null and novosAgendamentosCount > 0 ? novosAgendamentosCount : #lists.size(novosAgendamentos)}"
+                                  th:text="${@adminFmt.contagem(qtdNovos, 'novo', 'novos')}">1 novo</span>
+                        </h2>
+                    </div>
+                    <form class="admin-inline-form" th:action="@{/admin/novos/marcar-vistos}" method="post">
+                        <button type="submit" class="ds-btn ds-btn-secundario admin-btn-sm">Marcar como vistos</button>
+                    </form>
+                </div>
+                <ul class="admin-list">
+                    <li class="admin-item" th:each="ag : ${novosAgendamentos}">
+                        <div class="admin-item-main">
+                            <span class="admin-time-pill" th:text="${@adminFmt.dataHoraCurta(ag.inicio)}">20/12 10:00</span>
+                            <div class="admin-item-text">
+                                <p class="admin-item-title" th:text="${ag.cliente.nome} + ' · ' + ${ag.servico.nome}">Cliente · Serviço</p>
+                                <p class="admin-item-sub"
+                                   th:text="${ag.profissional.nome} + ' · ' + ${@adminFmt.moeda(ag.servico.preco)}">
+                                    Profissional · Valor
+                                </p>
+                            </div>
+                        </div>
+                        <div class="admin-actions">
+                            <span class="ds-badge"
+                                  th:classappend="' ' + ${@adminFmt.statusClasse(ag.status)}"
+                                  th:text="${@adminFmt.status(ag.status)}">Agendado</span>
+                            <a class="ds-btn ds-btn-secundario admin-btn-sm"
+                               th:href="@{/admin/agendamentos(data=${ag.inicio.toLocalDate()})}">Ver na agenda</a>
+                        </div>
+                    </li>
+                </ul>
+            </section>
+
             <section class="ds-card admin-card admin-card-espaco" id="checklist-inicial" th:unless="${checklistCompleto}"
                      aria-labelledby="titulo-checklist">
                 <div class="admin-card-head">

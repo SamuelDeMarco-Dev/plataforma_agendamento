@@ -23,6 +23,8 @@ class NotificacaoSemProvedorTest {
     @Test
     void automaticoDesligadoPorPadrao() {
         assertThat(service.automaticoAtivo()).isFalse();
+        assertThat(service.enviarConfirmacao(1L)).isFalse();
+        assertThat(service.enviarAvisoDono(1L)).isFalse();
         assertThat(service.enviarLembretes()).isZero();
         agendador.aoCriar(new AgendamentoCriadoEvent(1L));
         agendador.lembretes();

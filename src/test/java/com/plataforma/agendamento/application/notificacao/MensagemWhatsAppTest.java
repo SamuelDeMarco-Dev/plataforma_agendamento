@@ -51,6 +51,10 @@ class MensagemWhatsAppTest {
                 .isEqualTo(MensagemWhatsApp.MODELO_CONFIRMACAO);
         assertThat(MensagemWhatsApp.modelo(estabelecimento, TipoNotificacao.LEMBRETE))
                 .isEqualTo(MensagemWhatsApp.MODELO_LEMBRETE);
+        assertThat(MensagemWhatsApp.modelo(estabelecimento, TipoNotificacao.AVISO_DONO))
+                .isEqualTo(MensagemWhatsApp.MODELO_AVISO_DONO);
+        assertThat(MensagemWhatsApp.texto(TipoNotificacao.AVISO_DONO, agendamento, estabelecimento))
+                .contains("Studio Ana", "Maria", "Corte", "Bia", "05/01/2099", "09:30");
     }
 
     @Test

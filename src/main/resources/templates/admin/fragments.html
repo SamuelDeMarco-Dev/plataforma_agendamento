@@ -38,6 +38,10 @@
                 <rect x="14" y="14" width="7" height="7" rx="1.5"/>
             </svg>
             <span>Visão Geral</span>
+            <span class="admin-nav-badge"
+                  th:if="${novosAgendamentosCount != null and novosAgendamentosCount > 0}"
+                  th:text="${novosAgendamentosCount}"
+                  th:aria-label="${novosAgendamentosCount == 1 ? '1 novo agendamento' : novosAgendamentosCount + ' novos agendamentos'}">0</span>
         </a>
         <a class="admin-nav-link" th:href="@{/admin/agendamentos}"
            th:attr="aria-current=${abaAtiva == 'agendamentos'} ? 'page'">
@@ -46,6 +50,16 @@
                 <path d="M3 10h18M8 3v4M16 3v4"/>
             </svg>
             <span>Agendamentos</span>
+        </a>
+        <a class="admin-nav-link" th:href="@{/admin/relatorios}"
+           th:attr="aria-current=${abaAtiva == 'relatorios'} ? 'page'">
+            <svg class="ds-icone" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M4 19h16"/>
+                <rect x="6" y="11" width="3" height="6" rx="0.8"/>
+                <rect x="11" y="7" width="3" height="10" rx="0.8"/>
+                <rect x="16" y="4" width="3" height="13" rx="0.8"/>
+            </svg>
+            <span>Relatórios</span>
         </a>
         <a class="admin-nav-link" th:href="@{/admin/servicos}"
            th:attr="aria-current=${abaAtiva == 'servicos'} ? 'page'">
@@ -131,6 +145,12 @@
         <svg th:if="${tipo == 'bloqueios'}" viewBox="0 0 24 24">
             <circle cx="12" cy="12" r="9"/>
             <path d="M6.5 6.5l11 11"/>
+        </svg>
+        <svg th:if="${tipo == 'relatorios'}" viewBox="0 0 24 24">
+            <path d="M4 19h16"/>
+            <rect x="6" y="11" width="3" height="6" rx="0.8"/>
+            <rect x="11" y="7" width="3" height="10" rx="0.8"/>
+            <rect x="16" y="4" width="3" height="13" rx="0.8"/>
         </svg>
     </div>
     <p class="admin-empty-titulo" th:text="${titulo}">Nenhum registro</p>

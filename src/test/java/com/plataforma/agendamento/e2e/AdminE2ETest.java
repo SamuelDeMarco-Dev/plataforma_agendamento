@@ -300,4 +300,59 @@ class AdminE2ETest extends BaseE2ETest {
         assertThat(page.locator("#duracaoMinutos")).hasAttribute("aria-invalid", "true");
         assertThat(page.locator("#duracaoMinutos")).isFocused();
     }
+
+    @Test
+    void novosAgendamentosNoPainelERelatoriosComFiltroECsv() {
+        Servico servico = servicoService.criar("Esmaltação em Gel", null, 45, new BigDecimal("75.00"), true);
+        ProfissionalResponse prof = profissionalService.criar(
+                new ProfissionalRequest("Ana Paula", "ana.rel.e2e@studio.com", true, Set.of(servico.getId())));
+        LocalDate amanha = LocalDate.now(java.time.ZoneId.of("America/Sao_Paulo")).plusDays(1);
+        profissionalService.adicionarHorario(
+                prof.id(), new HorarioRequest(amanha.getDayOfWeek(), LocalTime.of(8, 0), LocalTime.of(18, 0)));
+
+        // Admin visita o dashboard (marca última visita com 0 agendamentos)
+        autenticarViaTelaLogin(page, "admin@ex.com", "Clara Admin");
+        assertThat(page.locator("#novos-agendamentos")).isHidden();
+
+        // Chegam 2 novos agendamentos da mesma cliente (recorrente)
+        Agendamento ag1 = agendamentoService.criarPublico("Marina Recorrente", "+5511998887766",
+                prof.id(), servico.getId(), amanha.atTime(9, 0));
+        agendamentoService.concluir(ag1.getId());
+        agendamentoService.criarPublico("Marina Recorrente", "+5511998887766",
+                prof.id(), servico.getId(), amanha.atTime(11, 0));
+
+        // Em outra tela do painel, o badge de novos agendamentos aparece com "2"
+        page.locator(".admin-nav-link", new Page.LocatorOptions().setHasText("Serviços")).click();
+        page.waitForURL("**/admin/servicos");
+        assertThat(page.locator(".admin-nav-badge")).hasText("2");
+
+        // Ao voltar para a Visão Geral, exibe o card "Novos desde a última visita"
+        page.locator(".admin-nav-link", new Page.LocatorOptions().setHasText("Visão Geral")).click();
+        page.waitForURL("**/admin");
+        assertThat(page.locator("#novos-agendamentos")).isVisible();
+        assertThat(page.locator("#novos-agendamentos")).containsText("Marina Recorrente");
+
+        // Ao marcar como vistos, o card desaparece
+        page.getByRole(AriaRole.BUTTON, new Page.GetByRoleOptions().setName("Marcar como vistos")).click();
+        page.waitForURL("**/admin");
+        assertThat(page.locator("#novos-agendamentos")).isHidden();
+
+        // Relatórios: navega, aplica período, confere métricas e exportação CSV
+        page.locator(".admin-nav-link", new Page.LocatorOptions().setHasText("Relatórios")).click();
+        page.waitForURL("**/admin/relatorios");
+        page.locator("#rDataInicio").fill(amanha.toString());
+        page.locator("#rDataFim").fill(amanha.toString());
+        page.getByRole(AriaRole.BUTTON, new Page.GetByRoleOptions().setName("Aplicar período")).click();
+
+        assertThat(page.locator("main.admin-main")).containsText("Esmaltação em Gel");
+        assertThat(page.locator("main.admin-main")).containsText("Marina Recorrente");
+        assertThat(page.locator("main.admin-main")).containsText("75,00");
+        assertThat(page.locator("main.admin-main")).containsText("150,00");
+
+        String csvHref = page.locator("#btn-exportar-csv").getAttribute("href");
+        var respostaCsv = page.request().get(url(csvHref));
+        Assertions.assertThat(respostaCsv.status()).isEqualTo(200);
+        Assertions.assertThat(respostaCsv.headers().get("content-type")).contains("text/csv");
+        Assertions.assertThat(respostaCsv.text()).contains("Marina Recorrente", "Esmaltação em Gel");
+    }
 }
