@@ -390,7 +390,8 @@ class AdminUiControllerTest {
     void crudBloqueiosCompleto() throws Exception {
         ProfissionalResponse prof = profissionalService.criar(new ProfissionalRequest(
                 "Julia Lima", "julia@studio.com", true, Set.of()));
-        LocalDateTime inicio = LocalDateTime.now(java.time.ZoneId.of("America/Sao_Paulo")).plusDays(3).withHour(9).withMinute(0).withSecond(0).withNano(0);
+        LocalDateTime inicio = LocalDateTime.now(java.time.ZoneId.of("America/Sao_Paulo")).plusDays(3)
+                .withHour(9).withMinute(0).withSecond(0).withNano(0);
         LocalDateTime fim = inicio.plusHours(4);
 
         mvc.perform(get("/admin/bloqueios"))
