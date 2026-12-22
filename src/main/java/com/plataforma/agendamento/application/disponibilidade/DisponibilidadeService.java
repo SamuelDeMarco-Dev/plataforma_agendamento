@@ -16,6 +16,7 @@ import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Optional;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -91,6 +92,26 @@ public class DisponibilidadeService {
         resultado.sort(Comparator.comparing(HorarioDisponivel::inicio)
                 .thenComparing(HorarioDisponivel::profissionalId));
         return resultado;
+    }
+
+    /**
+     * Procura o primeiro dia, a partir de {@code a partir de}, com ao menos um horário livre.
+     *
+     * @param servicoId serviço desejado
+     * @param profissionalId profissional; {@code null} considera todos os que atendem o serviço
+     * @param aPartirDe primeiro dia pesquisado (inclusive)
+     * @param dias quantidade de dias pesquisados
+     * @return o primeiro dia com vaga, se houver dentro da janela
+     */
+    public Optional<LocalDate> proximaDataComVaga(Long servicoId, Long profissionalId, LocalDate aPartirDe,
+            int dias) {
+        for (int i = 0; i < dias; i++) {
+            LocalDate dia = aPartirDe.plusDays(i);
+            if (!listar(servicoId, profissionalId, dia).isEmpty()) {
+                return Optional.of(dia);
+            }
+        }
+        return Optional.empty();
     }
 
     private List<Profissional> candidatos(Long servicoId, Long profissionalId) {

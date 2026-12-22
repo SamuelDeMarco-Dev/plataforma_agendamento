@@ -92,6 +92,13 @@
                 Nenhum profissional cadastrado ainda.
             </div>
 
+            <div class="alert alert-error" role="alert" th:each="p : ${profissionais}"
+                 th:if="${p.ativo() and (#sets.isEmpty(p.servicoIds()) or totalHorarios.get(p.id()) == null or totalHorarios.get(p.id()) == 0)}">
+                <strong th:text="${p.nome()}">Ana</strong> não aparece em /agendar:
+                <span th:if="${#sets.isEmpty(p.servicoIds())}">nenhum serviço vinculado (edite o profissional e marque os serviços atendidos). </span>
+                <span th:if="${totalHorarios.get(p.id()) == null or totalHorarios.get(p.id()) == 0}">nenhuma faixa de horário cadastrada (use "Configurar" em Horários).</span>
+            </div>
+
             <div class="table-wrap" th:unless="${#lists.isEmpty(profissionais)}">
                 <table class="data-table">
                     <thead>
