@@ -22,7 +22,7 @@ import org.springframework.security.oauth2.core.oidc.user.OidcUser;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.LoginUrlAuthenticationEntryPoint;
 import org.springframework.security.web.header.writers.ReferrerPolicyHeaderWriter;
-import org.springframework.security.web.util.matcher.AntPathRequestMatcher;
+import org.springframework.security.web.servlet.util.matcher.PathPatternRequestMatcher;
 import org.springframework.web.servlet.HandlerExceptionResolver;
 
 /**
@@ -66,7 +66,7 @@ public class SecurityConfig {
             OAuth2UserService<OidcUserRequest, OidcUser> oidcService,
             ObjectProvider<UserDetailsService> devUsers,
             ObjectProvider<DevLoginConfig.DevAdminLogin> devLogin) throws Exception {
-        AntPathRequestMatcher apiMatcher = new AntPathRequestMatcher(API);
+        PathPatternRequestMatcher apiMatcher = PathPatternRequestMatcher.withDefaults().matcher(API);
         LoginUrlAuthenticationEntryPoint loginEntryPoint = new LoginUrlAuthenticationEntryPoint("/login");
         http.csrf(csrf -> csrf.ignoringRequestMatchers(API))
                 .authorizeHttpRequests(auth -> auth
