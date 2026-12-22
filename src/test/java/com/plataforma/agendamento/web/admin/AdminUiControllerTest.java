@@ -165,6 +165,8 @@ class AdminUiControllerTest {
                 .andExpect(model().attributeExists("resumo", "agendamentosHoje", "proximosAgendamentos",
                         "bloqueiosAtivos"))
                 .andExpect(content().string(containsString("Visão Geral")))
+                .andExpect(content().string(containsString("aria-current=\"page\"")))
+                .andExpect(content().string(containsString("Pular para o conteúdo")))
                 .andExpect(content().string(containsString("Beatriz Costa")))
                 .andExpect(content().string(containsString("Feriado municipal")));
     }

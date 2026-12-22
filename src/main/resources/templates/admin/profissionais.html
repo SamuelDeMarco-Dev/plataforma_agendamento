@@ -4,7 +4,7 @@
 <body>
 <header th:replace="~{admin/fragments :: topbar(${abaAtiva})}"></header>
 
-<main class="page">
+<main class="page" id="conteudo">
     <div class="page-header">
         <div>
             <p class="page-kicker">Equipe</p>
@@ -95,32 +95,32 @@
                     </thead>
                     <tbody>
                     <tr th:each="p : ${profissionais}">
-                        <td>
+                        <td data-label="Profissional">
                             <strong th:text="${p.nome()}">Ana</strong>
                             <div class="item-sub" th:text="${p.email()}">ana@studio.com</div>
                         </td>
-                        <td>
+                        <td data-label="Serviços">
                             <div class="stat-pills">
                                 <span class="badge badge-blue" th:each="sid : ${p.servicoIds()}"
                                       th:text="${servicosPorId.get(sid) != null ? servicosPorId.get(sid) : '#' + sid}">Serviço</span>
                                 <span class="item-sub" th:if="${#sets.isEmpty(p.servicoIds())}">Nenhum</span>
                             </div>
                         </td>
-                        <td>
+                        <td data-label="Horários">
                             <a class="btn btn-secondary btn-sm"
                                th:href="@{/admin/profissionais/{id}/horarios(id=${p.id()})}"
                                th:with="qtd=${totalHorarios.get(p.id())}"
                                th:text="${qtd} + (${qtd == 1} ? ' faixa · Configurar' : ' faixas · Configurar')">0 faixas</a>
                         </td>
-                        <td>
+                        <td data-label="Status">
                             <span class="badge"
                                   th:classappend="${p.ativo()} ? ' badge-green' : ' badge-neutral'"
                                   th:text="${p.ativo()} ? 'Ativo' : 'Inativo'">Ativo</span>
                         </td>
-                        <td>
+                        <td data-label="Ações">
                             <div class="item-actions">
                                 <a class="btn btn-secondary btn-sm" th:href="@{/admin/profissionais(editar=${p.id()})}">Editar</a>
-                                <form class="inline-form" th:action="@{/admin/profissionais/{id}/remover(id=${p.id()})}" method="post">
+                                <form class="inline-form" th:action="@{/admin/profissionais/{id}/remover(id=${p.id()})}" method="post" data-confirm="Remover este item? A ação não pode ser desfeita.">
                                     <button type="submit" class="btn btn-danger btn-sm">Remover</button>
                                 </form>
                             </div>

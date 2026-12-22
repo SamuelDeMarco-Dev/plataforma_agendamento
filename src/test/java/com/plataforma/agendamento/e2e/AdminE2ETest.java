@@ -17,6 +17,7 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 import org.assertj.core.api.Assertions;
@@ -222,11 +223,52 @@ class AdminE2ETest extends BaseE2ETest {
         assertThat(linhaFernanda).isVisible();
         assertThat(linhaFernanda).containsText("Manicure Gel");
 
+        // Ação destrutiva pede confirmação: recusar mantém o agendamento ativo
+        List<String> dialogos = new ArrayList<>();
+        page.onceDialog(dialog -> {
+            dialogos.add(dialog.message());
+            dialog.dismiss();
+        });
+        linhaFernanda.getByRole(AriaRole.BUTTON, new Locator.GetByRoleOptions().setName("Cancelar")).click();
+        Assertions.assertThat(dialogos).hasSize(1);
+        Assertions.assertThat(dialogos.get(0)).contains("Cancelar este agendamento");
+        Assertions.assertThat(agendamentoRepository.findAll().get(0).getStatus())
+                .isEqualTo(StatusAgendamento.AGENDADO);
+
+        page.onceDialog(dialog -> dialog.accept());
         linhaFernanda.getByRole(AriaRole.BUTTON, new Locator.GetByRoleOptions().setName("Cancelar")).click();
         assertThat(page.locator(".alert-success")).containsText("Agendamento cancelado");
 
         List<Agendamento> agendamentos = agendamentoRepository.findAll();
         Assertions.assertThat(agendamentos).hasSize(1);
         Assertions.assertThat(agendamentos.get(0).getStatus()).isEqualTo(StatusAgendamento.CANCELADO);
+    }
+
+    @Test
+    void celularMostraTabelaComoCartoesComAcoesVisiveisENavegacaoAcessivel() {
+        servicoService.criar("Manicure Gel", null, 60, new BigDecimal("90.00"), true);
+
+        try (BrowserContext mobile = criarContexto(390, 844)) {
+            Page mobilePage = criarPagina(mobile);
+            autenticarViaTelaLogin(mobilePage, "admin@ex.com", "Admin Studio");
+            mobilePage.navigate(url("/admin/servicos"));
+
+            assertThat(mobilePage.locator(".nav-pill[aria-current='page']")).hasText("Serviços");
+            Locator linha = mobilePage.locator("table.data-table tbody tr").first();
+            assertThat(linha.locator("td[data-label='Ações']")).isVisible();
+            Locator remover = linha.getByRole(AriaRole.BUTTON, new Locator.GetByRoleOptions().setName("Remover"));
+            assertThat(remover).isVisible();
+            Assertions.assertThat(remover.boundingBox().x + remover.boundingBox().width).isLessThanOrEqualTo(390);
+            Assertions.assertThat(remover.boundingBox().height).isGreaterThanOrEqualTo(36);
+        }
+    }
+
+    @Test
+    void agendamentosSemCadastrosMostraOrientacaoDePrimeirosPassos() {
+        autenticarViaTelaLogin(page, "admin@ex.com", "Admin Studio");
+        page.navigate(url("/admin/agendamentos"));
+
+        assertThat(page.locator(".alert-info")).containsText("é preciso ter ao menos um");
+        assertThat(page.locator(".skip-link")).hasAttribute("href", "#conteudo");
     }
 }

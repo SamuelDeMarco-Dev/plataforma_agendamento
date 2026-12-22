@@ -4,7 +4,7 @@
 <body>
 <header th:replace="~{admin/fragments :: topbar(${abaAtiva})}"></header>
 
-<main class="page">
+<main class="page" id="conteudo">
     <div class="page-header">
         <div>
             <p class="page-kicker">Catálogo</p>
@@ -93,21 +93,21 @@
                     </thead>
                     <tbody>
                     <tr th:each="s : ${servicos}">
-                        <td>
+                        <td data-label="Serviço">
                             <strong th:text="${s.nome}">Manicure</strong>
                             <div class="item-sub" th:if="${s.descricao != null}" th:text="${s.descricao}">Descrição</div>
                         </td>
-                        <td class="tabular" th:text="${s.duracaoMinutos} + ' min'">45 min</td>
-                        <td class="tabular"><strong th:text="${@adminFmt.moeda(s.preco)}">R$ 50,00</strong></td>
-                        <td>
+                        <td class="tabular" th:text="${s.duracaoMinutos} + ' min'" data-label="Duração">45 min</td>
+                        <td class="tabular" data-label="Valor"><strong th:text="${@adminFmt.moeda(s.preco)}">R$ 50,00</strong></td>
+                        <td data-label="Status">
                             <span class="badge"
                                   th:classappend="${s.ativo} ? ' badge-green' : ' badge-neutral'"
                                   th:text="${s.ativo} ? 'Ativo' : 'Inativo'">Ativo</span>
                         </td>
-                        <td>
+                        <td data-label="Ações">
                             <div class="item-actions">
                                 <a class="btn btn-secondary btn-sm" th:href="@{/admin/servicos(editar=${s.id})}">Editar</a>
-                                <form class="inline-form" th:action="@{/admin/servicos/{id}/remover(id=${s.id})}" method="post">
+                                <form class="inline-form" th:action="@{/admin/servicos/{id}/remover(id=${s.id})}" method="post" data-confirm="Remover este item? A ação não pode ser desfeita.">
                                     <button type="submit" class="btn btn-danger btn-sm">Remover</button>
                                 </form>
                             </div>

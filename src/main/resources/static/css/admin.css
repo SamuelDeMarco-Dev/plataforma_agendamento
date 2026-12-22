@@ -1001,3 +1001,94 @@ a:hover {
         display: none;
     }
 }
+
+/* ---------- Acessibilidade e toque (auditoria de UX) ---------- */
+
+.skip-link {
+    position: absolute;
+    left: 12px;
+    top: -48px;
+    z-index: 100;
+    padding: 8px 14px;
+    border-radius: var(--radius-pill);
+    background: var(--apple-blue);
+    color: #fff;
+    font-weight: 600;
+}
+
+.skip-link:focus {
+    top: 8px;
+    text-decoration: none;
+}
+
+a:focus-visible,
+button:focus-visible,
+summary:focus-visible,
+.btn:focus-visible,
+.nav-pill:focus-visible {
+    outline: 2px solid var(--apple-blue);
+    outline-offset: 2px;
+}
+
+.footer a {
+    display: inline-block;
+    padding: 8px 0;
+}
+
+.empty-state a {
+    font-weight: 600;
+}
+
+@media (max-width: 720px) {
+    .btn-sm {
+        min-height: 36px;
+        padding: 8px 14px;
+    }
+
+    /* Tabelas viram cartões: evita colunas (e ações) cortadas fora da tela. */
+    .data-table,
+    .data-table tbody,
+    .data-table tr,
+    .data-table td {
+        display: block;
+        width: 100%;
+    }
+
+    .data-table thead {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip: rect(0 0 0 0);
+    }
+
+    .data-table tr {
+        padding: 10px 0;
+        border-bottom: 1px solid var(--border-hairline);
+    }
+
+    .data-table td {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 12px;
+        padding: 6px 4px;
+        border-bottom: 0;
+        text-align: right;
+    }
+
+    .data-table td::before {
+        content: attr(data-label);
+        flex: none;
+        font-size: 11.5px;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+        color: var(--text-tertiary);
+        text-align: left;
+    }
+
+    .data-table td .item-actions {
+        justify-content: flex-end;
+    }
+}
