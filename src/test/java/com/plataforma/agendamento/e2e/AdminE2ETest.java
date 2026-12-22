@@ -45,7 +45,9 @@ class AdminE2ETest extends BaseE2ETest {
         page.waitForURL("**/login?error");
         assertThat(page.locator(".alert-error")).containsText("Não foi possível concluir o login");
 
-        // 3. Usuário autenticado sem papel ADMIN -> 403 /acesso-negado e logout com CSRF
+        // 3. Com um dono já registrado, usuário sem papel ADMIN -> 403 /acesso-negado e logout com CSRF
+        usuarioRepository.save(new com.plataforma.agendamento.domain.usuario.Usuario(
+                "dono@ex.com", "Dono", Papel.ADMIN));
         try (BrowserContext clienteContext = criarContexto(1280, 900)) {
             Page clientePage = criarPagina(clienteContext);
             interceptarLoginGoogle(clientePage, "cliente@ex.com", "Cliente Comum", true);

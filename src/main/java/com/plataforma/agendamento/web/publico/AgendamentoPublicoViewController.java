@@ -5,6 +5,7 @@ import com.plataforma.agendamento.application.ServicoNaoEncontradoException;
 import com.plataforma.agendamento.application.ServicoService;
 import com.plataforma.agendamento.application.agendamento.RegraAgendamentoException;
 import com.plataforma.agendamento.application.disponibilidade.DisponibilidadeService;
+import com.plataforma.agendamento.application.estabelecimento.EstabelecimentoService;
 import com.plataforma.agendamento.domain.Servico;
 import java.time.Clock;
 import java.time.LocalDate;
@@ -33,6 +34,7 @@ public class AgendamentoPublicoViewController {
     private final ServicoService servicoService;
     private final ProfissionalService profissionalService;
     private final DisponibilidadeService disponibilidadeService;
+    private final EstabelecimentoService estabelecimentoService;
     private final Clock clock;
 
     /**
@@ -41,16 +43,19 @@ public class AgendamentoPublicoViewController {
      * @param servicoService casos de uso de serviços
      * @param profissionalService casos de uso de profissionais
      * @param disponibilidadeService consulta de horários disponíveis
+     * @param estabelecimentoService configurações exibidas no topo da página
      * @param clock relógio do sistema
      */
     public AgendamentoPublicoViewController(
             ServicoService servicoService,
             ProfissionalService profissionalService,
             DisponibilidadeService disponibilidadeService,
+            EstabelecimentoService estabelecimentoService,
             Clock clock) {
         this.servicoService = servicoService;
         this.profissionalService = profissionalService;
         this.disponibilidadeService = disponibilidadeService;
+        this.estabelecimentoService = estabelecimentoService;
         this.clock = clock;
     }
 
@@ -112,6 +117,7 @@ public class AgendamentoPublicoViewController {
             }
         }
 
+        model.addAttribute("estabelecimento", estabelecimentoService.obter());
         model.addAttribute("servicos", servicos);
         model.addAttribute("profissionais", profissionais);
         model.addAttribute("dias", DiaOpcaoView.proximosDias(hoje, DIAS_CALENDARIO_RAPIDO));

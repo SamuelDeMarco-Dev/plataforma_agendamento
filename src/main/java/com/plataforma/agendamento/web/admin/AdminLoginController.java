@@ -58,11 +58,15 @@ public class AdminLoginController {
      * Exibe a página de acesso restrito para usuários autenticados sem papel {@code ADMIN}.
      *
      * @param response resposta HTTP para garantir status 403
+     * @param authentication autenticação atual, se houver
+     * @param model modelo da view
      * @return view de acesso negado
      */
     @RequestMapping(value = "/acesso-negado", method = {RequestMethod.GET, RequestMethod.POST})
-    public String acessoNegado(HttpServletResponse response) {
+    public String acessoNegado(HttpServletResponse response, Authentication authentication, Model model) {
         response.setStatus(HttpServletResponse.SC_FORBIDDEN);
+        String email = AdminConfiguracoesController.emailDe(authentication);
+        model.addAttribute("emailUsado", email.isEmpty() ? null : email);
         return "admin/acesso-negado";
     }
 }
