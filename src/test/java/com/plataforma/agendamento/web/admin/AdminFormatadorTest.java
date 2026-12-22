@@ -51,6 +51,19 @@ class AdminFormatadorTest {
     }
 
     @Test
+    void estiloCorDestaqueGeraTokensOuIgnoraValoresInvalidos() {
+        assertThat(fmt.estiloCorDestaque(" #7B3F61 "))
+                .contains("--cor-destaque:#7b3f61;")
+                .contains("--cor-destaque-escura:#62324e;")
+                .contains("--cor-destaque-suave:#ede4e9");
+        assertThat(fmt.estiloCorDestaque(null)).isNull();
+        assertThat(fmt.estiloCorDestaque("   ")).isNull();
+        assertThat(fmt.estiloCorDestaque("#fff")).isNull();
+        assertThat(fmt.estiloCorDestaque("vermelho")).isNull();
+        assertThat(fmt.estiloCorDestaque("#gggggg")).isNull();
+    }
+
+    @Test
     void formataMoedaEPercentualDeReceita() {
         assertThat(fmt.moeda(new BigDecimal("125.50"))).contains("125,50");
         assertThat(fmt.moeda(null)).contains("0,00");
