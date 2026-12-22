@@ -42,6 +42,7 @@
     var formErro = document.getElementById("form-erro");
     var btnConfirmar = document.getElementById("btn-confirmar");
     var btnConfirmarTexto = document.getElementById("btn-confirmar-texto");
+    var dicaConfirmar = document.getElementById("dica-confirmar");
 
     var fluxoSection = document.getElementById("fluxo-agendamento");
     var confirmacaoWidget = document.getElementById("confirmacao-widget");
@@ -162,6 +163,12 @@
 
         resumoPreco.textContent = state.servicoId ? state.servicoPreco : "—";
         btnConfirmar.disabled = submitting || !state.servicoId || !state.slot;
+        if (dicaConfirmar) {
+            dicaConfirmar.hidden = !btnConfirmar.disabled || submitting;
+            dicaConfirmar.textContent = !state.servicoId
+                ? "Escolha um serviço para continuar."
+                : "Escolha um horário disponível para liberar a confirmação.";
+        }
         atualizarEtapas();
     }
 
