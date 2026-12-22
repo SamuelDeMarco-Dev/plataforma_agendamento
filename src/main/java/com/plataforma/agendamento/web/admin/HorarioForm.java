@@ -3,6 +3,8 @@ package com.plataforma.agendamento.web.admin;
 import jakarta.validation.constraints.NotNull;
 import java.time.DayOfWeek;
 import java.time.LocalTime;
+import java.util.ArrayList;
+import java.util.List;
 import org.springframework.format.annotation.DateTimeFormat;
 
 /**
@@ -12,6 +14,8 @@ public class HorarioForm {
 
     @NotNull(message = "Selecione o dia da semana")
     private DayOfWeek diaSemana = DayOfWeek.MONDAY;
+
+    private List<DayOfWeek> dias = new ArrayList<>();
 
     @NotNull(message = "Informe o horário de início")
     @DateTimeFormat(pattern = "HH:mm")
@@ -43,6 +47,24 @@ public class HorarioForm {
      */
     public void setDiaSemana(DayOfWeek diaSemana) {
         this.diaSemana = diaSemana;
+    }
+
+    /**
+     * Retorna os dias marcados para receber a mesma faixa.
+     *
+     * @return dias da semana
+     */
+    public List<DayOfWeek> getDias() {
+        return dias;
+    }
+
+    /**
+     * Define os dias marcados.
+     *
+     * @param dias dias da semana
+     */
+    public void setDias(List<DayOfWeek> dias) {
+        this.dias = dias == null ? new ArrayList<>() : dias;
     }
 
     /**

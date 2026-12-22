@@ -9,7 +9,7 @@
         <div>
             <p class="page-kicker">Agenda semanal</p>
             <h1 class="page-title" th:text="'Horários · ' + ${profissional.nome()}">Horários</h1>
-            <p class="page-subtitle" th:text="${profissional.email()} + ' · Defina os períodos semanais disponíveis sem sobreposição.'">
+            <p class="page-subtitle" th:text="${profissional.email()} + ' · Marque os dias e o período (ex.: seg–sex, 08:00–18:00) sem sobreposição.'">
                 E-mail
             </p>
         </div>
@@ -17,6 +17,21 @@
     </div>
 
     <div th:replace="~{admin/fragments :: alertas}"></div>
+    <div class="alert alert-error" role="alert" th:if="${erroFormulario != null}" th:text="${erroFormulario}"></div>
+
+    <section class="widget" style="margin-bottom: 16px;">
+        <div class="widget-head">
+            <h2 class="widget-title">Serviços atendidos</h2>
+            <a class="btn btn-secondary btn-sm" th:href="@{/admin/profissionais(editar=${profissional.id()})}">Editar vínculo</a>
+        </div>
+        <div class="stat-pills">
+            <span class="badge badge-blue" th:each="sid : ${profissional.servicoIds()}"
+                  th:text="${servicosPorId.get(sid) != null ? servicosPorId.get(sid) : '#' + sid}">Serviço</span>
+        </div>
+        <p class="alert alert-error" th:if="${#sets.isEmpty(profissional.servicoIds())}">
+            Nenhum serviço vinculado: sem isso nenhum horário aparece em /agendar.
+        </p>
+    </section>
 
     <section class="bento-grid">
         <article class="widget span-4">
@@ -32,16 +47,14 @@
                 </div>
 
                 <div class="field field-full">
-                    <label for="diaSemana">Dia da semana</label>
-                    <select id="diaSemana" class="select" th:field="*{diaSemana}"
-                            th:classappend="${#fields.hasErrors('diaSemana')} ? ' is-invalid'"
-                            th:attr="aria-invalid=${#fields.hasErrors('diaSemana')} ? 'true'"
-                            required>
-                        <option th:each="dia : ${diasSemana}"
-                                th:value="${dia}"
-                                th:text="${@adminFmt.dia(dia)}">Segunda-feira</option>
-                    </select>
-                    <span class="field-error" th:if="${#fields.hasErrors('diaSemana')}" th:errors="*{diaSemana}"></span>
+                    <label>Dias da semana (a mesma faixa é aplicada a todos os marcados)</label>
+                    <div class="checkbox-grid">
+                        <label class="checkbox-pill" th:each="dia : ${diasSemana}">
+                            <input type="checkbox" name="dias" th:value="${dia}"
+                                   th:checked="${horarioForm.dias.isEmpty() ? (dia.value <= 5) : horarioForm.dias.contains(dia)}">
+                            <span th:text="${@adminFmt.dia(dia)}">Segunda-feira</span>
+                        </label>
+                    </div>
                 </div>
 
                 <div class="field">

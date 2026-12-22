@@ -50,6 +50,25 @@ public class AdminFormatador {
             StatusAgendamento.NAO_COMPARECEU, "badge-amber");
 
     /**
+     * Monta o link {@code wa.me} a partir de um telefone em qualquer formato, mantendo só dígitos e
+     * prefixando o DDI 55 quando ausente.
+     *
+     * @param telefone telefone informado (ex.: {@code (49) 99931-3662})
+     * @return URL do WhatsApp, ou {@code null} se não houver dígitos
+     */
+    public String whatsappLink(String telefone) {
+        if (telefone == null) {
+            return null;
+        }
+        String digitos = telefone.replaceAll("\\D", "");
+        if (digitos.isEmpty()) {
+            return null;
+        }
+        boolean comDdi = digitos.startsWith("55") && digitos.length() >= 12;
+        return "https://wa.me/" + (comDdi ? digitos : "55" + digitos);
+    }
+
+    /**
      * Retorna o nome em português do dia da semana.
      *
      * @param dia dia da semana

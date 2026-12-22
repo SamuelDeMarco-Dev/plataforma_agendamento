@@ -102,6 +102,22 @@ class HorariosPublicosControllerTest {
     }
 
     @Test
+    void proximoDiaComVagaPulaDiasSemAtendimento() throws Exception {
+        // terça 2099-01-06 não tem faixa; a próxima segunda é 2099-01-12
+        mvc.perform(get(URL + "/proximo?servico=" + servico + "&data=2099-01-06"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.data").value("2099-01-12"));
+        mvc.perform(get(URL + "/proximo?servico=" + servico + "&data=" + DIA))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.data").value(DIA));
+    }
+
+    @Test
+    void proximoDiaSemVagaRetorna204() throws Exception {
+        long sozinho = id(admin("/api/servicos", "{\"nome\":\"Sem agenda\",\"duracaoMinutos\":30,\"preco\":10.00}"));
+        mvc.perform(get(URL + "/proximo?servico=" + sozinho + "&data=" + DIA))
+                .andExpect(status().isNoContent());
+    }
+
+    @Test
     void erros() throws Exception {
         mvc.perform(get(URL + "?servico=999999&data=" + DIA)).andExpect(status().isNotFound());
         consulta("999999").andExpect(status().isNotFound());

@@ -298,12 +298,57 @@
         horariosContainer.appendChild(box);
     }
 
+    function formatarDataCurta(iso) {
+        var p = iso.split("-");
+        return p[2] + "/" + p[1];
+    }
+
+    function sugerirProximoDia() {
+        var params = new URLSearchParams({ servico: state.servicoId, data: state.data });
+        if (state.profissionalId) {
+            params.set("profissional", state.profissionalId);
+        }
+        var servicoConsulta = state.servicoId;
+        var dataConsulta = state.data;
+        fetch("/api/publico/horarios/proximo?" + params.toString(), { headers: { "Accept": "application/json" } })
+            .then(function (resp) {
+                return resp.status === 200 ? resp.json() : null;
+            })
+            .then(function (body) {
+                if (state.servicoId !== servicoConsulta || state.data !== dataConsulta) {
+                    return;
+                }
+                var box = horariosContainer.querySelector(".empty-state");
+                if (!box) {
+                    return;
+                }
+                var texto = document.createElement("p");
+                texto.className = "empty-text";
+                if (body && body.data) {
+                    var btn = document.createElement("button");
+                    btn.type = "button";
+                    btn.className = "btn btn-secondary btn-sm";
+                    btn.textContent = "Ver " + formatarDataCurta(body.data);
+                    btn.addEventListener("click", function () {
+                        selecionarData(body.data, true);
+                    });
+                    texto.textContent = "Próximo dia com vaga: " + formatarDataCurta(body.data) + ". ";
+                    texto.appendChild(btn);
+                } else {
+                    texto.textContent = "Não há vagas nos próximos 60 dias. Entre em contato pelo WhatsApp do estabelecimento.";
+                }
+                box.appendChild(texto);
+            })
+            .catch(function () { /* sugestão é opcional */ });
+    }
+
     function renderHorarios(lista) {
         if (!lista || lista.length === 0) {
             renderVazio(
                 "Nenhum horário livre neste dia",
                 "Experimente escolher outra data ou deixar o profissional como \"Qualquer profissional\"."
             );
+            sugerirProximoDia();
             return;
         }
 

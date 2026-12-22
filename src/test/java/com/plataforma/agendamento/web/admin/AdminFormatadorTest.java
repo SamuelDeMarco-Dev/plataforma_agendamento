@@ -41,6 +41,16 @@ class AdminFormatadorTest {
     }
 
     @Test
+    void whatsappLinkNormalizaParaDigitosComDdi() {
+        assertThat(fmt.whatsappLink("(49)999313662")).isEqualTo("https://wa.me/5549999313662");
+        assertThat(fmt.whatsappLink("49)999313662")).isEqualTo("https://wa.me/5549999313662");
+        assertThat(fmt.whatsappLink("+55 (49) 99931-3662")).isEqualTo("https://wa.me/5549999313662");
+        assertThat(fmt.whatsappLink("5549999313662")).isEqualTo("https://wa.me/5549999313662");
+        assertThat(fmt.whatsappLink("abc")).isNull();
+        assertThat(fmt.whatsappLink(null)).isNull();
+    }
+
+    @Test
     void formataMoedaEPercentualDeReceita() {
         assertThat(fmt.moeda(new BigDecimal("125.50"))).contains("125,50");
         assertThat(fmt.moeda(null)).contains("0,00");

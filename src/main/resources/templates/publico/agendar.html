@@ -37,8 +37,8 @@
              id="estabelecimento-info" class="item-sub">
             <p th:if="${estabelecimento.descricao != null}" th:text="${estabelecimento.descricao}">Descrição</p>
             <p th:if="${estabelecimento.endereco != null}" th:text="${estabelecimento.endereco}">Endereço</p>
-            <p th:if="${estabelecimento.whatsapp != null}">WhatsApp:
-                <a th:href="'https://wa.me/' + ${#strings.replace(#strings.replace(#strings.replace(#strings.replace(estabelecimento.whatsapp, '+', ''), ' ', ''), '-', ''), '(', '')}"
+            <p th:if="${estabelecimento.whatsapp != null}" th:with="waLink=${@adminFmt.whatsappLink(estabelecimento.whatsapp)}">WhatsApp:
+                <a th:href="${waLink}"
                    th:text="${estabelecimento.whatsapp}" rel="noopener">(11) 99999-9999</a></p>
         </div>
         <span class="hero-eyebrow">Rápido e sem cadastro</span>

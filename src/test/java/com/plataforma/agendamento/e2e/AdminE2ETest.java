@@ -92,7 +92,7 @@ class AdminE2ETest extends BaseE2ETest {
     @Test
     void fluxoCompletoAdminServicosProfissionaisHorariosBloqueiosEAgendamentos() {
         autenticarViaTelaLogin(page, "admin@ex.com", "Clara Admin");
-        LocalDate amanha = LocalDate.now().plusDays(1);
+        LocalDate amanha = LocalDate.now(java.time.ZoneId.of("America/Sao_Paulo")).plusDays(1);
 
         // 1. Serviços: cadastrar e editar valor
         page.locator(".nav-pill", new Page.LocatorOptions().setHasText("Serviços")).click();
@@ -127,10 +127,12 @@ class AdminE2ETest extends BaseE2ETest {
         assertThat(page.locator(".alert-success")).containsText("Profissional cadastrado");
         assertThat(page.locator("table.data-table")).containsText("Beatriz Costa");
 
-        page.locator("table.data-table a", new Page.LocatorOptions().setHasText("Configurar")).first().click();
+        page.locator("table.data-table a", new Page.LocatorOptions().setHasText("Horários de atendimento"))
+                .first().click();
         page.waitForURL("**/horarios");
 
-        page.locator("#diaSemana").selectOption(amanha.getDayOfWeek().name());
+        page.locator("input[name='dias']").all().forEach(c -> c.uncheck());
+        page.locator("input[name='dias'][value='" + amanha.getDayOfWeek().name() + "']").check();
         page.locator("#inicio").fill("09:00");
         page.locator("#fim").fill("18:00");
         page.getByRole(AriaRole.BUTTON, new Page.GetByRoleOptions().setName("Adicionar horário")).click();
@@ -195,7 +197,7 @@ class AdminE2ETest extends BaseE2ETest {
         Servico servico = servicoService.criar("Manicure Gel", null, 60, new BigDecimal("90.00"), true);
         ProfissionalResponse ana = profissionalService.criar(
                 new ProfissionalRequest("Ana Paula", "ana.integrado@studio.com", true, Set.of(servico.getId())));
-        LocalDate amanha = LocalDate.now().plusDays(1);
+        LocalDate amanha = LocalDate.now(java.time.ZoneId.of("America/Sao_Paulo")).plusDays(1);
         profissionalService.adicionarHorario(
                 ana.id(), new HorarioRequest(amanha.getDayOfWeek(), LocalTime.of(9, 0), LocalTime.of(12, 0)));
 

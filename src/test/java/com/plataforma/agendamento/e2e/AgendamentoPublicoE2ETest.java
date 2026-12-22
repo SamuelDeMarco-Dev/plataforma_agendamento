@@ -32,7 +32,7 @@ class AgendamentoPublicoE2ETest extends BaseE2ETest {
                 "Manicure Completa", "Cutilagem e esmaltação tradicional", 60, new BigDecimal("65.00"), true);
         ProfissionalResponse ana = profissionalService.criar(
                 new ProfissionalRequest("Ana Paula", "ana.e2e@studio.com", true, Set.of(manicure.getId())));
-        LocalDate amanha = LocalDate.now().plusDays(1);
+        LocalDate amanha = LocalDate.now(java.time.ZoneId.of("America/Sao_Paulo")).plusDays(1);
         profissionalService.adicionarHorario(
                 ana.id(), new HorarioRequest(amanha.getDayOfWeek(), LocalTime.of(9, 0), LocalTime.of(12, 0)));
 
@@ -102,7 +102,7 @@ class AgendamentoPublicoE2ETest extends BaseE2ETest {
         ProfissionalResponse carla = profissionalService.criar(new ProfissionalRequest(
                 "Carla Souza", "carla.filtro@studio.com", true, Set.of(manicure.getId())));
 
-        LocalDate amanha = LocalDate.now().plusDays(1);
+        LocalDate amanha = LocalDate.now(java.time.ZoneId.of("America/Sao_Paulo")).plusDays(1);
         profissionalService.adicionarHorario(
                 ana.id(), new HorarioRequest(amanha.getDayOfWeek(), LocalTime.of(10, 0), LocalTime.of(12, 0)));
         profissionalService.adicionarHorario(
@@ -141,7 +141,7 @@ class AgendamentoPublicoE2ETest extends BaseE2ETest {
         Servico servico = servicoService.criar("Esmaltação em Gel", null, 60, new BigDecimal("95.00"), true);
         ProfissionalResponse ana = profissionalService.criar(
                 new ProfissionalRequest("Ana Paula", "ana.conflito@studio.com", true, Set.of(servico.getId())));
-        LocalDate amanha = LocalDate.now().plusDays(1);
+        LocalDate amanha = LocalDate.now(java.time.ZoneId.of("America/Sao_Paulo")).plusDays(1);
         profissionalService.adicionarHorario(
                 ana.id(), new HorarioRequest(amanha.getDayOfWeek(), LocalTime.of(14, 0), LocalTime.of(16, 0)));
 

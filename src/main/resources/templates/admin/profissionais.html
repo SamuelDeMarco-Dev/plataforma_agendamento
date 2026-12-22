@@ -92,6 +92,13 @@
                 Nenhum profissional cadastrado ainda.
             </div>
 
+            <div class="alert alert-error" role="alert" th:each="p : ${profissionais}"
+                 th:if="${p.ativo() and (#sets.isEmpty(p.servicoIds()) or totalHorarios.get(p.id()) == null or totalHorarios.get(p.id()) == 0)}">
+                <strong th:text="${p.nome()}">Ana</strong> não aparece em /agendar:
+                <span th:if="${#sets.isEmpty(p.servicoIds())}">nenhum serviço vinculado (edite o profissional e marque os serviços atendidos). </span>
+                <span th:if="${totalHorarios.get(p.id()) == null or totalHorarios.get(p.id()) == 0}">nenhuma faixa de horário cadastrada (use "Configurar" em Horários).</span>
+            </div>
+
             <div class="table-wrap" th:unless="${#lists.isEmpty(profissionais)}">
                 <table class="data-table">
                     <thead>
@@ -117,10 +124,11 @@
                             </div>
                         </td>
                         <td data-label="Horários">
-                            <a class="btn btn-secondary btn-sm"
+                            <a class="btn btn-sm"
+                               th:classappend="${totalHorarios.get(p.id()) == 0} ? 'btn-primary' : 'btn-secondary'"
                                th:href="@{/admin/profissionais/{id}/horarios(id=${p.id()})}"
                                th:with="qtd=${totalHorarios.get(p.id())}"
-                               th:text="${@adminFmt.contagem(qtd, 'faixa', 'faixas')} + ' · Configurar'">0 faixas</a>
+                               th:text="${@adminFmt.contagem(qtd, 'faixa', 'faixas')} + ' · Horários de atendimento'">0 faixas</a>
                         </td>
                         <td data-label="Status">
                             <span class="badge"

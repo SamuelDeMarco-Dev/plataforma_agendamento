@@ -152,7 +152,7 @@ class AdminUiControllerTest {
                 new BigDecimal("85.00"), true);
         ProfissionalResponse prof = profissionalService.criar(new ProfissionalRequest(
                 "Ana Paula", "ana@studio.com", true, Set.of(servico.getId())));
-        LocalDate amanha = LocalDate.now().plusDays(1);
+        LocalDate amanha = LocalDate.now(java.time.ZoneId.of("America/Sao_Paulo")).plusDays(1);
         profissionalService.adicionarHorario(prof.id(), new HorarioRequest(
                 amanha.getDayOfWeek(), LocalTime.of(8, 0), LocalTime.of(19, 0)));
         Cliente cliente = clienteService.criar("Beatriz Costa", "bia@email.com", "(11) 98888-1111");
@@ -173,6 +173,19 @@ class AdminUiControllerTest {
                 .andExpect(content().string(containsString("Pular para o conteúdo")))
                 .andExpect(content().string(containsString("Beatriz Costa")))
                 .andExpect(content().string(containsString("Feriado municipal")));
+    }
+
+    @Test
+    void dashboardMostraChecklistQuandoFaltaConfiguracao() throws Exception {
+        Servico servico = servicoService.criar("Combo", "pé e mão", 60, new BigDecimal("50.00"), true);
+        profissionalService.criar(new ProfissionalRequest("Ana", "ana.chk@studio.com", true,
+                Set.of(servico.getId())));
+
+        mvc.perform(get("/admin").with(oauth2Login().authorities(new SimpleGrantedAuthority("ROLE_ADMIN"))))
+                .andExpect(status().isOk())
+                .andExpect(model().attribute("checklistHorarios", false))
+                .andExpect(model().attribute("checklistVinculo", true))
+                .andExpect(content().string(containsString("Configuração inicial")));
     }
 
     @Test
@@ -327,6 +340,18 @@ class AdminUiControllerTest {
                 .andExpect(redirectedUrl("/admin/profissionais/" + prof.id() + "/horarios"))
                 .andExpect(flash().attributeExists("sucesso"));
 
+        // Vários dias de uma vez (ter-qui)
+        mvc.perform(post("/admin/profissionais/{id}/horarios", prof.id()).with(csrf())
+                        .param("dias", "TUESDAY", "WEDNESDAY", "THURSDAY")
+                        .param("inicio", "08:00")
+                        .param("fim", "18:00"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(flash().attributeExists("sucesso"));
+        org.assertj.core.api.Assertions.assertThat(profissionalService.listarHorarios(prof.id())).hasSize(4);
+        mvc.perform(get("/admin/profissionais/{id}/horarios", prof.id()))
+                .andExpect(status().isOk())
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("name=\"dias\"")));
+
         // Sobreposição
         mvc.perform(post("/admin/profissionais/{id}/horarios", prof.id()).with(csrf())
                         .param("diaSemana", DayOfWeek.MONDAY.name())
@@ -337,7 +362,7 @@ class AdminUiControllerTest {
 
         // Validação vazia de horário
         mvc.perform(post("/admin/profissionais/{id}/horarios", prof.id()).with(csrf())
-                        .param("diaSemana", DayOfWeek.TUESDAY.name()))
+                        .param("dias", DayOfWeek.FRIDAY.name()))
                 .andExpect(status().isOk())
                 .andExpect(model().attributeHasFieldErrors("horarioForm", "inicio", "fim"));
 
@@ -365,7 +390,8 @@ class AdminUiControllerTest {
     void crudBloqueiosCompleto() throws Exception {
         ProfissionalResponse prof = profissionalService.criar(new ProfissionalRequest(
                 "Julia Lima", "julia@studio.com", true, Set.of()));
-        LocalDateTime inicio = LocalDateTime.now().plusDays(3).withHour(9).withMinute(0).withSecond(0).withNano(0);
+        LocalDateTime inicio = LocalDateTime.now(java.time.ZoneId.of("America/Sao_Paulo")).plusDays(3)
+                .withHour(9).withMinute(0).withSecond(0).withNano(0);
         LocalDateTime fim = inicio.plusHours(4);
 
         mvc.perform(get("/admin/bloqueios"))
@@ -453,7 +479,7 @@ class AdminUiControllerTest {
                 new BigDecimal("180.00"), true);
         ProfissionalResponse prof = profissionalService.criar(new ProfissionalRequest(
                 "Fernanda Rocha", "fer@studio.com", true, Set.of(servico.getId())));
-        LocalDate dia = LocalDate.now().plusDays(2);
+        LocalDate dia = LocalDate.now(java.time.ZoneId.of("America/Sao_Paulo")).plusDays(2);
         profissionalService.adicionarHorario(prof.id(), new HorarioRequest(
                 dia.getDayOfWeek(), LocalTime.of(8, 0), LocalTime.of(19, 0)));
 
@@ -588,7 +614,7 @@ class AdminUiControllerTest {
         Servico servico = servicoService.criar("Manicure", null, 45, new BigDecimal("60.00"), true);
         ProfissionalResponse prof = profissionalService.criar(new ProfissionalRequest(
                 "Ana Paula", "ana.ux@studio.com", true, Set.of(servico.getId())));
-        LocalDate dia = LocalDate.now().plusDays(2);
+        LocalDate dia = LocalDate.now(java.time.ZoneId.of("America/Sao_Paulo")).plusDays(2);
         profissionalService.adicionarHorario(prof.id(), new HorarioRequest(
                 dia.getDayOfWeek(), LocalTime.of(9, 0), LocalTime.of(18, 0)));
         Cliente cliente = clienteService.criar("Maria UX", "maria.ux@email.com", "(11) 98888-0000");
@@ -607,7 +633,7 @@ class AdminUiControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("1 profissional")))
                 .andExpect(content().string(not(containsString("1 profissionais"))))
-                .andExpect(content().string(containsString("1 faixa · Configurar")));
+                .andExpect(content().string(containsString("1 faixa · Horários de atendimento")));
 
         mvc.perform(get("/admin/profissionais/{id}/horarios", prof.id()))
                 .andExpect(status().isOk())
