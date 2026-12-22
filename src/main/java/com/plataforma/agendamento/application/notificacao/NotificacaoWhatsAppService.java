@@ -76,7 +76,26 @@ public class NotificacaoWhatsAppService {
     @Transactional
     public boolean enviarConfirmacao(Long agendamentoId) {
         return agendamentos.findById(agendamentoId)
-                .map(a -> enviar(a, TipoNotificacao.CONFIRMACAO, estabelecimentos.obter()))
+                .map(a -> enviarPara(a, TipoNotificacao.CONFIRMACAO, a.getCliente().getTelefone(),
+                        estabelecimentos.obter()))
+                .orElse(false);
+    }
+
+    /**
+     * Envia aviso de novo agendamento para o WhatsApp do estabelecimento quando o provedor automático
+     * estiver ativo e o estabelecimento tiver WhatsApp configurado, uma única vez.
+     *
+     * @param agendamentoId agendamento recém-criado
+     * @return {@code true} se enviou agora
+     */
+    @Transactional
+    public boolean enviarAvisoDono(Long agendamentoId) {
+        if (!automaticoAtivo()) {
+            return false;
+        }
+        Estabelecimento estabelecimento = estabelecimentos.obter();
+        return agendamentos.findById(agendamentoId)
+                .map(a -> enviarPara(a, TipoNotificacao.AVISO_DONO, estabelecimento.getWhatsapp(), estabelecimento))
                 .orElse(false);
     }
 
@@ -96,16 +115,17 @@ public class NotificacaoWhatsAppService {
         Estabelecimento estabelecimento = estabelecimentos.obter();
         int enviados = 0;
         for (Agendamento a : proximos) {
-            if (enviar(a, TipoNotificacao.LEMBRETE, estabelecimento)) {
+            if (enviarPara(a, TipoNotificacao.LEMBRETE, a.getCliente().getTelefone(), estabelecimento)) {
                 enviados++;
             }
         }
         return enviados;
     }
 
-    private boolean enviar(Agendamento a, TipoNotificacao tipo, Estabelecimento estabelecimento) {
+    private boolean enviarPara(Agendamento a, TipoNotificacao tipo, String telefoneBruto,
+            Estabelecimento estabelecimento) {
         NotificadorWhatsApp provedor = notificador.getIfAvailable();
-        String telefone = MensagemWhatsApp.telefoneInternacional(a.getCliente().getTelefone());
+        String telefone = MensagemWhatsApp.telefoneInternacional(telefoneBruto);
         if (provedor == null || telefone == null || !a.isAtivo()
                 || registros.existsByAgendamentoIdAndTipo(a.getId(), tipo)) {
             return false;

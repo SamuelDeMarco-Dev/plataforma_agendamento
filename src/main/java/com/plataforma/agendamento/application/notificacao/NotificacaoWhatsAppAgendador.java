@@ -27,7 +27,7 @@ public class NotificacaoWhatsAppAgendador {
     }
 
     /**
-     * Envia a confirmação depois que o agendamento foi persistido.
+     * Envia a confirmação ao cliente e o aviso ao estabelecimento depois que o agendamento foi persistido.
      *
      * @param evento agendamento criado
      */
@@ -40,6 +40,11 @@ public class NotificacaoWhatsAppAgendador {
             service.enviarConfirmacao(evento.agendamentoId());
         } catch (RuntimeException ex) {
             LOG.warn("Confirmação automática falhou: {}", ex.getMessage());
+        }
+        try {
+            service.enviarAvisoDono(evento.agendamentoId());
+        } catch (RuntimeException ex) {
+            LOG.warn("Aviso automático ao estabelecimento falhou: {}", ex.getMessage());
         }
     }
 

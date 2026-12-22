@@ -26,6 +26,11 @@ public final class MensagemWhatsApp {
             "Olá, {cliente}! Lembrete: amanhã, {data} às {hora}, você tem {servico} com "
             + "{profissional}. Precisa remarcar ou cancelar? {link} — Até lá! {estabelecimento}";
 
+    /** Modelo padrão do aviso ao estabelecimento quando um novo agendamento é criado. */
+    public static final String MODELO_AVISO_DONO =
+            "Novo agendamento em {estabelecimento}: {cliente} agendou {servico} com "
+            + "{profissional} para {data} às {hora}.";
+
     private static final DateTimeFormatter DATA = DateTimeFormatter.ofPattern("dd/MM/yyyy");
     private static final DateTimeFormatter HORA = DateTimeFormatter.ofPattern("HH:mm");
 
@@ -40,6 +45,9 @@ public final class MensagemWhatsApp {
      * @return modelo de texto
      */
     public static String modelo(Estabelecimento estabelecimento, TipoNotificacao tipo) {
+        if (tipo == TipoNotificacao.AVISO_DONO) {
+            return MODELO_AVISO_DONO;
+        }
         String configurado = tipo == TipoNotificacao.CONFIRMACAO
                 ? estabelecimento.getMsgConfirmacao() : estabelecimento.getMsgLembrete();
         if (configurado != null && !configurado.isBlank()) {

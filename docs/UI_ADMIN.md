@@ -8,8 +8,11 @@ Interface web responsiva construída com **Thymeleaf** sobre o [Design system](D
 |---|---|---|
 | `GET /login` | Público | Tela de entrada com botão **Entrar com Google** (`/oauth2/authorization/google`) |
 | `GET /acesso-negado` | Público | Página 403 exibida quando um usuário autenticado não possui papel `ADMIN` |
-| `GET /admin` | `ADMIN` | Dashboard com resumo do dia, receita realizada/prevista, operação, agendamentos do dia, próximos 14 dias e bloqueios |
+| `GET /admin` | `ADMIN` | Dashboard com novos agendamentos desde a última visita (badge e botão *Marcar como vistos*), resumo do dia, receita realizada/prevista, operação, agendamentos do dia, próximos 14 dias e bloqueios |
+| `POST /admin/novos/marcar-vistos` | `ADMIN` | Atualiza o cookie de última visita do painel e limpa o contador de novos agendamentos |
 | `GET/POST /admin/agendamentos` | `ADMIN` | Gestão de agendamentos: filtros, paginação, novo agendamento, cadastro rápido de cliente, concluir, faltou, cancelar e remarcar |
+| `GET /admin/relatorios` | `ADMIN` | Relatórios gerenciais por período (e filtro opcional por profissional): faturamento realizado/previsto, evolução diária, serviços mais procurados, taxas de faltas e cancelamentos e clientes recorrentes |
+| `GET /admin/relatorios/exportar.csv` | `ADMIN` | Exportação em CSV (UTF-8 com BOM) do resumo, serviços, clientes recorrentes e agendamentos do período |
 | `GET/POST /admin/servicos` | `ADMIN` | CRUD de serviços, duração, valores e disponibilidade |
 | `GET/POST /admin/profissionais` | `ADMIN` | CRUD de profissionais e associação de serviços atendidos |
 | `GET/POST /admin/profissionais/{id}/horarios` | `ADMIN` | Gestão das faixas semanais de horário de atendimento do profissional |

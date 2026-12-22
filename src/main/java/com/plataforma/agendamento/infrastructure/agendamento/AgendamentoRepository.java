@@ -79,4 +79,44 @@ public interface AgendamentoRepository
     List<Agendamento> findAtivosNoPeriodo(@Param("profissionalId") Long profissionalId,
             @Param("status") StatusAgendamento status, @Param("inicio") LocalDateTime inicio,
             @Param("fim") LocalDateTime fim);
+
+    /**
+     * Conta agendamentos criados após o identificador informado.
+     *
+     * @param id último identificador já visto
+     * @return quantidade de novos agendamentos
+     */
+    long countByIdGreaterThan(Long id);
+
+    /**
+     * Lista os 20 agendamentos mais recentes criados após o identificador informado.
+     *
+     * @param id último identificador já visto
+     * @return lista ordenada do mais recente para o mais antigo
+     */
+    List<Agendamento> findTop20ByIdGreaterThanOrderByIdDesc(Long id);
+
+    /**
+     * Retorna o maior identificador de agendamento registrado, ou {@code 0} quando a tabela está vazia.
+     *
+     * @return maior id ou {@code 0}
+     */
+    @Query("select coalesce(max(a.id), 0) from Agendamento a")
+    long findMaxId();
+
+    /**
+     * Lista agendamentos que começam dentro do período informado (com filtro opcional de profissional),
+     * ordenados por início e id.
+     *
+     * @param inicio início inclusivo do período
+     * @param fim fim exclusivo do período
+     * @param profissionalId filtro opcional de profissional
+     * @return agendamentos no período
+     */
+    @Query("select a from Agendamento a where a.inicio >= :inicio and a.inicio < :fim"
+            + " and (:profissionalId is null or a.profissional.id = :profissionalId)"
+            + " order by a.inicio asc, a.id asc")
+    List<Agendamento> findNoPeriodo(@Param("inicio") LocalDateTime inicio,
+            @Param("fim") LocalDateTime fim,
+            @Param("profissionalId") Long profissionalId);
 }

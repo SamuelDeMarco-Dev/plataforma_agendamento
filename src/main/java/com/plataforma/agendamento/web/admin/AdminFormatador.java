@@ -245,6 +245,17 @@ public class AdminFormatador {
     }
 
     /**
+     * Formata um percentual com uma casa decimal em português (ex.: {@code 12,5%}).
+     *
+     * @param valor percentual (0 a 100)
+     * @return texto formatado
+     */
+    public String percentual(BigDecimal valor) {
+        BigDecimal seguro = (valor == null ? BigDecimal.ZERO : valor).setScale(1, RoundingMode.HALF_UP);
+        return seguro.toPlainString().replace('.', ',') + "%";
+    }
+
+    /**
      * Calcula o percentual inteiro da receita realizada sobre a prevista (0 a 100).
      *
      * @param realizada receita já realizada
