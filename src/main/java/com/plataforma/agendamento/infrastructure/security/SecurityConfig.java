@@ -5,12 +5,14 @@ import com.plataforma.agendamento.domain.usuario.Papel;
 import jakarta.servlet.http.HttpServletResponse;
 import java.util.ArrayList;
 import java.util.List;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.oauth2.client.oidc.userinfo.OidcUserRequest;
 import org.springframework.security.oauth2.client.oidc.userinfo.OidcUserService;
 import org.springframework.security.oauth2.client.userinfo.OAuth2UserService;
@@ -53,13 +55,17 @@ public class SecurityConfig {
      * @param http configurador
      * @param resolver resolvedor de exceções do MVC (encaminha ao {@code ApiExceptionHandler})
      * @param oidcService serviço que atribui o papel ao usuário do Google
+     * @param devUsers usuários locais (existe apenas no perfil {@code dev})
+     * @param devLogin credenciais do login local (existe apenas no perfil {@code dev})
      * @return cadeia configurada
      * @throws Exception em erro de configuração
      */
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http,
             @Qualifier("handlerExceptionResolver") HandlerExceptionResolver resolver,
-            OAuth2UserService<OidcUserRequest, OidcUser> oidcService) throws Exception {
+            OAuth2UserService<OidcUserRequest, OidcUser> oidcService,
+            ObjectProvider<UserDetailsService> devUsers,
+            ObjectProvider<DevLoginConfig.DevAdminLogin> devLogin) throws Exception {
         AntPathRequestMatcher apiMatcher = new AntPathRequestMatcher(API);
         LoginUrlAuthenticationEntryPoint loginEntryPoint = new LoginUrlAuthenticationEntryPoint("/login");
         http.csrf(csrf -> csrf.ignoringRequestMatchers(API))
@@ -101,6 +107,11 @@ public class SecurityConfig {
                                 req.getRequestDispatcher("/acesso-negado").forward(req, res);
                             }
                         }));
+        if (devLogin.getIfAvailable() != null) {
+            http.userDetailsService(devUsers.getObject())
+                    .formLogin(form -> form.loginPage("/login").loginProcessingUrl("/login")
+                            .defaultSuccessUrl("/admin", false).failureUrl("/login?error"));
+        }
         return http.build();
     }
 

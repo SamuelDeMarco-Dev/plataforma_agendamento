@@ -12,13 +12,24 @@
             Sessão encerrada com segurança.
         </div>
         <div class="alert alert-error" th:if="${param.error != null}" style="width: 100%; margin: 0;">
-            Não foi possível concluir o login com o Google. Verifique se o e-mail está verificado e tente novamente.
+            Não foi possível concluir o login. Verifique as credenciais (ou se o e-mail do Google está verificado) e tente novamente.
         </div>
 
-        <a class="btn-google" th:href="@{/oauth2/authorization/google}">
+        <form th:if="${loginLocal}" th:action="@{/login}" method="post" style="width: 100%; display: grid; gap: .5rem;">
+            <label for="username">Usuário (dev)</label>
+            <input id="username" name="username" type="text" autocomplete="username" required>
+            <label for="password">Senha</label>
+            <input id="password" name="password" type="password" autocomplete="current-password" required>
+            <button type="submit" class="btn">Entrar (desenvolvimento)</button>
+        </form>
+
+        <a class="btn-google" th:if="${googleConfigurado}" th:href="@{/oauth2/authorization/google}">
             Entrar com Google
         </a>
-        <p class="widget-meta">Acesso restrito a e-mails cadastrados em <code>ADMIN_EMAILS</code>.</p>
+        <p class="widget-meta" th:if="${googleConfigurado}">Acesso restrito a e-mails cadastrados em <code>ADMIN_EMAILS</code>.</p>
+        <div class="alert alert-info" th:unless="${googleConfigurado}" style="width: 100%; margin: 0;">
+            Login com Google não configurado: defina <code>GOOGLE_CLIENT_ID</code> e <code>GOOGLE_CLIENT_SECRET</code>.
+        </div>
     </section>
 </main>
 </body>
