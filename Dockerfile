@@ -7,6 +7,7 @@ COPY mvnw pom.xml ./
 COPY .mvn .mvn
 RUN chmod +x mvnw
 
+COPY config config
 COPY src src
 RUN ./mvnw -B -ntp clean package -DskipTests
 

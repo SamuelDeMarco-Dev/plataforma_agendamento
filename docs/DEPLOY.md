@@ -1,0 +1,69 @@
+# Deploy na VPS (Hostinger)
+
+A aplicação roda em **https://agenda.chimbadev.tech**, numa VPS compartilhada com outro
+projeto. Ela não ocupa as portas 80/443 nem a 5432 do host:
+
+```
+internet → nginx do host (80/443, TLS Let's Encrypt) → 127.0.0.1:8080 → container agendamento-app
+                                                                          └─ agendamento-postgres (rede interna, sem porta no host)
+```
+
+## Como funciona o pipeline
+
+1. Push na `main` ou tag `v*` → workflow **Docker image** publica a imagem no GHCR
+   (`ghcr.io/samueldemarco-dev/plataforma_agendamento`).
+2. Workflow **Deploy VPS** (`.github/workflows/deploy.yml`):
+   - **automático** quando a imagem de uma **tag `v*`** é publicada;
+   - **manual** em *Actions → Deploy VPS → Run workflow*, informando a tag da imagem
+     (`latest`, `v1.0.0`, `sha-abc1234`).
+   - Push na `main` **não** faz deploy.
+3. O workflow envia `docker-compose.prod.yml`, `deploy/remote-deploy.sh` e um `.env`
+   (gerado a partir dos Secrets, permissão 600) para `/opt/agendamento`, faz `pull` da
+   imagem, `docker compose -p agendamento up -d`, espera o healthcheck e testa
+   `https://agenda.chimbadev.tech/actuator/health`.
+
+Para lançar uma versão: `git tag v1.0.0 && git push origin v1.0.0`.
+
+**Rollback:** rode o *Deploy VPS* manualmente com a tag anterior (ex.: `v0.9.0` ou `sha-...`).
+
+## GitHub Secrets (Settings → Secrets and variables → Actions)
+
+| Secret | Conteúdo |
+|---|---|
+| `VPS_HOST` | IP da VPS |
+| `VPS_USER` | usuário SSH (`root`) |
+| `VPS_SSH_KEY` | chave privada ed25519 autorizada em `~/.ssh/authorized_keys` da VPS |
+| `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` | credencial OAuth (Aplicativo da Web) |
+| `ADMIN_EMAILS` | e-mails admin, separados por vírgula |
+| `POSTGRES_PASSWORD` | senha do banco de produção |
+
+O login no GHCR usa o `GITHUB_TOKEN` do próprio workflow.
+
+## Preparação única da VPS (já executada)
+
+1. Docker + Compose instalados.
+2. SSH: chave de deploy em `/root/.ssh/authorized_keys` e
+   `/etc/ssh/sshd_config.d/00-root-key.conf` com `PermitRootLogin prohibit-password`.
+3. DNS: registro **A** `agenda` → IP da VPS.
+4. Google Cloud: URI de retorno `https://agenda.chimbadev.tech/login/oauth2/code/google`.
+5. nginx + certificado:
+   ```bash
+   cp deploy/nginx/agenda.chimbadev.tech.conf /etc/nginx/sites-available/
+   ln -s /etc/nginx/sites-available/agenda.chimbadev.tech.conf /etc/nginx/sites-enabled/
+   nginx -t && systemctl reload nginx
+   certbot --nginx -d agenda.chimbadev.tech --redirect
+   ```
+
+## Operação na VPS
+
+```bash
+cd /opt/agendamento
+docker compose -p agendamento -f docker-compose.prod.yml ps
+docker logs -f agendamento-app
+# backup do banco
+docker exec agendamento-postgres pg_dump -U agendamento agendamento > backup-$(date +%F).sql
+```
+
+O perfil `prod` (`application-prod.properties`) lê o banco de `DB_URL`/`DB_USERNAME`/`DB_PASSWORD`
+e usa `server.forward-headers-strategy=framework`, para que a URL de retorno do OAuth2 seja
+gerada com `https://agenda.chimbadev.tech` atrás do nginx.
