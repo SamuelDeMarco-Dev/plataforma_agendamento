@@ -1,0 +1,112 @@
+name: Deploy VPS
+
+# Deploy na VPS Hostinger (agenda.chimbadev.tech).
+# - Automático: depois que o workflow "Docker image" publica a imagem de uma tag v*.
+# - Manual: Actions → Deploy VPS → Run workflow (escolha a tag da imagem).
+# Push na main apenas publica a imagem; não faz deploy.
+on:
+  workflow_run:
+    workflows: ['Docker image']
+    types: [completed]
+  workflow_dispatch:
+    inputs:
+      image_tag:
+        description: 'Tag da imagem no GHCR (ex.: latest, v1.0.0, sha-abc1234)'
+        required: true
+        default: latest
+
+permissions:
+  contents: read
+  packages: read
+
+concurrency:
+  group: deploy-vps
+  cancel-in-progress: false
+
+env:
+  IMAGE: ghcr.io/samueldemarco-dev/plataforma_agendamento
+
+jobs:
+  deploy:
+    name: deploy
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' &&
+       startsWith(github.event.workflow_run.head_branch, 'v'))
+    runs-on: ubuntu-latest
+    environment:
+      name: production
+      url: https://agenda.chimbadev.tech
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+
+      - name: Definir tag da imagem
+        id: tag
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            echo "value=${{ inputs.image_tag }}" >> "$GITHUB_OUTPUT"
+          else
+            echo "value=${{ github.event.workflow_run.head_branch }}" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Configurar SSH
+        env:
+          VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
+          VPS_HOST: ${{ secrets.VPS_HOST }}
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$VPS_SSH_KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          ssh-keyscan -H "$VPS_HOST" >> ~/.ssh/known_hosts 2>/dev/null
+
+      - name: Enviar compose, script e .env
+        env:
+          VPS_HOST: ${{ secrets.VPS_HOST }}
+          VPS_USER: ${{ secrets.VPS_USER }}
+          POSTGRES_PASSWORD: ${{ secrets.POSTGRES_PASSWORD }}
+          GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID }}
+          GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
+          ADMIN_EMAILS: ${{ secrets.ADMIN_EMAILS }}
+        run: |
+          umask 077
+          cat > app.env <<EOF
+          SPRING_PROFILES_ACTIVE=prod
+          APP_PORT=127.0.0.1:8080
+          POSTGRES_DB=agendamento
+          POSTGRES_USER=agendamento
+          POSTGRES_PASSWORD=${POSTGRES_PASSWORD}
+          GOOGLE_CLIENT_ID=${GOOGLE_CLIENT_ID}
+          GOOGLE_CLIENT_SECRET=${GOOGLE_CLIENT_SECRET}
+          ADMIN_EMAILS=${ADMIN_EMAILS}
+          EOF
+          SSH="ssh -i ~/.ssh/deploy_key"
+          $SSH "$VPS_USER@$VPS_HOST" 'install -m 700 -d /opt/agendamento'
+          scp -i ~/.ssh/deploy_key docker-compose.prod.yml deploy/remote-deploy.sh \
+            "$VPS_USER@$VPS_HOST:/opt/agendamento/"
+          scp -i ~/.ssh/deploy_key app.env "$VPS_USER@$VPS_HOST:/opt/agendamento/.env"
+          rm -f app.env
+
+      - name: Subir nova versão
+        env:
+          VPS_HOST: ${{ secrets.VPS_HOST }}
+          VPS_USER: ${{ secrets.VPS_USER }}
+          GHCR_USER: ${{ github.actor }}
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          ssh -i ~/.ssh/deploy_key "$VPS_USER@$VPS_HOST" \
+            "chmod 600 /opt/agendamento/.env && GHCR_USER='$GHCR_USER' GHCR_TOKEN='$GHCR_TOKEN' \
+             bash /opt/agendamento/remote-deploy.sh '${{ env.IMAGE }}:${{ steps.tag.outputs.value }}'"
+
+      - name: Smoke test público
+        run: |
+          for i in $(seq 1 12); do
+            if curl -fsS https://agenda.chimbadev.tech/actuator/health; then exit 0; fi
+            sleep 5
+          done
+          exit 1
+
+      - name: Limpar chave
+        if: always()
+        run: rm -f ~/.ssh/deploy_key

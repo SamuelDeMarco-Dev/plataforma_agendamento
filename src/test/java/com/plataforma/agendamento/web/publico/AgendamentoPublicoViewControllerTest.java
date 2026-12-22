@@ -261,4 +261,11 @@ class AgendamentoPublicoViewControllerTest {
         assertThat(dias.get(6).hoje()).isFalse();
         assertThat(dias.get(6).diaSemanaCurto()).isEqualTo("Dom");
     }
+
+    @Test
+    void raizRedirecionaParaPaginaPublicaSemLogin() throws Exception {
+        mvc.perform(get("/"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(header().string("Location", "/agendar"));
+    }
 }
