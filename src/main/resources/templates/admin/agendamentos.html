@@ -20,7 +20,7 @@
         <article class="widget span-12">
             <div class="widget-head">
                 <p class="widget-label"
-                   th:text="'Resumo de ' + ${#temporals.format(resumoDia.data(), 'dd/MM/yyyy')}">Resumo do dia</p>
+                   th:text="'Resumo de ' + ${@adminFmt.data(resumoDia.data())}">Resumo do dia</p>
                 <span class="badge badge-green"
                       th:text="'Realizada: ' + ${@adminFmt.moeda(resumoDia.receitaRealizada())} + ' / Prevista: ' + ${@adminFmt.moeda(resumoDia.receitaPrevista())}">
                     Receita
@@ -135,7 +135,13 @@
         <article class="widget span-12">
             <div class="widget-head">
                 <h2 class="widget-title">Filtros</h2>
-                <a class="btn btn-secondary btn-sm" th:href="@{/admin/agendamentos}">Limpar filtros</a>
+                <div class="item-actions">
+                    <span class="badge badge-blue" th:if="${filtroData != null}"
+                          th:text="'Dia: ' + ${@adminFmt.data(filtroData)}">Dia</span>
+                    <span class="badge badge-blue" th:if="${filtroDataInicio != null or filtroDataFim != null}"
+                          th:text="'Período: ' + (${filtroDataInicio != null} ? ${@adminFmt.data(filtroDataInicio)} : '...') + ' a ' + (${filtroDataFim != null} ? ${@adminFmt.data(filtroDataFim)} : '...')">Período</span>
+                    <a class="btn btn-secondary btn-sm" th:href="@{/admin/agendamentos}">Limpar filtros</a>
+                </div>
             </div>
             <form th:action="@{/admin/agendamentos}" method="get" class="form-grid form-grid-4">
                 <div class="field">
@@ -178,7 +184,7 @@
         <article class="widget span-12">
             <div class="widget-head">
                 <h2 class="widget-title">Agendamentos</h2>
-                <span class="badge badge-neutral" th:text="${pagina.totalElements} + ' encontrados'">0 encontrados</span>
+                <span class="badge badge-neutral" th:text="${@adminFmt.contagem(pagina.totalElements, 'encontrado', 'encontrados')}">0 encontrados</span>
             </div>
 
             <div class="empty-state" th:if="${pagina.empty}">
@@ -201,9 +207,9 @@
                     <tbody>
                     <tr th:each="ag : ${pagina.content}">
                         <td class="tabular" data-label="Data / Hora">
-                            <strong th:text="${#temporals.format(ag.inicio, 'dd/MM/yyyy')}">20/12/2026</strong>
+                            <strong th:text="${@adminFmt.data(ag.inicio)}">20/12/2026</strong>
                             <div class="item-sub"
-                                 th:text="${#temporals.format(ag.inicio, 'HH:mm')} + ' – ' + ${#temporals.format(ag.fim, 'HH:mm')}">
+                                 th:text="${@adminFmt.hora(ag.inicio)} + ' – ' + ${@adminFmt.hora(ag.fim)}">
                                 09:00 – 09:45
                             </div>
                         </td>
@@ -235,7 +241,7 @@
                                     <form class="remarcar-popover"
                                           th:action="@{/admin/agendamentos/{id}/remarcar(id=${ag.id})}" method="post">
                                         <input type="datetime-local" name="novoInicio" class="input tabular" required
-                                               th:value="${#temporals.format(ag.inicio, 'yyyy-MM-dd''T''HH:mm')}">
+                                               th:value="${@adminFmt.isoDataHora(ag.inicio)}">
                                         <button type="submit" class="btn btn-primary btn-sm">Salvar</button>
                                     </form>
                                 </details>

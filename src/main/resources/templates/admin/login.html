@@ -26,9 +26,9 @@
         <a class="btn-google" th:if="${googleConfigurado}" th:href="@{/oauth2/authorization/google}">
             Entrar com Google
         </a>
-        <p class="widget-meta" th:if="${googleConfigurado}">Acesso restrito a e-mails cadastrados em <code>ADMIN_EMAILS</code>.</p>
+        <p class="widget-meta" th:if="${googleConfigurado}">Acesso restrito a contas autorizadas de administrador.</p>
         <div class="alert alert-info" th:unless="${googleConfigurado}" style="width: 100%; margin: 0;">
-            Login com Google não configurado: defina <code>GOOGLE_CLIENT_ID</code> e <code>GOOGLE_CLIENT_SECRET</code>.
+            O login com Google não está disponível neste ambiente. Entre em contato com o administrador se precisar de acesso.
         </div>
     </section>
 </main>

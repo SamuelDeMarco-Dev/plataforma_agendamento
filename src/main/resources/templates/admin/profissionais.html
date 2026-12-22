@@ -29,15 +29,25 @@
             <form th:object="${form}"
                   th:action="${editandoId != null} ? @{/admin/profissionais/{id}(id=${editandoId})} : @{/admin/profissionais}"
                   method="post" class="form-grid">
+                <div class="alert alert-error field-full" role="alert" th:if="${#fields.hasAnyErrors()}" style="margin-bottom: 0;">
+                    Corrija os campos destacados abaixo antes de continuar.
+                </div>
+
                 <div class="field field-full">
                     <label for="nome">Nome completo</label>
-                    <input id="nome" type="text" class="input" th:field="*{nome}" placeholder="Ex.: Ana Paula" required maxlength="120">
+                    <input id="nome" type="text" class="input" th:field="*{nome}"
+                           th:classappend="${#fields.hasErrors('nome')} ? ' is-invalid'"
+                           th:attr="aria-invalid=${#fields.hasErrors('nome')} ? 'true'"
+                           placeholder="Ex.: Ana Paula" required maxlength="120">
                     <span class="field-error" th:if="${#fields.hasErrors('nome')}" th:errors="*{nome}"></span>
                 </div>
 
                 <div class="field field-full">
                     <label for="email">E-mail</label>
-                    <input id="email" type="email" class="input" th:field="*{email}" placeholder="ana@studio.com" required maxlength="160">
+                    <input id="email" type="email" class="input" th:field="*{email}"
+                           th:classappend="${#fields.hasErrors('email')} ? ' is-invalid'"
+                           th:attr="aria-invalid=${#fields.hasErrors('email')} ? 'true'"
+                           placeholder="ana@studio.com" required maxlength="160">
                     <span class="field-error" th:if="${#fields.hasErrors('email')}" th:errors="*{email}"></span>
                 </div>
 
@@ -75,7 +85,7 @@
         <article class="widget span-8">
             <div class="widget-head">
                 <h2 class="widget-title">Equipe cadastrada</h2>
-                <span class="badge badge-neutral" th:text="${#lists.size(profissionais)} + ' profissionais'">0 profissionais</span>
+                <span class="badge badge-neutral" th:text="${@adminFmt.contagem(#lists.size(profissionais), 'profissional', 'profissionais')}">0 profissionais</span>
             </div>
 
             <div class="empty-state" th:if="${#lists.isEmpty(profissionais)}">
@@ -110,7 +120,7 @@
                             <a class="btn btn-secondary btn-sm"
                                th:href="@{/admin/profissionais/{id}/horarios(id=${p.id()})}"
                                th:with="qtd=${totalHorarios.get(p.id())}"
-                               th:text="${qtd} + (${qtd == 1} ? ' faixa · Configurar' : ' faixas · Configurar')">0 faixas</a>
+                               th:text="${@adminFmt.contagem(qtd, 'faixa', 'faixas')} + ' · Configurar'">0 faixas</a>
                         </td>
                         <td data-label="Status">
                             <span class="badge"

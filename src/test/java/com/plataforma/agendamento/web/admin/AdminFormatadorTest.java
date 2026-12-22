@@ -7,6 +7,9 @@ import static org.mockito.Mockito.when;
 import com.plataforma.agendamento.domain.agendamento.StatusAgendamento;
 import java.math.BigDecimal;
 import java.time.DayOfWeek;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.LocalTime;
 import org.junit.jupiter.api.Test;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.oauth2.core.user.OAuth2User;
@@ -46,6 +49,42 @@ class AdminFormatadorTest {
         assertThat(fmt.percentualReceita(new BigDecimal("300"), new BigDecimal("200"))).isEqualTo(100);
         assertThat(fmt.percentualReceita(null, new BigDecimal("200"))).isZero();
         assertThat(fmt.percentualReceita(new BigDecimal("50"), BigDecimal.ZERO)).isZero();
+    }
+
+    @Test
+    void formataContagemSingularEPlural() {
+        assertThat(fmt.contagem(0, "item", "itens")).isEqualTo("0 itens");
+        assertThat(fmt.contagem(1, "item", "itens")).isEqualTo("1 item");
+        assertThat(fmt.contagem(2, "item", "itens")).isEqualTo("2 itens");
+        assertThat(fmt.contagem(1, "profissional", "profissionais")).isEqualTo("1 profissional");
+        assertThat(fmt.contagem(3, "profissional", "profissionais")).isEqualTo("3 profissionais");
+    }
+
+    @Test
+    void formataDatasEHorasEmPtBr() {
+        LocalDate data = LocalDate.of(2026, 12, 21);
+        LocalTime hora = LocalTime.of(9, 5);
+        LocalDateTime dataHora = LocalDateTime.of(data, hora);
+
+        assertThat(fmt.data(data)).isEqualTo("21/12/2026");
+        assertThat(fmt.data(dataHora)).isEqualTo("21/12/2026");
+        assertThat(fmt.data(null)).isEmpty();
+
+        assertThat(fmt.dataCurta(data)).isEqualTo("21/12");
+        assertThat(fmt.dataCurta(null)).isEmpty();
+
+        assertThat(fmt.hora(hora)).isEqualTo("09:05");
+        assertThat(fmt.hora(dataHora)).isEqualTo("09:05");
+        assertThat(fmt.hora(null)).isEmpty();
+
+        assertThat(fmt.dataHora(dataHora)).isEqualTo("21/12/2026 09:05");
+        assertThat(fmt.dataHora(null)).isEmpty();
+
+        assertThat(fmt.dataHoraCurta(dataHora)).isEqualTo("21/12 09:05");
+        assertThat(fmt.dataHoraCurta(null)).isEmpty();
+
+        assertThat(fmt.isoDataHora(dataHora)).isEqualTo("2026-12-21T09:05");
+        assertThat(fmt.isoDataHora(null)).isEmpty();
     }
 
     @Test

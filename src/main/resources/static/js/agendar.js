@@ -109,10 +109,12 @@
         erroNome.hidden = true;
         erroNome.textContent = "";
         inputNome.classList.remove("is-invalid");
+        inputNome.removeAttribute("aria-invalid");
 
         erroWhatsapp.hidden = true;
         erroWhatsapp.textContent = "";
         inputWhatsapp.classList.remove("is-invalid");
+        inputWhatsapp.removeAttribute("aria-invalid");
 
         formErro.hidden = true;
         formErro.textContent = "";
@@ -120,8 +122,21 @@
 
     function mostrarErroCampo(input, el, msg) {
         input.classList.add("is-invalid");
+        input.setAttribute("aria-invalid", "true");
         el.textContent = msg;
         el.hidden = false;
+    }
+
+    function focarPrimeiroCampoInvalido() {
+        var primeiro = form && form.querySelector(".is-invalid, [aria-invalid='true']");
+        if (primeiro) {
+            if (primeiro.scrollIntoView) {
+                primeiro.scrollIntoView({ behavior: "smooth", block: "center" });
+            }
+            if (primeiro.focus) {
+                primeiro.focus();
+            }
+        }
     }
 
     function atualizarEtapas() {
@@ -447,6 +462,7 @@
         }
 
         if (!valido) {
+            focarPrimeiroCampoInvalido();
             return;
         }
 
@@ -489,6 +505,8 @@
                     if (!res.body.campos.nome && !res.body.campos.whatsapp) {
                         formErro.textContent = res.body.mensagem || "Verifique os dados informados.";
                         formErro.hidden = false;
+                    } else {
+                        focarPrimeiroCampoInvalido();
                     }
                     return;
                 }

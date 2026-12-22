@@ -102,7 +102,8 @@
                         <span class="widget-kicker">Passo 1</span>
                         <h2 id="titulo-servicos" class="widget-title">Escolha o serviço</h2>
                     </div>
-                    <span class="widget-badge" th:if="${!servicos.isEmpty()}" th:text="${servicos.size()} + ' disponíveis'">0 disponíveis</span>
+                    <span class="widget-badge" th:if="${!servicos.isEmpty()}"
+                          th:text="${@adminFmt.contagem(servicos.size(), 'disponível', 'disponíveis')}">0 disponíveis</span>
                 </div>
 
                 <div th:if="${servicos.isEmpty()}" class="empty-state">
@@ -225,7 +226,7 @@
                                 class="slot-tile"
                                 th:each="h : ${horarios}"
                                 th:attr="data-inicio=${h.inicio},data-fim=${h.fim},data-profissional-id=${h.profissionalId},data-profissional-nome=${h.profissionalNome}">
-                            <span class="slot-time" th:text="${#temporals.format(h.inicio, 'HH:mm')}">09:00</span>
+                            <span class="slot-time" th:text="${@adminFmt.hora(h.inicio)}">09:00</span>
                             <span class="slot-prof" th:text="${h.profissionalNome}">Ana</span>
                         </button>
                     </div>
