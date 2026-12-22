@@ -7,6 +7,7 @@ Identidade visual voltada a beleza e estética (salão, manicure, estética): el
 - `static/css/tokens.css`: design tokens (CSS custom properties) — paleta, tipografia, espaçamento, raios e sombras.
 - `static/css/base.css`: componentes base com prefixo `ds-` (botões, campos, cards, chips, badges, alertas, tabelas, navegação, ícones de linha).
 - `static/css/admin.css`: layout e complementos do painel administrativo sobre `tokens.css` e `base.css` (navegação lateral no desktop, barra inferior fixa no mobile, cards de métricas, estados vazios ilustrados e tabelas em cartões no celular).
+- `static/css/agendar.css`: layout mobile-first e complementos da página pública `/agendar` sobre `tokens.css` e `base.css` (desacoplado de `admin.css`).
 - Página de referência: `/admin/estilo` (somente admin), com todos os componentes.
 
 ## Tokens
@@ -23,7 +24,7 @@ Contraste AA: grafite sobre off-white ≥ 12:1; branco sobre o destaque ≈ 6,3:
 ## Personalização por estabelecimento
 
 - **Logo:** a página e o painel admin usam `logoUrl` e `nome` das configurações do estabelecimento (#72).
-- **Cor de destaque:** basta sobrescrever `--cor-destaque`, `--cor-destaque-escura` e `--cor-destaque-suave` em `:root` (ou em um contêiner). A persistência da cor nas configurações exige nova coluna/migração e fica para uma task própria.
+- **Cor de destaque:** persistida na coluna `estabelecimento.cor_destaque` (migration `V12`, editável em `/admin/configuracoes`, formato `#rrggbb`). Quando definida, `/agendar` sobrescreve automaticamente `--cor-destaque`, `--cor-destaque-escura` e `--cor-destaque-suave` via `AdminFormatador.estiloCorDestaque`; quando vazia, vale o padrão terracota de `tokens.css`.
 
 ## Uso
 
@@ -33,13 +34,27 @@ Contraste AA: grafite sobre off-white ≥ 12:1; branco sobre o destaque ≈ 6,3:
 <body class="ds-pagina">
 ```
 
-O design system está aplicado em todo o painel administrativo (`admin.css` reescrito sem CSS antigo).
+O design system está aplicado em todo o painel administrativo (`admin.css` reescrito sem CSS antigo) e na página pública `/agendar` (`agendar.css`, independente de `admin.css`).
 
 ## Capturas
 
 ### Referência de componentes (`/admin/estilo`)
 
 ![Referência do design system](imagens/admin-estilo.png)
+
+### Página pública `/agendar` (#83)
+
+#### Desktop
+
+![Página pública de agendamento no desktop](imagens/agendar-desktop.png)
+
+#### Mobile
+
+![Página pública de agendamento no mobile](imagens/agendar-mobile.png)
+
+#### Confirmação com resumo e botão para WhatsApp
+
+![Tela de confirmação do agendamento com resumo e botão para WhatsApp](imagens/agendar-confirmacao.png)
 
 ### Painel administrativo (#84)
 

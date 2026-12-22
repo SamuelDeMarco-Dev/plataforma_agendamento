@@ -133,27 +133,32 @@ class DonoEstabelecimentoTest {
         mvc.perform(post("/admin/configuracoes").with(admin("dono@loja.com")).with(csrf())
                         .param("nome", "Studio Bela").param("descricao", "Beleza")
                         .param("endereco", "Rua A, 1").param("whatsapp", "+55 11 99999-0000")
-                        .param("logoUrl", "https://x.com/logo.png").param("fusoHorario", "America/Manaus"))
+                        .param("logoUrl", "https://x.com/logo.png").param("fusoHorario", "America/Manaus")
+                        .param("corDestaque", "#7B3F61"))
                 .andExpect(status().is3xxRedirection())
                 .andExpect(flash().attributeExists("sucesso"));
         assertThat(estabelecimentoService.obter().getFusoHorario()).isEqualTo("America/Manaus");
+        assertThat(estabelecimentoService.obter().getCorDestaque()).isEqualTo("#7b3f61");
         mvc.perform(get("/agendar"))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("Studio Bela")))
                 .andExpect(content().string(containsString("Rua A, 1")))
                 .andExpect(content().string(containsString("https://x.com/logo.png")))
-                .andExpect(content().string(containsString("https://wa.me/5511999990000")));
+                .andExpect(content().string(containsString("https://wa.me/5511999990000")))
+                .andExpect(content().string(containsString("--cor-destaque:#7b3f61")));
     }
 
     @Test
     void configuracoesInvalidasReexibemFormulario() throws Exception {
         mvc.perform(post("/admin/configuracoes").with(admin("dono@loja.com")).with(csrf())
                         .param("nome", "").param("fusoHorario", "Marte/Olimpo")
-                        .param("logoUrl", "javascript:alert(1)").param("whatsapp", "abc"))
+                        .param("logoUrl", "javascript:alert(1)").param("whatsapp", "abc")
+                        .param("corDestaque", "azul"))
                 .andExpect(status().isOk())
                 .andExpect(view().name("admin/configuracoes"))
                 .andExpect(content().string(containsString("Fuso horário desconhecido")))
-                .andExpect(content().string(containsString("http:// ou https://")));
+                .andExpect(content().string(containsString("http:// ou https://")))
+                .andExpect(content().string(containsString("cor hexadecimal")));
     }
 
     @Test

@@ -46,7 +46,16 @@
 
     var fluxoSection = document.getElementById("fluxo-agendamento");
     var confirmacaoWidget = document.getElementById("confirmacao-widget");
+    var btnConfirmacaoWhatsapp = document.getElementById("btn-confirmacao-whatsapp");
+    var btnConfirmacaoWhatsappTexto = document.getElementById("btn-confirmacao-whatsapp-texto");
     var btnNovo = document.getElementById("btn-novo-agendamento");
+
+    var diasStrip = document.getElementById("dias-strip");
+    var btnDiasAnterior = document.getElementById("btn-dias-anterior");
+    var btnDiasProximo = document.getElementById("btn-dias-proximo");
+
+    var estabelecimentoNome = app.dataset.estabelecimentoNome || "";
+    var estabelecimentoWhatsappUrl = app.dataset.estabelecimentoWhatsappUrl || "";
 
     var activeFetch = null;
     var submitting = false;
@@ -140,6 +149,13 @@
     }
 
     function atualizarEtapas() {
+        if (confirmacaoWidget && !confirmacaoWidget.hidden) {
+            stepChips.forEach(function (chip) {
+                chip.classList.remove("is-active");
+                chip.classList.add("is-done");
+            });
+            return;
+        }
         var passoAtual = 1;
         if (state.servicoId) {
             passoAtual = 3;
@@ -265,6 +281,9 @@
             var ativo = btn.dataset.dia === isoDate;
             btn.classList.toggle("is-selected", ativo);
             btn.setAttribute("aria-pressed", String(ativo));
+            if (ativo && btn.scrollIntoView) {
+                btn.scrollIntoView({ behavior: "smooth", inline: "nearest", block: "nearest" });
+            }
         });
         atualizarResumo();
         if (recarregar && state.servicoId) {
@@ -327,7 +346,7 @@
                 if (body && body.data) {
                     var btn = document.createElement("button");
                     btn.type = "button";
-                    btn.className = "btn btn-secondary btn-sm";
+                    btn.className = "ds-btn ds-btn-secundario btn-sm";
                     btn.textContent = "Ver " + formatarDataCurta(body.data);
                     btn.addEventListener("click", function () {
                         selecionarData(body.data, true);
@@ -474,6 +493,28 @@
         document.getElementById("conf-cliente").textContent = dados.clienteNome;
         document.getElementById("conf-whatsapp").textContent = formatarWhatsappExibicao(dados.whatsapp);
 
+        if (btnConfirmacaoWhatsapp) {
+            var textoResumo = "Olá! Agendamento confirmado (#" + dados.id + ")"
+                + (estabelecimentoNome ? " — " + estabelecimentoNome : "")
+                + "\nServiço: " + dados.servicoNome
+                + "\nProfissional: " + dados.profissionalNome
+                + "\nData: " + formatarDataBr(dados.inicio)
+                + " às " + extrairHora(dados.inicio) + "–" + extrairHora(dados.fim)
+                + "\nCliente: " + dados.clienteNome;
+            var baseWa = estabelecimentoWhatsappUrl || "https://wa.me/";
+            btnConfirmacaoWhatsapp.href = baseWa + "?text=" + encodeURIComponent(textoResumo);
+            if (btnConfirmacaoWhatsappTexto) {
+                btnConfirmacaoWhatsappTexto.textContent = estabelecimentoWhatsappUrl
+                    ? "Falar no WhatsApp"
+                    : "Enviar resumo no WhatsApp";
+            }
+        }
+
+        stepChips.forEach(function (chip) {
+            chip.classList.remove("is-active");
+            chip.classList.add("is-done");
+        });
+
         fluxoSection.hidden = true;
         confirmacaoWidget.hidden = false;
         window.scrollTo({ top: 0, behavior: "smooth" });
@@ -610,6 +651,27 @@
         dataInput.addEventListener("change", function () {
             selecionarData(dataInput.value, true);
         });
+    }
+
+    function atualizarBotoesCarrossel() {
+        if (!diasStrip || !btnDiasAnterior || !btnDiasProximo) {
+            return;
+        }
+        var maxScroll = diasStrip.scrollWidth - diasStrip.clientWidth;
+        btnDiasAnterior.disabled = diasStrip.scrollLeft <= 2;
+        btnDiasProximo.disabled = maxScroll <= 2 || diasStrip.scrollLeft >= maxScroll - 2;
+    }
+
+    if (diasStrip && btnDiasAnterior && btnDiasProximo) {
+        btnDiasAnterior.addEventListener("click", function () {
+            diasStrip.scrollBy({ left: -240, behavior: "smooth" });
+        });
+        btnDiasProximo.addEventListener("click", function () {
+            diasStrip.scrollBy({ left: 240, behavior: "smooth" });
+        });
+        diasStrip.addEventListener("scroll", atualizarBotoesCarrossel, { passive: true });
+        window.addEventListener("resize", atualizarBotoesCarrossel);
+        atualizarBotoesCarrossel();
     }
 
     if (inputWhatsapp) {

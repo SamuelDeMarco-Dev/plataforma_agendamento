@@ -33,6 +33,10 @@ public class ConfiguracaoForm {
     @NotBlank(message = "Informe o fuso horário")
     private String fusoHorario = "America/Sao_Paulo";
 
+    @Pattern(regexp = "^$|^#[0-9a-fA-F]{6}$",
+            message = "Informe uma cor hexadecimal válida (ex.: #9a4f3a)")
+    private String corDestaque;
+
     /**
      * Cria um formulário com valores padrão.
      */
@@ -53,6 +57,7 @@ public class ConfiguracaoForm {
         f.whatsapp = e.getWhatsapp();
         f.logoUrl = e.getLogoUrl();
         f.fusoHorario = e.getFusoHorario();
+        f.corDestaque = e.getCorDestaque();
         return f;
     }
 
@@ -180,5 +185,23 @@ public class ConfiguracaoForm {
      */
     public void setFusoHorario(String fusoHorario) {
         this.fusoHorario = fusoHorario;
+    }
+
+    /**
+     * Cor de destaque em hexadecimal.
+     *
+     * @return cor hexadecimal ou {@code null}
+     */
+    public String getCorDestaque() {
+        return corDestaque;
+    }
+
+    /**
+     * Define a cor de destaque em hexadecimal.
+     *
+     * @param corDestaque cor hexadecimal (ex.: {@code #9a4f3a})
+     */
+    public void setCorDestaque(String corDestaque) {
+        this.corDestaque = corDestaque;
     }
 }

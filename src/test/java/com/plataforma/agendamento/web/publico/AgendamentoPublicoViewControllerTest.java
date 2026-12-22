@@ -117,7 +117,9 @@ class AgendamentoPublicoViewControllerTest {
                 .andExpect(content().string(not(containsString("Inativa Silva"))))
                 .andExpect(content().string(not(containsString("ana.privado@ex.com"))))
                 .andExpect(content().string(not(containsString("bia.privado@ex.com"))))
-                .andExpect(content().string(containsString("/css/admin.css")))
+                .andExpect(content().string(not(containsString("/css/admin.css"))))
+                .andExpect(content().string(containsString("/css/tokens.css")))
+                .andExpect(content().string(containsString("/css/base.css")))
                 .andExpect(content().string(containsString("/css/agendar.css")))
                 .andExpect(content().string(containsString("/js/agendar.js")));
     }
@@ -188,9 +190,13 @@ class AgendamentoPublicoViewControllerTest {
 
     @Test
     void serveAssetsEstaticosPublicosSemAutenticacao() throws Exception {
-        mvc.perform(get("/css/admin.css"))
+        mvc.perform(get("/css/tokens.css"))
                 .andExpect(status().isOk())
-                .andExpect(content().string(containsString("admin-shell")));
+                .andExpect(content().string(containsString("--cor-destaque")));
+
+        mvc.perform(get("/css/base.css"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString(".ds-pagina")));
 
         mvc.perform(get("/css/agendar.css"))
                 .andExpect(status().isOk())

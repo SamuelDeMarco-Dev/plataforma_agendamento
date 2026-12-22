@@ -28,6 +28,15 @@ class AgendamentoPublicoE2ETest extends BaseE2ETest {
 
     @Test
     void fluxoPublicoCompletoMobileCriaAgendamentoERemoveSlotDisponivel() {
+        estabelecimentoService.atualizar(
+                "Studio Lumière",
+                "Beleza, unhas e cuidados estéticos com hora marcada.",
+                "Rua das Flores, 240 — Centro",
+                "(11) 99999-8888",
+                null,
+                "America/Sao_Paulo",
+                "#7b3f61");
+
         Servico manicure = servicoService.criar(
                 "Manicure Completa", "Cutilagem e esmaltação tradicional", 60, new BigDecimal("65.00"), true);
         ProfissionalResponse ana = profissionalService.criar(
@@ -40,6 +49,10 @@ class AgendamentoPublicoE2ETest extends BaseE2ETest {
             Page mobilePage = criarPagina(mobileContext);
             mobilePage.navigate(url("/agendar"));
 
+            assertThat(mobilePage.locator("body")).hasAttribute("style", java.util.regex.Pattern.compile(
+                    ".*--cor-destaque:#7b3f61.*"));
+            assertThat(mobilePage.locator(".agendar-brand-name")).hasText("Studio Lumière");
+            assertThat(mobilePage.locator(".agendar-brand-address")).containsText("Rua das Flores, 240");
             assertThat(mobilePage.locator("#titulo-agendar")).hasText("Agende seu horário");
             assertThat(mobilePage.locator("#btn-confirmar")).isDisabled();
 
@@ -68,8 +81,12 @@ class AgendamentoPublicoE2ETest extends BaseE2ETest {
             assertThat(mobilePage.locator("#conf-servico")).hasText("Manicure Completa");
             assertThat(mobilePage.locator("#conf-profissional")).hasText("Ana Paula");
             assertThat(mobilePage.locator("#conf-horario")).containsText("09:00");
+            assertThat(mobilePage.locator("#conf-endereco")).containsText("Rua das Flores, 240");
             assertThat(mobilePage.locator("#conf-cliente")).hasText("Maria Silva");
             assertThat(mobilePage.locator("#conf-whatsapp")).hasText("+55 (11) 98765-4321");
+            assertThat(mobilePage.locator("#btn-confirmacao-whatsapp")).isVisible();
+            assertThat(mobilePage.locator("#btn-confirmacao-whatsapp")).hasAttribute(
+                    "href", java.util.regex.Pattern.compile("^https://wa\\.me/5511999998888\\?text=.*Manicure.*"));
 
             List<Agendamento> agendamentos = agendamentoRepository.findAll();
             Assertions.assertThat(agendamentos).hasSize(1);
