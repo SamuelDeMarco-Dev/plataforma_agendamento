@@ -98,6 +98,17 @@ public class AdminDashboardController {
         model.addAttribute("totalProfissionaisAtivos",
                 profissionais.stream().filter(ProfissionalResponse::ativo).count());
         model.addAttribute("totalProfissionais", profissionais.size());
+        boolean temServico = servicos.stream().anyMatch(Servico::isAtivo);
+        boolean temProfissional = profissionais.stream().anyMatch(ProfissionalResponse::ativo);
+        boolean temVinculo = profissionais.stream()
+                .anyMatch(p -> p.ativo() && !p.servicoIds().isEmpty());
+        boolean temHorarios = profissionais.stream()
+                .anyMatch(p -> p.ativo() && !profissionalService.listarHorarios(p.id()).isEmpty());
+        model.addAttribute("checklistServico", temServico);
+        model.addAttribute("checklistProfissional", temProfissional);
+        model.addAttribute("checklistVinculo", temVinculo);
+        model.addAttribute("checklistHorarios", temHorarios);
+        model.addAttribute("checklistCompleto", temServico && temProfissional && temVinculo && temHorarios);
         return "admin/dashboard";
     }
 }

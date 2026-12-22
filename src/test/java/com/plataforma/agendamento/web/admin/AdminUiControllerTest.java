@@ -176,6 +176,19 @@ class AdminUiControllerTest {
     }
 
     @Test
+    void dashboardMostraChecklistQuandoFaltaConfiguracao() throws Exception {
+        Servico servico = servicoService.criar("Combo", "pé e mão", 60, new BigDecimal("50.00"), true);
+        profissionalService.criar(new ProfissionalRequest("Ana", "ana.chk@studio.com", true,
+                Set.of(servico.getId())));
+
+        mvc.perform(get("/admin").with(oauth2Login().authorities(new SimpleGrantedAuthority("ROLE_ADMIN"))))
+                .andExpect(status().isOk())
+                .andExpect(model().attribute("checklistHorarios", false))
+                .andExpect(model().attribute("checklistVinculo", true))
+                .andExpect(content().string(containsString("Configuração inicial")));
+    }
+
+    @Test
     @WithMockUser(roles = "ADMIN")
     void crudServicosCompletoETratamentoDeErros() throws Exception {
         mvc.perform(get("/admin/servicos"))
@@ -327,6 +340,18 @@ class AdminUiControllerTest {
                 .andExpect(redirectedUrl("/admin/profissionais/" + prof.id() + "/horarios"))
                 .andExpect(flash().attributeExists("sucesso"));
 
+        // Vários dias de uma vez (ter-qui)
+        mvc.perform(post("/admin/profissionais/{id}/horarios", prof.id()).with(csrf())
+                        .param("dias", "TUESDAY", "WEDNESDAY", "THURSDAY")
+                        .param("inicio", "08:00")
+                        .param("fim", "18:00"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(flash().attributeExists("sucesso"));
+        org.assertj.core.api.Assertions.assertThat(profissionalService.listarHorarios(prof.id())).hasSize(4);
+        mvc.perform(get("/admin/profissionais/{id}/horarios", prof.id()))
+                .andExpect(status().isOk())
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("name=\"dias\"")));
+
         // Sobreposição
         mvc.perform(post("/admin/profissionais/{id}/horarios", prof.id()).with(csrf())
                         .param("diaSemana", DayOfWeek.MONDAY.name())
@@ -337,7 +362,7 @@ class AdminUiControllerTest {
 
         // Validação vazia de horário
         mvc.perform(post("/admin/profissionais/{id}/horarios", prof.id()).with(csrf())
-                        .param("diaSemana", DayOfWeek.TUESDAY.name()))
+                        .param("dias", DayOfWeek.FRIDAY.name()))
                 .andExpect(status().isOk())
                 .andExpect(model().attributeHasFieldErrors("horarioForm", "inicio", "fim"));
 
@@ -607,7 +632,7 @@ class AdminUiControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("1 profissional")))
                 .andExpect(content().string(not(containsString("1 profissionais"))))
-                .andExpect(content().string(containsString("1 faixa · Configurar")));
+                .andExpect(content().string(containsString("1 faixa · Horários de atendimento")));
 
         mvc.perform(get("/admin/profissionais/{id}/horarios", prof.id()))
                 .andExpect(status().isOk())

@@ -127,10 +127,12 @@ class AdminE2ETest extends BaseE2ETest {
         assertThat(page.locator(".alert-success")).containsText("Profissional cadastrado");
         assertThat(page.locator("table.data-table")).containsText("Beatriz Costa");
 
-        page.locator("table.data-table a", new Page.LocatorOptions().setHasText("Configurar")).first().click();
+        page.locator("table.data-table a", new Page.LocatorOptions().setHasText("Horários de atendimento"))
+                .first().click();
         page.waitForURL("**/horarios");
 
-        page.locator("#diaSemana").selectOption(amanha.getDayOfWeek().name());
+        page.locator("input[name='dias']").all().forEach(c -> c.uncheck());
+        page.locator("input[name='dias'][value='" + amanha.getDayOfWeek().name() + "']").check();
         page.locator("#inicio").fill("09:00");
         page.locator("#fim").fill("18:00");
         page.getByRole(AriaRole.BUTTON, new Page.GetByRoleOptions().setName("Adicionar horário")).click();

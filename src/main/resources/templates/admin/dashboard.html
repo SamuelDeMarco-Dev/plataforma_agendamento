@@ -17,6 +17,23 @@
 
     <div th:replace="~{admin/fragments :: alertas}"></div>
 
+    <section class="widget" id="checklist-inicial" th:unless="${checklistCompleto}"
+             aria-labelledby="titulo-checklist" style="margin-bottom: 16px;">
+        <div class="widget-head">
+            <h2 class="widget-title" id="titulo-checklist">Configuração inicial: faltam passos para aparecerem horários em /agendar</h2>
+        </div>
+        <ol class="item-list">
+            <li class="item-row"><span th:text="${checklistServico ? '✅' : '⬜'} + ' 1. Cadastrar um serviço'"></span>
+                <a class="btn btn-secondary btn-sm" th:href="@{/admin/servicos}">Serviços</a></li>
+            <li class="item-row"><span th:text="${checklistProfissional ? '✅' : '⬜'} + ' 2. Cadastrar um profissional'"></span>
+                <a class="btn btn-secondary btn-sm" th:href="@{/admin/profissionais}">Profissionais</a></li>
+            <li class="item-row"><span th:text="${checklistVinculo ? '✅' : '⬜'} + ' 3. Vincular serviços ao profissional'"></span>
+                <a class="btn btn-secondary btn-sm" th:href="@{/admin/profissionais}">Editar profissional</a></li>
+            <li class="item-row"><span th:text="${checklistHorarios ? '✅' : '⬜'} + ' 4. Definir os horários de atendimento'"></span>
+                <a class="btn btn-secondary btn-sm" th:href="@{/admin/profissionais}">Horários de atendimento</a></li>
+        </ol>
+    </section>
+
     <section class="bento-grid" aria-label="Widgets do painel">
         <!-- Widget 1: Resumo do Dia (Hero Apple Blue) -->
         <article class="widget widget-interactive widget-hero-blue span-4">
