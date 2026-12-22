@@ -58,7 +58,7 @@ O login é feito com **Google SSO** (OAuth2/OIDC, sessão). Rotas `/api/**` exig
 |---|---|
 | `GOOGLE_CLIENT_ID` | ID do cliente OAuth criado no Google Cloud |
 | `GOOGLE_CLIENT_SECRET` | Segredo do cliente OAuth |
-| `ADMIN_EMAILS` | E-mails (separados por vírgula) que recebem o papel `ADMIN` no login |
+| `ADMIN_EMAILS` | E-mails adicionais (separados por vírgula) com papel `ADMIN`. Sem nenhum admin cadastrado, o primeiro login Google vira o dono; depois ele gerencia administradores em `/admin/configuracoes` |
 
 **Como criar as credenciais no Google Cloud:**
 

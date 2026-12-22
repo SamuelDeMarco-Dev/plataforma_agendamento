@@ -1,0 +1,138 @@
+package com.plataforma.agendamento.domain.estabelecimento;
+
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.Id;
+import jakarta.persistence.Table;
+
+/**
+ * Configurações do estabelecimento (registro único, {@code id = 1}).
+ */
+@Entity
+@Table(name = "estabelecimento")
+public class Estabelecimento {
+
+    /** Identificador do registro único. */
+    public static final long ID_UNICO = 1L;
+
+    @Id
+    private Long id = ID_UNICO;
+
+    @Column(nullable = false, length = 120)
+    private String nome;
+
+    @Column(length = 500)
+    private String descricao;
+
+    @Column(length = 200)
+    private String endereco;
+
+    @Column(length = 20)
+    private String whatsapp;
+
+    @Column(name = "logo_url", length = 500)
+    private String logoUrl;
+
+    @Column(name = "fuso_horario", nullable = false, length = 60)
+    private String fusoHorario;
+
+    /**
+     * Construtor exigido pelo JPA.
+     */
+    protected Estabelecimento() {
+    }
+
+    /**
+     * Cria o estabelecimento com valores padrão.
+     *
+     * @param nome nome de exibição
+     * @param fusoHorario identificador do fuso horário
+     */
+    public Estabelecimento(String nome, String fusoHorario) {
+        this.nome = nome;
+        this.fusoHorario = fusoHorario;
+    }
+
+    /**
+     * Atualiza todos os dados editáveis.
+     *
+     * @param nome nome
+     * @param descricao descrição (opcional)
+     * @param endereco endereço (opcional)
+     * @param whatsapp WhatsApp de contato (opcional)
+     * @param logoUrl URL do logo (opcional)
+     * @param fusoHorario fuso horário
+     */
+    public void atualizar(String nome, String descricao, String endereco, String whatsapp, String logoUrl,
+            String fusoHorario) {
+        this.nome = nome;
+        this.descricao = descricao;
+        this.endereco = endereco;
+        this.whatsapp = whatsapp;
+        this.logoUrl = logoUrl;
+        this.fusoHorario = fusoHorario;
+    }
+
+    /**
+     * Identificador.
+     *
+     * @return id
+     */
+    public Long getId() {
+        return id;
+    }
+
+    /**
+     * Nome.
+     *
+     * @return nome
+     */
+    public String getNome() {
+        return nome;
+    }
+
+    /**
+     * Descrição.
+     *
+     * @return descrição ou {@code null}
+     */
+    public String getDescricao() {
+        return descricao;
+    }
+
+    /**
+     * Endereço.
+     *
+     * @return endereço ou {@code null}
+     */
+    public String getEndereco() {
+        return endereco;
+    }
+
+    /**
+     * WhatsApp de contato.
+     *
+     * @return número ou {@code null}
+     */
+    public String getWhatsapp() {
+        return whatsapp;
+    }
+
+    /**
+     * URL do logo.
+     *
+     * @return URL ou {@code null}
+     */
+    public String getLogoUrl() {
+        return logoUrl;
+    }
+
+    /**
+     * Fuso horário.
+     *
+     * @return identificador do fuso (ex.: {@code America/Sao_Paulo})
+     */
+    public String getFusoHorario() {
+        return fusoHorario;
+    }
+}

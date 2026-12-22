@@ -20,7 +20,9 @@
                     <line x1="3" y1="10" x2="21" y2="10"></line>
                 </svg>
             </span>
-            <span>Agenda</span>
+            <img th:if="${estabelecimento != null and estabelecimento.logoUrl != null}"
+                 th:src="${estabelecimento.logoUrl}" alt="" height="28" style="max-width: 120px; object-fit: contain;">
+            <span th:text="${estabelecimento != null} ? ${estabelecimento.nome} : 'Agenda'">Agenda</span>
         </a>
         <span class="topbar-pill">Agendamento online</span>
     </div>
@@ -31,6 +33,14 @@
       th:attr="data-hoje=${hoje},data-data-inicial=${dataSelecionada},data-servico-inicial=${servicoSelecionadoId},data-profissional-inicial=${profissionalSelecionadoId}">
 
     <section class="hero-card" aria-labelledby="titulo-agendar">
+        <div th:if="${estabelecimento != null and (estabelecimento.descricao != null or estabelecimento.endereco != null or estabelecimento.whatsapp != null)}"
+             id="estabelecimento-info" class="item-sub">
+            <p th:if="${estabelecimento.descricao != null}" th:text="${estabelecimento.descricao}">Descrição</p>
+            <p th:if="${estabelecimento.endereco != null}" th:text="${estabelecimento.endereco}">Endereço</p>
+            <p th:if="${estabelecimento.whatsapp != null}">WhatsApp:
+                <a th:href="'https://wa.me/' + ${#strings.replace(#strings.replace(#strings.replace(#strings.replace(estabelecimento.whatsapp, '+', ''), ' ', ''), '-', ''), '(', '')}"
+                   th:text="${estabelecimento.whatsapp}" rel="noopener">(11) 99999-9999</a></p>
+        </div>
         <span class="hero-eyebrow">Rápido e sem cadastro</span>
         <h1 id="titulo-agendar" class="hero-title">Agende seu horário</h1>
         <p class="hero-subtitle">Escolha o serviço, o dia e o horário livre. Informe seu nome e WhatsApp para confirmar na hora.</p>

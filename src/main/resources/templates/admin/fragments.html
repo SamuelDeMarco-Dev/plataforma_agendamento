@@ -33,6 +33,9 @@
             <a class="nav-pill" th:href="@{/admin/bloqueios}"
                th:classappend="${abaAtiva == 'bloqueios'} ? ' active'"
                th:attr="aria-current=${abaAtiva == 'bloqueios'} ? 'page'">Bloqueios</a>
+            <a class="nav-pill" th:href="@{/admin/configuracoes}"
+               th:classappend="${abaAtiva == 'configuracoes'} ? ' active'"
+               th:attr="aria-current=${abaAtiva == 'configuracoes'} ? 'page'">Configurações</a>
         </nav>
 
         <div class="topbar-user">

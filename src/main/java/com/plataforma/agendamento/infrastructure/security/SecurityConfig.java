@@ -79,7 +79,7 @@ public class SecurityConfig {
                         .anyRequest().permitAll())
                 .oauth2Login(oauth -> oauth
                         .loginPage("/login")
-                        .defaultSuccessUrl("/admin", false)
+                        .defaultSuccessUrl("/admin", true)
                         .userInfoEndpoint(u -> u.oidcUserService(oidcService)))
                 .logout(logout -> logout.logoutSuccessUrl("/login?logout"))
                 .headers(headers -> headers
@@ -110,7 +110,7 @@ public class SecurityConfig {
         if (devLogin.getIfAvailable() != null) {
             http.userDetailsService(devUsers.getObject())
                     .formLogin(form -> form.loginPage("/login").loginProcessingUrl("/login")
-                            .defaultSuccessUrl("/admin", false).failureUrl("/login?error"));
+                            .defaultSuccessUrl("/admin", true).failureUrl("/login?error"));
         }
         return http.build();
     }
