@@ -1,0 +1,149 @@
+name: Monitoramento
+
+# Verifica a disponibilidade de produção a cada 15 minutos e gerencia issues com a label
+# "incidente": abre na primeira falha, comenta enquanto persistir e fecha ao normalizar.
+on:
+  schedule:
+    - cron: '*/15 * * * *'
+  workflow_dispatch:
+
+permissions:
+  issues: write
+
+concurrency:
+  group: monitoramento-producao
+  cancel-in-progress: false
+
+env:
+  HEALTH_URL: https://agenda.chimbadev.tech/actuator/health
+  INCIDENT_LABEL: incidente
+  INCIDENT_TITLE: 'Incidente: aplicação indisponível em https://agenda.chimbadev.tech'
+
+jobs:
+  healthcheck:
+    name: healthcheck
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Verificar health check e gerenciar incidente
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          set -euo pipefail
+
+          body_file=$(mktemp)
+          err_file=$(mktemp)
+          msg_file=$(mktemp)
+          trap 'rm -f "$body_file" "$err_file" "$msg_file"' EXIT
+
+          healthy=false
+          http_code="000"
+          app_status=""
+          curl_err=""
+          tentativas=3
+
+          for tentativa in $(seq 1 "$tentativas"); do
+            : > "$body_file"
+            : > "$err_file"
+
+            set +e
+            http_code=$(curl --silent --show-error --connect-timeout 10 --max-time 15 \
+              --output "$body_file" --write-out '%{http_code}' "$HEALTH_URL" 2>"$err_file")
+            curl_rc=$?
+            set -e
+
+            if [ -z "$http_code" ]; then
+              http_code="000"
+            fi
+            curl_err=$(head -c 500 "$err_file" | tr -d '\000')
+            app_status=$(jq -r '.status // empty' "$body_file" 2>/dev/null || true)
+
+            if [ "$curl_rc" -eq 0 ] && [ "$http_code" = "200" ] && [ "$app_status" = "UP" ]; then
+              healthy=true
+              echo "Health check OK (tentativa ${tentativa}/${tentativas}): HTTP ${http_code}, status=${app_status}"
+              break
+            fi
+
+            echo "Health check falhou (tentativa ${tentativa}/${tentativas}): rc=${curl_rc}, HTTP ${http_code}, status=${app_status:-indefinido}, erro=${curl_err:-nenhum}" >&2
+            if [ "$tentativa" -lt "$tentativas" ]; then
+              sleep 10
+            fi
+          done
+
+          timestamp=$(date -u '+%Y-%m-%dT%H:%M:%SZ')
+          open_issues=$(gh issue list --state open --label "$INCIDENT_LABEL" --limit 100 --json number --jq '.[].number')
+
+          if [ "$healthy" = "true" ]; then
+            if [ -n "$open_issues" ]; then
+              cat > "$msg_file" <<EOF
+          Serviço normalizado em \`${timestamp}\`.
+
+          - **URL:** ${HEALTH_URL}
+          - **HTTP:** \`${http_code}\`
+          - **Status:** \`${app_status}\`
+          - **Execução:** ${RUN_URL}
+          EOF
+              for issue_num in $open_issues; do
+                gh issue comment "$issue_num" --body-file "$msg_file"
+                gh issue close "$issue_num" --reason completed
+                echo "Incidente #${issue_num} fechado após normalização."
+              done
+            else
+              echo "Serviço saudável e nenhum incidente aberto."
+            fi
+            exit 0
+          fi
+
+          if ! gh label list --search "$INCIDENT_LABEL" --limit 100 --json name --jq '.[].name' | grep -qx "$INCIDENT_LABEL"; then
+            gh label create "$INCIDENT_LABEL" \
+              --color "d93f0b" \
+              --description "Indisponibilidade detectada pelo monitoramento automático"
+          fi
+
+          detalhe=$(head -c 500 "$body_file" | tr -d '\000')
+          if [ -z "$detalhe" ]; then
+            detalhe="${curl_err:-sem resposta}"
+          fi
+
+          existing_issue=$(printf '%s\n' "$open_issues" | head -n 1)
+
+          if [ -n "$existing_issue" ]; then
+            cat > "$msg_file" <<EOF
+          Falha persistente detectada em \`${timestamp}\` (após ${tentativas} tentativas).
+
+          - **URL:** ${HEALTH_URL}
+          - **HTTP:** \`${http_code}\`
+          - **Status:** \`${app_status:-indefinido}\`
+          - **Execução:** ${RUN_URL}
+
+          ~~~~text
+          ${detalhe}
+          ~~~~
+          EOF
+            gh issue comment "$existing_issue" --body-file "$msg_file"
+            echo "Incidente #${existing_issue} atualizado."
+          else
+            cat > "$msg_file" <<EOF
+          O monitoramento automático detectou falha no health check de produção em \`${timestamp}\` (após ${tentativas} tentativas).
+
+          - **URL:** ${HEALTH_URL}
+          - **HTTP:** \`${http_code}\`
+          - **Status:** \`${app_status:-indefinido}\`
+          - **Execução:** ${RUN_URL}
+
+          ~~~~text
+          ${detalhe}
+          ~~~~
+
+          Esta issue será atualizada a cada verificação enquanto a falha persistir e fechada automaticamente quando o serviço normalizar.
+          EOF
+            gh issue create \
+              --title "$INCIDENT_TITLE" \
+              --label "$INCIDENT_LABEL" \
+              --body-file "$msg_file"
+            echo "Nova issue de incidente aberta."
+          fi
+
+          exit 1
