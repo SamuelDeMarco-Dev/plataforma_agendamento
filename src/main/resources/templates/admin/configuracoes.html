@@ -1,95 +1,147 @@
 <!DOCTYPE html>
 <html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{admin/fragments :: head('Configurações')}"></head>
-<body>
-<header th:replace="~{admin/fragments :: topbar(${abaAtiva})}"></header>
+<body class="ds-pagina">
+<div class="admin-shell">
+    <aside th:replace="~{admin/fragments :: navegacao(${abaAtiva})}"></aside>
 
-<main class="page" id="conteudo">
-    <div class="page-header">
-        <div>
-            <p class="page-kicker">Estabelecimento</p>
-            <h1 class="page-title">Configurações</h1>
-            <p class="page-subtitle">Dados exibidos no topo da página de agendamento e quem pode administrar o painel.</p>
-        </div>
-    </div>
-
-    <div th:replace="~{admin/fragments :: alertas}"></div>
-
-    <section class="bento-grid">
-        <article class="widget span-6">
-            <div class="widget-head"><h2 class="widget-title">Dados do estabelecimento</h2></div>
-            <form th:object="${form}" th:action="@{/admin/configuracoes}" method="post" class="form-grid">
-                <div class="field field-full">
-                    <label for="nome">Nome</label>
-                    <input id="nome" type="text" class="input" th:field="*{nome}" required maxlength="120">
-                    <span class="field-error" th:if="${#fields.hasErrors('nome')}" th:errors="*{nome}"></span>
+    <div class="admin-content-wrap">
+        <main class="admin-main" id="conteudo">
+            <div class="admin-header">
+                <div>
+                    <p class="admin-kicker">Estabelecimento</p>
+                    <h1 class="admin-title">Configurações</h1>
+                    <p class="admin-subtitle">Dados exibidos no topo da página de agendamento e quem pode administrar o painel.</p>
                 </div>
-                <div class="field field-full">
-                    <label for="descricao">Descrição</label>
-                    <textarea id="descricao" class="textarea" th:field="*{descricao}" maxlength="500"></textarea>
-                    <span class="field-error" th:if="${#fields.hasErrors('descricao')}" th:errors="*{descricao}"></span>
-                </div>
-                <div class="field field-full">
-                    <label for="endereco">Endereço</label>
-                    <input id="endereco" type="text" class="input" th:field="*{endereco}" maxlength="200">
-                    <span class="field-error" th:if="${#fields.hasErrors('endereco')}" th:errors="*{endereco}"></span>
-                </div>
-                <div class="field">
-                    <label for="whatsapp">WhatsApp de contato</label>
-                    <input id="whatsapp" type="text" class="input" th:field="*{whatsapp}" placeholder="+55 11 99999-9999" maxlength="20">
-                    <span class="field-error" th:if="${#fields.hasErrors('whatsapp')}" th:errors="*{whatsapp}"></span>
-                </div>
-                <div class="field">
-                    <label for="fusoHorario">Fuso horário</label>
-                    <input id="fusoHorario" type="text" class="input" th:field="*{fusoHorario}" required maxlength="60">
-                    <span class="field-error" th:if="${#fields.hasErrors('fusoHorario')}" th:errors="*{fusoHorario}"></span>
-                    <span class="field-error" th:if="${#fields.hasErrors('fusoValido')}" th:errors="*{fusoValido}"></span>
-                </div>
-                <div class="field field-full">
-                    <label for="logoUrl">Logo (URL)</label>
-                    <input id="logoUrl" type="url" class="input" th:field="*{logoUrl}" placeholder="https://..." maxlength="500">
-                    <span class="field-error" th:if="${#fields.hasErrors('logoUrl')}" th:errors="*{logoUrl}"></span>
-                </div>
-                <div class="field field-full form-actions">
-                    <button type="submit" class="btn btn-primary">Salvar configurações</button>
-                </div>
-            </form>
-        </article>
-
-        <article class="widget span-6">
-            <div class="widget-head"><h2 class="widget-title">Administradores</h2></div>
-            <form th:action="@{/admin/configuracoes/administradores}" method="post" class="form-grid">
-                <div class="field field-full">
-                    <label for="email">E-mail Google do novo administrador</label>
-                    <input id="email" name="email" type="email" class="input" required maxlength="160" placeholder="pessoa@exemplo.com">
-                </div>
-                <div class="field field-full form-actions">
-                    <button type="submit" class="btn btn-primary">Adicionar administrador</button>
-                </div>
-            </form>
-            <div class="table-wrap">
-                <table class="data-table">
-                    <thead><tr><th>E-mail</th><th>Nome</th><th>Ações</th></tr></thead>
-                    <tbody>
-                    <tr th:each="a : ${admins}">
-                        <td data-label="E-mail">
-                            <strong th:text="${a.email}">email</strong>
-                            <span class="badge badge-blue" th:if="${a.dono}">Dono</span>
-                        </td>
-                        <td data-label="Nome" th:text="${a.nome != null} ? ${a.nome} : '—'">Nome</td>
-                        <td data-label="Ações">
-                            <form th:if="${!a.dono and a.email != emailAtual}"
-                                  th:action="@{/admin/configuracoes/administradores/{id}/remover(id=${a.id})}" method="post">
-                                <button type="submit" class="btn btn-secondary btn-sm">Remover</button>
-                            </form>
-                        </td>
-                    </tr>
-                    </tbody>
-                </table>
             </div>
-        </article>
-    </section>
-</main>
-<footer th:replace="~{admin/fragments :: footer}"></footer>
+
+            <div th:replace="~{admin/fragments :: alertas}"></div>
+
+            <section class="admin-grid">
+                <article class="ds-card admin-card span-6">
+                    <div class="admin-card-head">
+                        <h2 class="admin-card-title">Dados do estabelecimento</h2>
+                    </div>
+                    <form th:object="${form}" th:action="@{/admin/configuracoes}" method="post" class="admin-form-grid">
+                        <div class="ds-alerta ds-alerta-erro admin-field-full" role="alert" th:if="${#fields.hasAnyErrors()}" style="margin-bottom: 0;">
+                            Corrija os campos destacados abaixo antes de continuar.
+                        </div>
+
+                        <div class="ds-campo admin-field-full">
+                            <label class="ds-rotulo" for="nome">Nome</label>
+                            <input id="nome" type="text" class="ds-input" th:field="*{nome}"
+                                   th:classappend="${#fields.hasErrors('nome')} ? ' is-invalid'"
+                                   th:attr="aria-invalid=${#fields.hasErrors('nome')} ? 'true'"
+                                   required maxlength="120">
+                            <span class="ds-erro" th:if="${#fields.hasErrors('nome')}" th:errors="*{nome}"></span>
+                        </div>
+
+                        <div class="ds-campo admin-field-full">
+                            <label class="ds-rotulo" for="descricao">Descrição</label>
+                            <textarea id="descricao" class="ds-textarea admin-textarea" th:field="*{descricao}"
+                                      th:classappend="${#fields.hasErrors('descricao')} ? ' is-invalid'"
+                                      th:attr="aria-invalid=${#fields.hasErrors('descricao')} ? 'true'"
+                                      maxlength="500"></textarea>
+                            <span class="ds-erro" th:if="${#fields.hasErrors('descricao')}" th:errors="*{descricao}"></span>
+                        </div>
+
+                        <div class="ds-campo admin-field-full">
+                            <label class="ds-rotulo" for="endereco">Endereço</label>
+                            <input id="endereco" type="text" class="ds-input" th:field="*{endereco}"
+                                   th:classappend="${#fields.hasErrors('endereco')} ? ' is-invalid'"
+                                   th:attr="aria-invalid=${#fields.hasErrors('endereco')} ? 'true'"
+                                   maxlength="200">
+                            <span class="ds-erro" th:if="${#fields.hasErrors('endereco')}" th:errors="*{endereco}"></span>
+                        </div>
+
+                        <div class="ds-campo">
+                            <label class="ds-rotulo" for="whatsapp">WhatsApp de contato</label>
+                            <input id="whatsapp" type="text" class="ds-input" th:field="*{whatsapp}"
+                                   th:classappend="${#fields.hasErrors('whatsapp')} ? ' is-invalid'"
+                                   th:attr="aria-invalid=${#fields.hasErrors('whatsapp')} ? 'true'"
+                                   placeholder="+55 11 99999-9999" maxlength="20">
+                            <span class="ds-erro" th:if="${#fields.hasErrors('whatsapp')}" th:errors="*{whatsapp}"></span>
+                        </div>
+
+                        <div class="ds-campo">
+                            <label class="ds-rotulo" for="fusoHorario">Fuso horário</label>
+                            <input id="fusoHorario" type="text" class="ds-input" th:field="*{fusoHorario}"
+                                   th:classappend="${#fields.hasErrors('fusoHorario') or #fields.hasErrors('fusoValido')} ? ' is-invalid'"
+                                   th:attr="aria-invalid=${#fields.hasErrors('fusoHorario') or #fields.hasErrors('fusoValido')} ? 'true'"
+                                   required maxlength="60">
+                            <span class="ds-erro" th:if="${#fields.hasErrors('fusoHorario')}" th:errors="*{fusoHorario}"></span>
+                            <span class="ds-erro" th:if="${#fields.hasErrors('fusoValido')}" th:errors="*{fusoValido}"></span>
+                        </div>
+
+                        <div class="ds-campo admin-field-full">
+                            <label class="ds-rotulo" for="logoUrl">Logo (URL)</label>
+                            <input id="logoUrl" type="url" class="ds-input" th:field="*{logoUrl}"
+                                   th:classappend="${#fields.hasErrors('logoUrl')} ? ' is-invalid'"
+                                   th:attr="aria-invalid=${#fields.hasErrors('logoUrl')} ? 'true'"
+                                   placeholder="https://..." maxlength="500">
+                            <span class="ds-ajuda">Exibido na barra do painel e na página pública de agendamento.</span>
+                            <span class="ds-erro" th:if="${#fields.hasErrors('logoUrl')}" th:errors="*{logoUrl}"></span>
+                        </div>
+
+                        <div class="admin-field-full admin-form-actions">
+                            <button type="submit" class="ds-btn ds-btn-primario">Salvar configurações</button>
+                        </div>
+                    </form>
+                </article>
+
+                <article class="ds-card admin-card span-6">
+                    <div class="admin-card-head">
+                        <h2 class="admin-card-title">Administradores</h2>
+                        <span class="ds-badge ds-badge-neutro" th:text="${@adminFmt.contagem(#lists.size(admins), 'conta', 'contas')}">0 contas</span>
+                    </div>
+                    <form th:action="@{/admin/configuracoes/administradores}" method="post" class="admin-form-grid">
+                        <div class="ds-campo admin-field-full">
+                            <label class="ds-rotulo" for="email">E-mail Google do novo administrador</label>
+                            <input id="email" name="email" type="email" class="ds-input" required maxlength="160" placeholder="pessoa@exemplo.com">
+                        </div>
+                        <div class="admin-field-full admin-form-actions">
+                            <button type="submit" class="ds-btn ds-btn-primario">Adicionar administrador</button>
+                        </div>
+                    </form>
+
+                    <th:block th:if="${#lists.isEmpty(admins)}">
+                        <div th:replace="~{admin/fragments :: vazio('equipe', 'Nenhum administrador cadastrado', 'Adicione um e-mail Google acima para conceder acesso ao painel.')}"></div>
+                    </th:block>
+
+                    <div class="ds-tabela-wrap" th:unless="${#lists.isEmpty(admins)}">
+                        <table class="ds-tabela">
+                            <thead>
+                            <tr>
+                                <th scope="col">E-mail</th>
+                                <th scope="col">Nome</th>
+                                <th scope="col">Ações</th>
+                            </tr>
+                            </thead>
+                            <tbody>
+                            <tr th:each="a : ${admins}">
+                                <td data-label="E-mail">
+                                    <div class="admin-actions">
+                                        <strong th:text="${a.email}">email</strong>
+                                        <span class="ds-badge ds-badge-destaque" th:if="${a.dono}">Dono</span>
+                                    </div>
+                                </td>
+                                <td data-label="Nome" th:text="${a.nome != null} ? ${a.nome} : '—'">Nome</td>
+                                <td data-label="Ações">
+                                    <form class="admin-inline-form" th:if="${!a.dono and a.email != emailAtual}"
+                                          th:action="@{/admin/configuracoes/administradores/{id}/remover(id=${a.id})}" method="post">
+                                        <button type="submit" class="ds-btn admin-btn-perigo-suave admin-btn-sm">Remover</button>
+                                    </form>
+                                </td>
+                            </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </article>
+            </section>
+        </main>
+
+        <footer th:replace="~{admin/fragments :: footer}"></footer>
+    </div>
+</div>
 </body>
 </html>

@@ -43,7 +43,7 @@ class AdminE2ETest extends BaseE2ETest {
         interceptarLoginGoogle(page, "admin@ex.com", "Admin Não Verificado", false);
         page.locator("a.btn-google").click();
         page.waitForURL("**/login?error");
-        assertThat(page.locator(".alert-error")).containsText("Não foi possível concluir o login");
+        assertThat(page.locator(".ds-alerta-erro")).containsText("Não foi possível concluir o login");
 
         // 3. Com um dono já registrado, usuário sem papel ADMIN -> 403 /acesso-negado e logout com CSRF
         usuarioRepository.save(new com.plataforma.agendamento.domain.usuario.Usuario(
@@ -54,7 +54,7 @@ class AdminE2ETest extends BaseE2ETest {
             clientePage.navigate(url("/login"));
             clientePage.locator("a.btn-google").click();
 
-            assertThat(clientePage.locator(".badge-red")).containsText("403");
+            assertThat(clientePage.locator(".ds-badge-erro")).containsText("403");
             assertThat(clientePage.locator("h1")).hasText("Permissão necessária");
             Assertions.assertThat(usuarioRepository.findByEmail("cliente@ex.com"))
                     .get()
@@ -64,13 +64,16 @@ class AdminE2ETest extends BaseE2ETest {
             clientePage.getByRole(AriaRole.BUTTON, new Page.GetByRoleOptions().setName("Sair e trocar de conta"))
                     .click();
             clientePage.waitForURL("**/login?logout");
-            assertThat(clientePage.locator(".alert-info")).containsText("Sessão encerrada com segurança");
+            assertThat(clientePage.locator(".admin-alerta-info")).containsText("Sessão encerrada com segurança");
         }
 
         // 4. Administrador válido (admin@ex.com) entra no painel e pode sair
         autenticarViaTelaLogin(page, "admin@ex.com", "Clara Admin");
-        assertThat(page.locator("h1.page-title")).hasText("Visão Geral");
-        assertThat(page.locator(".user-chip-name")).hasText("Clara Admin");
+        assertThat(page.locator("h1.admin-title")).hasText("Visão Geral");
+        assertThat(page.locator(".admin-user-name")).hasText("Clara Admin");
+        // No desktop, a navegação fica lateral à esquerda do conteúdo principal
+        Assertions.assertThat(page.locator(".admin-sidebar").boundingBox().x)
+                .isLessThan(page.locator("main.admin-main").boundingBox().x);
         Assertions.assertThat(usuarioRepository.findByEmail("admin@ex.com"))
                 .get()
                 .extracting(u -> u.getPapel())
@@ -82,7 +85,7 @@ class AdminE2ETest extends BaseE2ETest {
 
         page.getByRole(AriaRole.BUTTON, new Page.GetByRoleOptions().setName("Sair")).click();
         page.waitForURL("**/login?logout");
-        assertThat(page.locator(".alert-info")).containsText("Sessão encerrada com segurança");
+        assertThat(page.locator(".admin-alerta-info")).containsText("Sessão encerrada com segurança");
 
         // Após logout, /admin volta a exigir login
         page.navigate(url("/admin"));
@@ -95,8 +98,9 @@ class AdminE2ETest extends BaseE2ETest {
         LocalDate amanha = LocalDate.now(java.time.ZoneId.of("America/Sao_Paulo")).plusDays(1);
 
         // 1. Serviços: cadastrar e editar valor
-        page.locator(".nav-pill", new Page.LocatorOptions().setHasText("Serviços")).click();
+        page.locator(".admin-nav-link", new Page.LocatorOptions().setHasText("Serviços")).click();
         page.waitForURL("**/admin/servicos");
+        assertThat(page.locator(".admin-empty-ilustracao svg")).isVisible();
 
         page.locator("#nome").fill("Pedicure Spa");
         page.locator("#descricao").fill("Esfoliação, hidratação e esmaltação");
@@ -104,30 +108,30 @@ class AdminE2ETest extends BaseE2ETest {
         page.locator("#preco").fill("80.00");
         page.getByRole(AriaRole.BUTTON, new Page.GetByRoleOptions().setName("Cadastrar serviço")).click();
 
-        assertThat(page.locator(".alert-success")).containsText("Serviço cadastrado com sucesso");
-        assertThat(page.locator("table.data-table")).containsText("Pedicure Spa");
+        assertThat(page.locator(".ds-alerta-sucesso")).containsText("Serviço cadastrado com sucesso");
+        assertThat(page.locator("table.ds-tabela")).containsText("Pedicure Spa");
 
-        page.locator("table.data-table a", new Page.LocatorOptions().setHasText("Editar")).first().click();
+        page.locator("table.ds-tabela a", new Page.LocatorOptions().setHasText("Editar")).first().click();
         page.locator("#preco").fill("85.00");
         page.getByRole(AriaRole.BUTTON, new Page.GetByRoleOptions().setName("Salvar alterações")).click();
 
-        assertThat(page.locator(".alert-success")).containsText("Serviço atualizado com sucesso");
-        assertThat(page.locator("table.data-table")).containsText("85,00");
+        assertThat(page.locator(".ds-alerta-sucesso")).containsText("Serviço atualizado com sucesso");
+        assertThat(page.locator("table.ds-tabela")).containsText("85,00");
 
         // 2. Profissionais: cadastrar associada ao serviço e adicionar faixa semanal
-        page.locator(".nav-pill", new Page.LocatorOptions().setHasText("Profissionais")).click();
+        page.locator(".admin-nav-link", new Page.LocatorOptions().setHasText("Profissionais")).click();
         page.waitForURL("**/admin/profissionais");
 
         page.locator("#nome").fill("Beatriz Costa");
         page.locator("#email").fill("beatriz@studio.com");
-        page.locator(".checkbox-pill", new Page.LocatorOptions().setHasText("Pedicure Spa"))
+        page.locator(".admin-check-chip", new Page.LocatorOptions().setHasText("Pedicure Spa"))
                 .locator("input[type='checkbox']").check();
         page.getByRole(AriaRole.BUTTON, new Page.GetByRoleOptions().setName("Cadastrar profissional")).click();
 
-        assertThat(page.locator(".alert-success")).containsText("Profissional cadastrado");
-        assertThat(page.locator("table.data-table")).containsText("Beatriz Costa");
+        assertThat(page.locator(".ds-alerta-sucesso")).containsText("Profissional cadastrado");
+        assertThat(page.locator("table.ds-tabela")).containsText("Beatriz Costa");
 
-        page.locator("table.data-table a", new Page.LocatorOptions().setHasText("Horários de atendimento"))
+        page.locator("table.ds-tabela a", new Page.LocatorOptions().setHasText("Horários de atendimento"))
                 .first().click();
         page.waitForURL("**/horarios");
 
@@ -137,10 +141,10 @@ class AdminE2ETest extends BaseE2ETest {
         page.locator("#fim").fill("18:00");
         page.getByRole(AriaRole.BUTTON, new Page.GetByRoleOptions().setName("Adicionar horário")).click();
 
-        assertThat(page.locator(".item-list")).containsText("09:00 às 18:00");
+        assertThat(page.locator(".admin-list")).containsText("09:00 às 18:00");
 
         // 3. Bloqueios: cadastrar intervalo de almoço
-        page.locator(".nav-pill", new Page.LocatorOptions().setHasText("Bloqueios")).click();
+        page.locator(".admin-nav-link", new Page.LocatorOptions().setHasText("Bloqueios")).click();
         page.waitForURL("**/admin/bloqueios");
 
         page.locator("#inicio").fill(amanha.atTime(12, 0).format(ISO_LOCAL_MIN));
@@ -148,18 +152,18 @@ class AdminE2ETest extends BaseE2ETest {
         page.locator("#motivo").fill("Intervalo de almoço");
         page.getByRole(AriaRole.BUTTON, new Page.GetByRoleOptions().setName("Cadastrar bloqueio")).click();
 
-        assertThat(page.locator("table.data-table")).containsText("Intervalo de almoço");
+        assertThat(page.locator("table.ds-tabela")).containsText("Intervalo de almoço");
 
         // 4. Agendamentos: cadastrar cliente rápido, criar agendamento e concluir
-        page.locator(".nav-pill", new Page.LocatorOptions().setHasText("Agendamentos")).click();
+        page.locator(".admin-nav-link", new Page.LocatorOptions().setHasText("Agendamentos")).click();
         page.waitForURL("**/admin/agendamentos");
 
-        page.locator("details.disclosure summary").click();
+        page.locator("details.admin-disclosure summary").click();
         page.locator("#cliNome").fill("Joana Lima");
         page.locator("#cliEmail").fill("joana.e2e@email.com");
         page.locator("#cliTelefone").fill("+5511999991111");
         page.getByRole(AriaRole.BUTTON, new Page.GetByRoleOptions().setName("Salvar cliente")).click();
-        assertThat(page.locator(".alert-success")).containsText("Cliente cadastrado com sucesso");
+        assertThat(page.locator(".ds-alerta-sucesso")).containsText("Cliente cadastrado com sucesso");
 
         Long clienteId = clienteRepository.findAll().get(0).getId();
         Long profissionalId = profissionalRepository.findAll().get(0).getId();
@@ -171,14 +175,14 @@ class AdminE2ETest extends BaseE2ETest {
         page.locator("#inicio").fill(amanha.atTime(10, 0).format(ISO_LOCAL_MIN));
         page.getByRole(AriaRole.BUTTON, new Page.GetByRoleOptions().setName("Agendar horário")).click();
 
-        assertThat(page.locator(".alert-success")).containsText("Agendamento criado com sucesso");
-        Locator linhaAgendamento = page.locator("table.data-table tbody tr")
+        assertThat(page.locator(".ds-alerta-sucesso")).containsText("Agendamento criado com sucesso");
+        Locator linhaAgendamento = page.locator("table.ds-tabela tbody tr")
                 .filter(new Locator.FilterOptions().setHasText("Joana Lima"));
         assertThat(linhaAgendamento).containsText("Agendado");
 
         linhaAgendamento.getByRole(AriaRole.BUTTON, new Locator.GetByRoleOptions().setName("Concluir")).click();
-        assertThat(page.locator(".alert-success")).containsText("Agendamento marcado como concluído");
-        assertThat(page.locator("table.data-table tbody tr")
+        assertThat(page.locator(".ds-alerta-sucesso")).containsText("Agendamento marcado como concluído");
+        assertThat(page.locator("table.ds-tabela tbody tr")
                 .filter(new Locator.FilterOptions().setHasText("Joana Lima"))).containsText("Concluído");
 
         List<Agendamento> agendamentos = agendamentoRepository.findAll();
@@ -186,10 +190,10 @@ class AdminE2ETest extends BaseE2ETest {
         Assertions.assertThat(agendamentos.get(0).getStatus()).isEqualTo(StatusAgendamento.CONCLUIDO);
 
         // 5. Dashboard reflete operação e bloqueios cadastrados
-        page.locator(".nav-pill", new Page.LocatorOptions().setHasText("Visão Geral")).click();
+        page.locator(".admin-nav-link", new Page.LocatorOptions().setHasText("Visão Geral")).click();
         page.waitForURL("**/admin");
-        assertThat(page.locator(".bento-grid")).containsText("1/1");
-        assertThat(page.locator(".bento-grid")).containsText("Intervalo de almoço");
+        assertThat(page.locator(".admin-grid")).containsText("1/1");
+        assertThat(page.locator(".admin-grid")).containsText("Intervalo de almoço");
     }
 
     @Test
@@ -216,13 +220,13 @@ class AdminE2ETest extends BaseE2ETest {
 
         // Sessão administrativa entra com Google mock, filtra e cancela o agendamento
         autenticarViaTelaLogin(page, "admin@ex.com", "Admin Studio");
-        page.locator(".nav-pill", new Page.LocatorOptions().setHasText("Agendamentos")).click();
+        page.locator(".admin-nav-link", new Page.LocatorOptions().setHasText("Agendamentos")).click();
         page.waitForURL("**/admin/agendamentos");
 
         page.locator("#fStatus").selectOption("AGENDADO");
         page.getByRole(AriaRole.BUTTON, new Page.GetByRoleOptions().setName("Aplicar filtros")).click();
 
-        Locator linhaFernanda = page.locator("table.data-table tbody tr")
+        Locator linhaFernanda = page.locator("table.ds-tabela tbody tr")
                 .filter(new Locator.FilterOptions().setHasText("Fernanda Costa"));
         assertThat(linhaFernanda).isVisible();
         assertThat(linhaFernanda).containsText("Manicure Gel");
@@ -241,7 +245,7 @@ class AdminE2ETest extends BaseE2ETest {
 
         page.onceDialog(dialog -> dialog.accept());
         linhaFernanda.getByRole(AriaRole.BUTTON, new Locator.GetByRoleOptions().setName("Cancelar")).click();
-        assertThat(page.locator(".alert-success")).containsText("Agendamento cancelado");
+        assertThat(page.locator(".ds-alerta-sucesso")).containsText("Agendamento cancelado");
 
         List<Agendamento> agendamentos = agendamentoRepository.findAll();
         Assertions.assertThat(agendamentos).hasSize(1);
@@ -249,7 +253,7 @@ class AdminE2ETest extends BaseE2ETest {
     }
 
     @Test
-    void celularMostraTabelaComoCartoesComAcoesVisiveisENavegacaoAcessivel() {
+    void celularMostraTabelaComoCartoesComAcoesVisiveisENavegacaoInferior() {
         servicoService.criar("Manicure Gel", null, 60, new BigDecimal("90.00"), true);
 
         try (BrowserContext mobile = criarContexto(390, 844)) {
@@ -257,8 +261,12 @@ class AdminE2ETest extends BaseE2ETest {
             autenticarViaTelaLogin(mobilePage, "admin@ex.com", "Admin Studio");
             mobilePage.navigate(url("/admin/servicos"));
 
-            assertThat(mobilePage.locator(".nav-pill[aria-current='page']")).hasText("Serviços");
-            Locator linha = mobilePage.locator("table.data-table tbody tr").first();
+            Locator abaAtiva = mobilePage.locator(".admin-nav-link[aria-current='page']");
+            assertThat(abaAtiva).hasText("Serviços");
+            // Navegação fixa na parte inferior da tela no mobile
+            Assertions.assertThat(mobilePage.locator("nav.admin-nav").boundingBox().y).isGreaterThan(700);
+
+            Locator linha = mobilePage.locator("table.ds-tabela tbody tr").first();
             assertThat(linha.locator("td[data-label='Ações']")).isVisible();
             Locator remover = linha.getByRole(AriaRole.BUTTON, new Locator.GetByRoleOptions().setName("Remover"));
             assertThat(remover).isVisible();
@@ -272,7 +280,7 @@ class AdminE2ETest extends BaseE2ETest {
         autenticarViaTelaLogin(page, "admin@ex.com", "Admin Studio");
         page.navigate(url("/admin/agendamentos"));
 
-        assertThat(page.locator(".alert-info")).containsText("é preciso ter ao menos um");
+        assertThat(page.locator(".admin-alerta-info")).containsText("é preciso ter ao menos um");
         assertThat(page.locator(".skip-link")).hasAttribute("href", "#conteudo");
     }
 
@@ -282,13 +290,13 @@ class AdminE2ETest extends BaseE2ETest {
         page.navigate(url("/admin/servicos"));
 
         // Desabilita validação nativa do navegador para exercitar o retorno de validação do servidor
-        page.locator("form.form-grid").evaluate("form => { form.noValidate = true; }");
+        page.locator("form.admin-form-grid").evaluate("form => { form.noValidate = true; }");
         page.locator("#nome").fill("Manicure");
         page.locator("#duracaoMinutos").fill("0");
         page.locator("#preco").fill("50.00");
         page.getByRole(AriaRole.BUTTON, new Page.GetByRoleOptions().setName("Cadastrar serviço")).click();
 
-        assertThat(page.locator(".alert-error")).containsText("Corrija os campos destacados");
+        assertThat(page.locator(".ds-alerta-erro")).containsText("Corrija os campos destacados");
         assertThat(page.locator("#duracaoMinutos")).hasAttribute("aria-invalid", "true");
         assertThat(page.locator("#duracaoMinutos")).isFocused();
     }

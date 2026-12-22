@@ -21,8 +21,8 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 
 /**
- * Dashboard administrativo em cards estilo widgets Apple: resumo do dia, agendamentos de hoje,
- * próximos agendamentos, indicadores operacionais e bloqueios futuros.
+ * Dashboard administrativo: resumo do dia, agendamentos de hoje, próximos agendamentos,
+ * indicadores operacionais e bloqueios futuros.
  */
 @Controller
 @RequestMapping("/admin")

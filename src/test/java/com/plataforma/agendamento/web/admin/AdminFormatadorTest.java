@@ -33,11 +33,11 @@ class AdminFormatadorTest {
         assertThat(fmt.status(StatusAgendamento.NAO_COMPARECEU)).isEqualTo("Não compareceu");
         assertThat(fmt.status(null)).isEmpty();
 
-        assertThat(fmt.statusClasse(StatusAgendamento.AGENDADO)).isEqualTo("badge-blue");
-        assertThat(fmt.statusClasse(StatusAgendamento.CONCLUIDO)).isEqualTo("badge-green");
-        assertThat(fmt.statusClasse(StatusAgendamento.CANCELADO)).isEqualTo("badge-red");
-        assertThat(fmt.statusClasse(StatusAgendamento.NAO_COMPARECEU)).isEqualTo("badge-amber");
-        assertThat(fmt.statusClasse(null)).isEqualTo("badge-neutral");
+        assertThat(fmt.statusClasse(StatusAgendamento.AGENDADO)).isEqualTo("ds-badge-destaque");
+        assertThat(fmt.statusClasse(StatusAgendamento.CONCLUIDO)).isEqualTo("ds-badge-sucesso");
+        assertThat(fmt.statusClasse(StatusAgendamento.CANCELADO)).isEqualTo("ds-badge-erro");
+        assertThat(fmt.statusClasse(StatusAgendamento.NAO_COMPARECEU)).isEqualTo("ds-badge-aviso");
+        assertThat(fmt.statusClasse(null)).isEqualTo("ds-badge-neutro");
     }
 
     @Test

@@ -9,18 +9,18 @@
         }
     });
 
-    // Em telas estreitas, mantém a aba ativa visível na navegação rolável e foca o primeiro campo inválido.
+    // Em telas estreitas, mantém a aba ativa visível na barra inferior e foca o primeiro campo inválido.
     document.addEventListener("DOMContentLoaded", function () {
-        var ativa = document.querySelector(".nav-pill[aria-current='page']");
+        var ativa = document.querySelector(".admin-nav-link[aria-current='page']");
         if (ativa && ativa.scrollIntoView) {
             ativa.scrollIntoView({ block: "nearest", inline: "center" });
         }
 
         var primeiroInvalido = document.querySelector("[aria-invalid='true'], .is-invalid");
         if (!primeiroInvalido) {
-            var erroCampo = document.querySelector(".field-error");
+            var erroCampo = document.querySelector(".ds-erro");
             if (erroCampo && erroCampo.closest) {
-                var bloco = erroCampo.closest(".field");
+                var bloco = erroCampo.closest(".ds-campo");
                 primeiroInvalido = bloco && bloco.querySelector("input, select, textarea");
             }
         }
