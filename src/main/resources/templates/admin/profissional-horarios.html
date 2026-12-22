@@ -1,119 +1,122 @@
 <!DOCTYPE html>
 <html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{admin/fragments :: head('Horários de Atendimento')}"></head>
-<body>
-<header th:replace="~{admin/fragments :: topbar(${abaAtiva})}"></header>
+<body class="ds-pagina">
+<div class="admin-shell">
+    <aside th:replace="~{admin/fragments :: navegacao(${abaAtiva})}"></aside>
 
-<main class="page" id="conteudo">
-    <div class="page-header">
-        <div>
-            <p class="page-kicker">Agenda semanal</p>
-            <h1 class="page-title" th:text="'Horários · ' + ${profissional.nome()}">Horários</h1>
-            <p class="page-subtitle" th:text="${profissional.email()} + ' · Marque os dias e o período (ex.: seg–sex, 08:00–18:00) sem sobreposição.'">
-                E-mail
-            </p>
-        </div>
-        <a class="btn btn-secondary" th:href="@{/admin/profissionais}">← Voltar para profissionais</a>
-    </div>
-
-    <div th:replace="~{admin/fragments :: alertas}"></div>
-    <div class="alert alert-error" role="alert" th:if="${erroFormulario != null}" th:text="${erroFormulario}"></div>
-
-    <section class="widget" style="margin-bottom: 16px;">
-        <div class="widget-head">
-            <h2 class="widget-title">Serviços atendidos</h2>
-            <a class="btn btn-secondary btn-sm" th:href="@{/admin/profissionais(editar=${profissional.id()})}">Editar vínculo</a>
-        </div>
-        <div class="stat-pills">
-            <span class="badge badge-blue" th:each="sid : ${profissional.servicoIds()}"
-                  th:text="${servicosPorId.get(sid) != null ? servicosPorId.get(sid) : '#' + sid}">Serviço</span>
-        </div>
-        <p class="alert alert-error" th:if="${#sets.isEmpty(profissional.servicoIds())}">
-            Nenhum serviço vinculado: sem isso nenhum horário aparece em /agendar.
-        </p>
-    </section>
-
-    <section class="bento-grid">
-        <article class="widget span-4">
-            <div class="widget-head">
-                <h2 class="widget-title">Adicionar faixa de horário</h2>
+    <div class="admin-content-wrap">
+        <main class="admin-main" id="conteudo">
+            <div class="admin-header">
+                <div>
+                    <p class="admin-kicker">Agenda semanal</p>
+                    <h1 class="admin-title" th:text="'Horários · ' + ${profissional.nome()}">Horários</h1>
+                    <p class="admin-subtitle" th:text="${profissional.email()} + ' · Marque os dias e o período (ex.: seg–sex, 08:00–18:00) sem sobreposição.'">
+                        E-mail
+                    </p>
+                </div>
+                <a class="ds-btn ds-btn-secundario" th:href="@{/admin/profissionais}">← Voltar para profissionais</a>
             </div>
 
-            <form th:object="${horarioForm}"
-                  th:action="@{/admin/profissionais/{id}/horarios(id=${profissional.id()})}"
-                  method="post" class="form-grid">
-                <div class="alert alert-error field-full" role="alert" th:if="${#fields.hasAnyErrors()}" style="margin-bottom: 0;">
-                    Corrija os campos destacados abaixo antes de continuar.
-                </div>
+            <div th:replace="~{admin/fragments :: alertas}"></div>
 
-                <div class="field field-full">
-                    <label>Dias da semana (a mesma faixa é aplicada a todos os marcados)</label>
-                    <div class="checkbox-grid">
-                        <label class="checkbox-pill" th:each="dia : ${diasSemana}">
-                            <input type="checkbox" name="dias" th:value="${dia}"
-                                   th:checked="${horarioForm.dias.isEmpty() ? (dia.value <= 5) : horarioForm.dias.contains(dia)}">
-                            <span th:text="${@adminFmt.dia(dia)}">Segunda-feira</span>
-                        </label>
+            <section class="ds-card admin-card admin-card-espaco">
+                <div class="admin-card-head">
+                    <h2 class="admin-card-title">Serviços atendidos</h2>
+                    <a class="ds-btn ds-btn-secundario admin-btn-sm" th:href="@{/admin/profissionais(editar=${profissional.id()})}">Editar vínculo</a>
+                </div>
+                <div class="admin-pills" th:unless="${#sets.isEmpty(profissional.servicoIds())}">
+                    <span class="ds-badge ds-badge-destaque" th:each="sid : ${profissional.servicoIds()}"
+                          th:text="${servicosPorId.get(sid) != null ? servicosPorId.get(sid) : '#' + sid}">Serviço</span>
+                </div>
+                <div class="ds-alerta ds-alerta-aviso" role="alert" th:if="${#sets.isEmpty(profissional.servicoIds())}" style="margin-bottom: 0;">
+                    Nenhum serviço vinculado: sem isso nenhum horário aparece em /agendar.
+                </div>
+            </section>
+
+            <section class="admin-grid">
+                <article class="ds-card admin-card span-4">
+                    <div class="admin-card-head">
+                        <h2 class="admin-card-title">Adicionar faixa de horário</h2>
                     </div>
-                </div>
 
-                <div class="field">
-                    <label for="inicio">Início</label>
-                    <input id="inicio" type="time" class="input tabular" th:field="*{inicio}"
-                           th:classappend="${#fields.hasErrors('inicio')} ? ' is-invalid'"
-                           th:attr="aria-invalid=${#fields.hasErrors('inicio')} ? 'true'"
-                           required>
-                    <span class="field-error" th:if="${#fields.hasErrors('inicio')}" th:errors="*{inicio}"></span>
-                </div>
-
-                <div class="field">
-                    <label for="fim">Término</label>
-                    <input id="fim" type="time" class="input tabular" th:field="*{fim}"
-                           th:classappend="${#fields.hasErrors('fim')} ? ' is-invalid'"
-                           th:attr="aria-invalid=${#fields.hasErrors('fim')} ? 'true'"
-                           required>
-                    <span class="field-error" th:if="${#fields.hasErrors('fim')}" th:errors="*{fim}"></span>
-                </div>
-
-                <div class="field field-full form-actions">
-                    <button type="submit" class="btn btn-primary">Adicionar horário</button>
-                </div>
-            </form>
-        </article>
-
-        <article class="widget span-8">
-            <div class="widget-head">
-                <h2 class="widget-title">Faixas cadastradas</h2>
-                <span class="badge badge-neutral" th:text="${@adminFmt.contagem(#lists.size(horarios), 'faixa', 'faixas')}">0 faixas</span>
-            </div>
-
-            <div class="empty-state" th:if="${#lists.isEmpty(horarios)}">
-                Nenhuma faixa de horário cadastrada para este profissional.
-            </div>
-
-            <ul class="item-list" th:unless="${#lists.isEmpty(horarios)}">
-                <li class="item-row" th:each="h : ${horarios}">
-                    <div class="item-main">
-                        <span class="badge badge-blue" th:text="${@adminFmt.dia(h.diaSemana())}">Segunda-feira</span>
-                        <div class="item-text">
-                            <p class="item-title tabular"
-                               th:text="${@adminFmt.hora(h.inicio())} + ' às ' + ${@adminFmt.hora(h.fim())}">
-                                09:00 às 18:00
-                            </p>
+                    <form th:object="${horarioForm}"
+                          th:action="@{/admin/profissionais/{id}/horarios(id=${profissional.id()})}"
+                          method="post" class="admin-form-grid">
+                        <div class="ds-alerta ds-alerta-erro admin-field-full" role="alert" th:if="${#fields.hasAnyErrors()}" style="margin-bottom: 0;">
+                            Corrija os campos destacados abaixo antes de continuar.
                         </div>
-                    </div>
-                    <form class="inline-form"
-                          th:action="@{/admin/profissionais/{id}/horarios/{hid}/remover(id=${profissional.id()},hid=${h.id()})}"
-                          method="post"
-                          data-confirm="Remover este item? A ação não pode ser desfeita.">
-                        <button type="submit" class="btn btn-danger btn-sm">Remover</button>
-                    </form>
-                </li>
-            </ul>
-        </article>
-    </section>
-</main>
 
-<footer th:replace="~{admin/fragments :: footer}"></footer>
+                        <div class="ds-campo admin-field-full">
+                            <span class="ds-rotulo">Dias da semana (a mesma faixa é aplicada a todos os marcados)</span>
+                            <div class="admin-check-grid">
+                                <label class="admin-check-chip" th:each="dia : ${diasSemana}">
+                                    <input type="checkbox" name="dias" th:value="${dia}"
+                                           th:checked="${horarioForm.dias.isEmpty() ? (dia.value <= 5) : horarioForm.dias.contains(dia)}">
+                                    <span th:text="${@adminFmt.dia(dia)}">Segunda-feira</span>
+                                </label>
+                            </div>
+                        </div>
+
+                        <div class="ds-campo">
+                            <label class="ds-rotulo" for="inicio">Início</label>
+                            <input id="inicio" type="time" class="ds-input tabular" th:field="*{inicio}"
+                                   th:classappend="${#fields.hasErrors('inicio')} ? ' is-invalid'"
+                                   th:attr="aria-invalid=${#fields.hasErrors('inicio')} ? 'true'"
+                                   required>
+                            <span class="ds-erro" th:if="${#fields.hasErrors('inicio')}" th:errors="*{inicio}"></span>
+                        </div>
+
+                        <div class="ds-campo">
+                            <label class="ds-rotulo" for="fim">Término</label>
+                            <input id="fim" type="time" class="ds-input tabular" th:field="*{fim}"
+                                   th:classappend="${#fields.hasErrors('fim')} ? ' is-invalid'"
+                                   th:attr="aria-invalid=${#fields.hasErrors('fim')} ? 'true'"
+                                   required>
+                            <span class="ds-erro" th:if="${#fields.hasErrors('fim')}" th:errors="*{fim}"></span>
+                        </div>
+
+                        <div class="admin-field-full admin-form-actions">
+                            <button type="submit" class="ds-btn ds-btn-primario">Adicionar horário</button>
+                        </div>
+                    </form>
+                </article>
+
+                <article class="ds-card admin-card span-8">
+                    <div class="admin-card-head">
+                        <h2 class="admin-card-title">Faixas cadastradas</h2>
+                        <span class="ds-badge ds-badge-neutro" th:text="${@adminFmt.contagem(#lists.size(horarios), 'faixa', 'faixas')}">0 faixas</span>
+                    </div>
+
+                    <th:block th:if="${#lists.isEmpty(horarios)}">
+                        <div th:replace="~{admin/fragments :: vazio('horarios', 'Sem horários definidos', 'Nenhuma faixa de horário cadastrada para este profissional.')}"></div>
+                    </th:block>
+
+                    <ul class="admin-list" th:unless="${#lists.isEmpty(horarios)}">
+                        <li class="admin-item" th:each="h : ${horarios}">
+                            <div class="admin-item-main">
+                                <span class="ds-badge ds-badge-destaque" th:text="${@adminFmt.dia(h.diaSemana())}">Segunda-feira</span>
+                                <div class="admin-item-text">
+                                    <p class="admin-item-title tabular"
+                                       th:text="${@adminFmt.hora(h.inicio())} + ' às ' + ${@adminFmt.hora(h.fim())}">
+                                        09:00 às 18:00
+                                    </p>
+                                </div>
+                            </div>
+                            <form class="admin-inline-form"
+                                  th:action="@{/admin/profissionais/{id}/horarios/{hid}/remover(id=${profissional.id()},hid=${h.id()})}"
+                                  method="post"
+                                  data-confirm="Remover este item? A ação não pode ser desfeita.">
+                                <button type="submit" class="ds-btn admin-btn-perigo-suave admin-btn-sm">Remover</button>
+                            </form>
+                        </li>
+                    </ul>
+                </article>
+            </section>
+        </main>
+
+        <footer th:replace="~{admin/fragments :: footer}"></footer>
+    </div>
+</div>
 </body>
 </html>

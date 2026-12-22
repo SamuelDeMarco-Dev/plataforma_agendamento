@@ -126,9 +126,18 @@ class AdminUiControllerTest {
                 .andExpect(content().string(not(containsString("GOOGLE_CLIENT_ID"))))
                 .andExpect(content().string(not(containsString("GOOGLE_CLIENT_SECRET"))));
 
+        mvc.perform(get("/css/tokens.css"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("--cor-destaque")));
+
+        mvc.perform(get("/css/base.css"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString(".ds-card")));
+
         mvc.perform(get("/css/admin.css"))
                 .andExpect(status().isOk())
-                .andExpect(content().string(containsString("bento-grid")));
+                .andExpect(content().string(containsString("admin-shell")))
+                .andExpect(content().string(not(containsString("--apple-blue"))));
 
         mvc.perform(get("/admin").with(oauth2Login()
                         .authorities(new SimpleGrantedAuthority("ROLE_CLIENTE"))))
@@ -169,6 +178,10 @@ class AdminUiControllerTest {
                 .andExpect(model().attributeExists("resumo", "agendamentosHoje", "proximosAgendamentos",
                         "bloqueiosAtivos"))
                 .andExpect(content().string(containsString("Visão Geral")))
+                .andExpect(content().string(containsString("/css/tokens.css")))
+                .andExpect(content().string(containsString("/css/base.css")))
+                .andExpect(content().string(containsString("ds-pagina")))
+                .andExpect(content().string(containsString("admin-sidebar")))
                 .andExpect(content().string(containsString("aria-current=\"page\"")))
                 .andExpect(content().string(containsString("Pular para o conteúdo")))
                 .andExpect(content().string(containsString("Beatriz Costa")))

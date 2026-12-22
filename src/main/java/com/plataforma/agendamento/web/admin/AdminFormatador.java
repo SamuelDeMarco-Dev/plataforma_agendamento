@@ -44,10 +44,10 @@ public class AdminFormatador {
             StatusAgendamento.NAO_COMPARECEU, "Não compareceu");
 
     private static final Map<StatusAgendamento, String> STATUS_CLASSES = Map.of(
-            StatusAgendamento.AGENDADO, "badge-blue",
-            StatusAgendamento.CONCLUIDO, "badge-green",
-            StatusAgendamento.CANCELADO, "badge-red",
-            StatusAgendamento.NAO_COMPARECEU, "badge-amber");
+            StatusAgendamento.AGENDADO, "ds-badge-destaque",
+            StatusAgendamento.CONCLUIDO, "ds-badge-sucesso",
+            StatusAgendamento.CANCELADO, "ds-badge-erro",
+            StatusAgendamento.NAO_COMPARECEU, "ds-badge-aviso");
 
     /**
      * Monta o link {@code wa.me} a partir de um telefone em qualquer formato, mantendo só dígitos e
@@ -95,7 +95,7 @@ public class AdminFormatador {
      * @return classe CSS correspondente
      */
     public String statusClasse(StatusAgendamento status) {
-        return status == null ? "badge-neutral" : STATUS_CLASSES.getOrDefault(status, "badge-neutral");
+        return status == null ? "ds-badge-neutro" : STATUS_CLASSES.getOrDefault(status, "ds-badge-neutro");
     }
 
     /**

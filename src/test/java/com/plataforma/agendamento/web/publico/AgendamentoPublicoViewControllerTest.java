@@ -190,7 +190,7 @@ class AgendamentoPublicoViewControllerTest {
     void serveAssetsEstaticosPublicosSemAutenticacao() throws Exception {
         mvc.perform(get("/css/admin.css"))
                 .andExpect(status().isOk())
-                .andExpect(content().string(containsString("--apple-blue")));
+                .andExpect(content().string(containsString("admin-shell")));
 
         mvc.perform(get("/css/agendar.css"))
                 .andExpect(status().isOk())
