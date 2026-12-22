@@ -3,63 +3,91 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Agendar horário — Plataforma de Agendamento</title>
+    <title th:text="${estabelecimento != null and !#strings.isEmpty(estabelecimento.nome)} ? 'Agendar horário — ' + ${estabelecimento.nome} : 'Agendar horário — Plataforma de Agendamento'">Agendar horário — Plataforma de Agendamento</title>
     <meta name="description" content="Escolha o serviço, profissional, dia e horário disponível e confirme seu agendamento em segundos.">
-    <link rel="stylesheet" th:href="@{/css/admin.css}" href="/css/admin.css">
+    <link rel="stylesheet" th:href="@{/css/tokens.css}" href="/css/tokens.css">
+    <link rel="stylesheet" th:href="@{/css/base.css}" href="/css/base.css">
     <link rel="stylesheet" th:href="@{/css/agendar.css}" href="/css/agendar.css">
 </head>
-<body>
-<header class="topbar">
-    <div class="topbar-inner">
-        <a class="brand" th:href="@{/agendar}" href="/agendar">
-            <span class="brand-mark" aria-hidden="true">
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                    <rect x="3" y="4" width="18" height="18" rx="4"></rect>
-                    <line x1="16" y1="2" x2="16" y2="6"></line>
-                    <line x1="8" y1="2" x2="8" y2="6"></line>
-                    <line x1="3" y1="10" x2="21" y2="10"></line>
+<body class="ds-pagina agendar-page"
+      th:style="${@adminFmt.estiloCorDestaque(estabelecimento != null ? estabelecimento.corDestaque : null)}">
+
+<header class="agendar-header"
+        th:with="waLink=${estabelecimento != null ? @adminFmt.whatsappLink(estabelecimento.whatsapp) : null}">
+    <div class="agendar-header-inner">
+        <a class="agendar-brand" th:href="@{/agendar}" href="/agendar">
+            <img class="agendar-brand-logo"
+                 th:if="${estabelecimento != null and estabelecimento.logoUrl != null and !#strings.isEmpty(estabelecimento.logoUrl)}"
+                 th:src="${estabelecimento.logoUrl}" alt="">
+            <span class="agendar-brand-mark"
+                  th:if="${estabelecimento == null or estabelecimento.logoUrl == null or #strings.isEmpty(estabelecimento.logoUrl)}"
+                  aria-hidden="true">
+                <svg class="ds-icone" viewBox="0 0 24 24">
+                    <rect x="3" y="5" width="18" height="16" rx="3"></rect>
+                    <path d="M3 10h18M8 3v4M16 3v4"></path>
                 </svg>
             </span>
-            <img th:if="${estabelecimento != null and estabelecimento.logoUrl != null}"
-                 th:src="${estabelecimento.logoUrl}" alt="" height="28" style="max-width: 120px; object-fit: contain;">
-            <span th:text="${estabelecimento != null} ? ${estabelecimento.nome} : 'Agenda'">Agenda</span>
+            <span class="agendar-brand-text">
+                <span class="agendar-brand-name"
+                      th:text="${estabelecimento != null} ? ${estabelecimento.nome} : 'Agenda'">Agenda</span>
+                <span class="agendar-brand-address"
+                      th:if="${estabelecimento != null and estabelecimento.endereco != null and !#strings.isEmpty(estabelecimento.endereco)}">
+                    <svg class="ds-icone" viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="M12 21s-6-5.2-6-10a6 6 0 1 1 12 0c0 4.8-6 10-6 10z"></path>
+                        <circle cx="12" cy="11" r="2.2"></circle>
+                    </svg>
+                    <span th:text="${estabelecimento.endereco}">Endereço</span>
+                </span>
+            </span>
         </a>
-        <span class="topbar-pill">Agendamento online</span>
+
+        <div class="agendar-header-meta">
+            <a class="agendar-header-wa"
+               th:if="${waLink != null}"
+               th:href="${waLink}"
+               target="_blank"
+               rel="noopener noreferrer">
+                <svg class="ds-icone" viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M21 11.5a8.4 8.4 0 0 1-12.5 7.3L3 20l1.3-5.2A8.4 8.4 0 1 1 21 11.5z"></path>
+                </svg>
+                <span th:text="${estabelecimento.whatsapp}">(11) 99999-9999</span>
+            </a>
+            <span class="ds-badge ds-badge-neutro agendar-pill">Agendamento online</span>
+        </div>
+    </div>
+
+    <div th:if="${estabelecimento != null and estabelecimento.descricao != null and !#strings.isEmpty(estabelecimento.descricao)}"
+         id="estabelecimento-info"
+         class="agendar-header-desc">
+        <p th:text="${estabelecimento.descricao}">Descrição</p>
     </div>
 </header>
 
 <main class="booking-shell"
       id="agendar-app"
-      th:attr="data-hoje=${hoje},data-data-inicial=${dataSelecionada},data-servico-inicial=${servicoSelecionadoId},data-profissional-inicial=${profissionalSelecionadoId}">
+      th:with="waEstab=${estabelecimento != null ? @adminFmt.whatsappLink(estabelecimento.whatsapp) : null}"
+      th:attr="data-hoje=${hoje},data-data-inicial=${dataSelecionada},data-servico-inicial=${servicoSelecionadoId},data-profissional-inicial=${profissionalSelecionadoId},data-estabelecimento-nome=${estabelecimento != null ? estabelecimento.nome : ''},data-estabelecimento-whatsapp-url=${waEstab}">
 
     <section class="hero-card" aria-labelledby="titulo-agendar">
-        <div th:if="${estabelecimento != null and (estabelecimento.descricao != null or estabelecimento.endereco != null or estabelecimento.whatsapp != null)}"
-             id="estabelecimento-info" class="item-sub">
-            <p th:if="${estabelecimento.descricao != null}" th:text="${estabelecimento.descricao}">Descrição</p>
-            <p th:if="${estabelecimento.endereco != null}" th:text="${estabelecimento.endereco}">Endereço</p>
-            <p th:if="${estabelecimento.whatsapp != null}" th:with="waLink=${@adminFmt.whatsappLink(estabelecimento.whatsapp)}">WhatsApp:
-                <a th:href="${waLink}"
-                   th:text="${estabelecimento.whatsapp}" rel="noopener">(11) 99999-9999</a></p>
-        </div>
         <span class="hero-eyebrow">Rápido e sem cadastro</span>
         <h1 id="titulo-agendar" class="hero-title">Agende seu horário</h1>
         <p class="hero-subtitle">Escolha o serviço, o dia e o horário livre. Informe seu nome e WhatsApp para confirmar na hora.</p>
         <ol class="step-strip" aria-label="Etapas do agendamento">
-            <li class="step-chip is-active" data-step="1"><span class="step-num">1</span> Serviço</li>
-            <li class="step-chip" data-step="2"><span class="step-num">2</span> Profissional</li>
-            <li class="step-chip" data-step="3"><span class="step-num">3</span> Horário</li>
-            <li class="step-chip" data-step="4"><span class="step-num">4</span> Confirmar</li>
+            <li class="step-chip is-active" data-step="1"><span class="step-num">1</span><span class="step-label">Serviço</span></li>
+            <li class="step-chip" data-step="2"><span class="step-num">2</span><span class="step-label">Profissional</span></li>
+            <li class="step-chip" data-step="3"><span class="step-num">3</span><span class="step-label">Horário</span></li>
+            <li class="step-chip" data-step="4"><span class="step-num">4</span><span class="step-label">Confirmar</span></li>
         </ol>
     </section>
 
-    <section id="confirmacao-widget" class="widget confirm-widget" hidden aria-live="polite" aria-labelledby="confirmacao-titulo">
+    <section id="confirmacao-widget" class="ds-card confirm-widget" hidden aria-live="polite" aria-labelledby="confirmacao-titulo">
         <div class="confirm-badge" aria-hidden="true">
-            <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+            <svg class="ds-icone confirm-check-icon" viewBox="0 0 24 24">
                 <polyline points="20 6 9 17 4 12"></polyline>
             </svg>
         </div>
         <h2 id="confirmacao-titulo" class="confirm-title">Agendamento confirmado!</h2>
-        <p class="confirm-subtitle">Seu horário está reservado. Guarde o resumo abaixo.</p>
+        <p class="confirm-subtitle">Seu horário está reservado. Guarde o resumo abaixo ou envie pelo WhatsApp.</p>
 
         <dl class="confirm-grid">
             <div class="confirm-item">
@@ -68,7 +96,7 @@
             </div>
             <div class="confirm-item">
                 <dt>Status</dt>
-                <dd><span class="status-pill status-agendado" id="conf-status">Confirmado</span></dd>
+                <dd><span class="ds-badge ds-badge-sucesso" id="conf-status">Confirmado</span></dd>
             </div>
             <div class="confirm-item">
                 <dt>Serviço</dt>
@@ -86,6 +114,11 @@
                 <dt>Horário</dt>
                 <dd id="conf-horario">—</dd>
             </div>
+            <div class="confirm-item"
+                 th:if="${estabelecimento != null and estabelecimento.endereco != null and !#strings.isEmpty(estabelecimento.endereco)}">
+                <dt>Local</dt>
+                <dd id="conf-endereco" th:text="${estabelecimento.endereco}">Endereço</dd>
+            </div>
             <div class="confirm-item">
                 <dt>Cliente</dt>
                 <dd id="conf-cliente">—</dd>
@@ -97,7 +130,17 @@
         </dl>
 
         <div class="confirm-actions">
-            <button type="button" id="btn-novo-agendamento" class="btn btn-primary btn-block">
+            <a id="btn-confirmacao-whatsapp"
+               class="ds-btn ds-btn-whatsapp btn-block"
+               href="https://wa.me/"
+               target="_blank"
+               rel="noopener noreferrer">
+                <svg class="ds-icone" viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M21 11.5a8.4 8.4 0 0 1-12.5 7.3L3 20l1.3-5.2A8.4 8.4 0 1 1 21 11.5z"></path>
+                </svg>
+                <span id="btn-confirmacao-whatsapp-texto">Enviar resumo no WhatsApp</span>
+            </a>
+            <button type="button" id="btn-novo-agendamento" class="ds-btn ds-btn-secundario btn-block">
                 Fazer novo agendamento
             </button>
         </div>
@@ -105,14 +148,14 @@
 
     <div id="fluxo-agendamento" class="booking-grid">
         <div class="booking-steps-col">
-            <!-- Widget 1: Serviço -->
-            <section class="widget" aria-labelledby="titulo-servicos">
+            <!-- Passo 1: Serviço -->
+            <section class="ds-card booking-card" aria-labelledby="titulo-servicos">
                 <div class="widget-header">
                     <div>
                         <span class="widget-kicker">Passo 1</span>
                         <h2 id="titulo-servicos" class="widget-title">Escolha o serviço</h2>
                     </div>
-                    <span class="widget-badge" th:if="${!servicos.isEmpty()}"
+                    <span class="ds-badge ds-badge-neutro widget-badge" th:if="${!servicos.isEmpty()}"
                           th:text="${@adminFmt.contagem(servicos.size(), 'disponível', 'disponíveis')}">0 disponíveis</span>
                 </div>
 
@@ -131,7 +174,13 @@
                             <span class="service-name" th:text="${s.nome}">Manicure</span>
                             <span class="service-desc" th:if="${s.descricao != null and !#strings.isEmpty(s.descricao)}" th:text="${s.descricao}">Descrição</span>
                             <div class="service-meta">
-                                <span class="meta-pill" th:text="${s.duracaoFormatada}">60 min</span>
+                                <span class="meta-pill">
+                                    <svg class="ds-icone" viewBox="0 0 24 24" aria-hidden="true">
+                                        <circle cx="12" cy="12" r="9"></circle>
+                                        <polyline points="12 7 12 12 15 14"></polyline>
+                                    </svg>
+                                    <span th:text="${s.duracaoFormatada}">60 min</span>
+                                </span>
                             </div>
                         </div>
                         <div class="service-side">
@@ -142,8 +191,8 @@
                 </div>
             </section>
 
-            <!-- Widget 2: Profissional (opcional) -->
-            <section class="widget" aria-labelledby="titulo-profissionais">
+            <!-- Passo 2: Profissional (opcional) -->
+            <section class="ds-card booking-card" aria-labelledby="titulo-profissionais">
                 <div class="widget-header">
                     <div>
                         <span class="widget-kicker">Passo 2 · Opcional</span>
@@ -159,7 +208,11 @@
                             data-profissional-id=""
                             data-profissional-nome="Qualquer profissional disponível"
                             th:attr="aria-pressed=${profissionalSelecionadoId == null}">
-                        <span class="prof-avatar prof-avatar-any" aria-hidden="true">★</span>
+                        <span class="prof-avatar prof-avatar-any" aria-hidden="true">
+                            <svg class="ds-icone" viewBox="0 0 24 24">
+                                <path d="M12 3l2.2 5.4L20 10.5l-4.4 3.8L17 20l-5-3-5 3 1.4-5.7L4 10.5l5.8-2.1z"></path>
+                            </svg>
+                        </span>
                         <span class="prof-info">
                             <span class="prof-name">Qualquer profissional</span>
                             <span class="prof-sub">Mostra todos os horários livres</span>
@@ -183,8 +236,8 @@
                 </p>
             </section>
 
-            <!-- Widget 3: Dia e Horário -->
-            <section class="widget" aria-labelledby="titulo-horarios">
+            <!-- Passo 3: Dia e Horário -->
+            <section class="ds-card booking-card" aria-labelledby="titulo-horarios">
                 <div class="widget-header">
                     <div>
                         <span class="widget-kicker">Passo 3</span>
@@ -194,27 +247,48 @@
                         <span>Outra data</span>
                         <input id="data-input"
                                type="date"
-                               class="date-input"
+                               class="ds-input date-input"
                                th:min="${hoje}"
                                th:value="${dataSelecionada}"
                                aria-label="Escolher outra data">
                     </label>
                 </div>
 
-                <div class="day-strip" id="dias-strip" role="radiogroup" aria-label="Próximos dias">
+                <div class="day-carousel">
                     <button type="button"
-                            class="day-pill"
-                            th:each="dia : ${dias}"
-                            th:classappend="${dia.iso == dataSelecionada.toString()} ? ' is-selected'"
-                            th:attr="data-dia=${dia.iso},aria-pressed=${dia.iso == dataSelecionada.toString()}">
-                        <span class="day-week" th:text="${dia.hoje} ? 'Hoje' : ${dia.diaSemanaCurto}">Hoje</span>
-                        <span class="day-num" th:text="${dia.diaNumero}">19</span>
-                        <span class="day-month" th:text="${dia.mesCurto}">Dez</span>
+                            id="btn-dias-anterior"
+                            class="carousel-btn"
+                            aria-label="Ver dias anteriores"
+                            disabled>
+                        <svg class="ds-icone" viewBox="0 0 24 24" aria-hidden="true">
+                            <polyline points="15 18 9 12 15 6"></polyline>
+                        </svg>
+                    </button>
+
+                    <div class="day-strip" id="dias-strip" role="radiogroup" aria-label="Próximos dias">
+                        <button type="button"
+                                class="day-pill"
+                                th:each="dia : ${dias}"
+                                th:classappend="${dia.iso == dataSelecionada.toString()} ? ' is-selected'"
+                                th:attr="data-dia=${dia.iso},aria-pressed=${dia.iso == dataSelecionada.toString()}">
+                            <span class="day-week" th:text="${dia.hoje} ? 'Hoje' : ${dia.diaSemanaCurto}">Hoje</span>
+                            <span class="day-num" th:text="${dia.diaNumero}">19</span>
+                            <span class="day-month" th:text="${dia.mesCurto}">Dez</span>
+                        </button>
+                    </div>
+
+                    <button type="button"
+                            id="btn-dias-proximo"
+                            class="carousel-btn"
+                            aria-label="Ver próximos dias">
+                        <svg class="ds-icone" viewBox="0 0 24 24" aria-hidden="true">
+                            <polyline points="9 18 15 12 9 6"></polyline>
+                        </svg>
                     </button>
                 </div>
 
                 <div id="horarios-erro"
-                     class="alert alert-error"
+                     class="ds-alerta ds-alerta-erro"
                      role="alert"
                      th:hidden="${erroConsulta == null}"
                      th:text="${erroConsulta}"></div>
@@ -235,7 +309,7 @@
                         <button type="button"
                                 class="slot-tile"
                                 th:each="h : ${horarios}"
-                                th:attr="data-inicio=${h.inicio},data-fim=${h.fim},data-profissional-id=${h.profissionalId},data-profissional-nome=${h.profissionalNome}">
+                                th:attr="data-inicio=${h.inicio},data-fim=${h.fim},data-profissional-id=${h.profissionalId},data-profissional-nome=${h.profissionalNome},aria-pressed='false'">
                             <span class="slot-time" th:text="${@adminFmt.hora(h.inicio)}">09:00</span>
                             <span class="slot-prof" th:text="${h.profissionalNome}">Ana</span>
                         </button>
@@ -246,7 +320,7 @@
 
         <!-- Coluna 2 (desktop sticky) / Passo 4 (mobile): Resumo + Dados + Confirmar -->
         <aside class="booking-summary-col">
-            <section class="widget summary-widget" aria-labelledby="titulo-confirmacao">
+            <section class="ds-card booking-card summary-widget" aria-labelledby="titulo-confirmacao">
                 <div class="widget-header">
                     <div>
                         <span class="widget-kicker">Passo 4</span>
@@ -274,41 +348,41 @@
                 </div>
 
                 <form id="form-agendamento" class="booking-form" novalidate>
-                    <div class="field">
-                        <label class="field-label" for="input-nome">Seu nome</label>
+                    <div class="ds-campo">
+                        <label class="ds-rotulo" for="input-nome">Seu nome</label>
                         <input id="input-nome"
                                name="nome"
                                type="text"
-                               class="field-input"
+                               class="ds-input"
                                maxlength="120"
                                autocomplete="name"
                                placeholder="Ex.: Maria Silva"
                                required>
-                        <span id="erro-nome" class="field-error" role="alert" hidden></span>
+                        <span id="erro-nome" class="ds-erro" role="alert" hidden></span>
                     </div>
 
-                    <div class="field">
-                        <label class="field-label" for="input-whatsapp">WhatsApp</label>
+                    <div class="ds-campo">
+                        <label class="ds-rotulo" for="input-whatsapp">WhatsApp</label>
                         <div class="phone-input-group">
                             <span class="phone-prefix" aria-hidden="true">+55</span>
                             <input id="input-whatsapp"
                                    name="whatsapp"
                                    type="tel"
                                    inputmode="tel"
-                                   class="field-input phone-field-input"
+                                   class="ds-input phone-field-input"
                                    autocomplete="tel-national"
                                    placeholder="(11) 99999-0000"
                                    maxlength="19"
                                    required>
                         </div>
-                        <span class="field-help">Informe DDD + número (celular ou fixo).</span>
-                        <span id="erro-whatsapp" class="field-error" role="alert" hidden></span>
+                        <span class="ds-ajuda">Informe DDD + número (celular ou fixo).</span>
+                        <span id="erro-whatsapp" class="ds-erro" role="alert" hidden></span>
                     </div>
 
-                    <div id="form-erro" class="alert alert-error" role="alert" hidden></div>
+                    <div id="form-erro" class="ds-alerta ds-alerta-erro" role="alert" hidden></div>
 
                     <p id="dica-confirmar" class="form-hint" role="status">Escolha o serviço e um horário para liberar a confirmação.</p>
-                    <button type="submit" id="btn-confirmar" class="btn btn-primary btn-block" disabled aria-describedby="dica-confirmar">
+                    <button type="submit" id="btn-confirmar" class="ds-btn ds-btn-primario btn-block" disabled aria-describedby="dica-confirmar">
                         <span id="btn-confirmar-texto">Confirmar agendamento</span>
                     </button>
                     <p class="form-footnote">Sem necessidade de criar conta ou senha.</p>

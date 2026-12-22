@@ -83,6 +83,16 @@
                             <span class="ds-erro" th:if="${#fields.hasErrors('logoUrl')}" th:errors="*{logoUrl}"></span>
                         </div>
 
+                        <div class="ds-campo admin-field-full">
+                            <label class="ds-rotulo" for="corDestaque">Cor de destaque (hexadecimal)</label>
+                            <input id="corDestaque" type="text" class="ds-input" th:field="*{corDestaque}"
+                                   th:classappend="${#fields.hasErrors('corDestaque')} ? ' is-invalid'"
+                                   th:attr="aria-invalid=${#fields.hasErrors('corDestaque')} ? 'true'"
+                                   placeholder="#9a4f3a" maxlength="7">
+                            <span class="ds-ajuda">Opcional (ex.: #9a4f3a). Aplicada na página pública /agendar; em branco usa o padrão terracota.</span>
+                            <span class="ds-erro" th:if="${#fields.hasErrors('corDestaque')}" th:errors="*{corDestaque}"></span>
+                        </div>
+
                         <div class="admin-field-full admin-form-actions">
                             <button type="submit" class="ds-btn ds-btn-primario">Salvar configurações</button>
                         </div>

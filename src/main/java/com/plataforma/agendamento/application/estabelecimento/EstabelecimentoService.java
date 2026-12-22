@@ -2,6 +2,7 @@ package com.plataforma.agendamento.application.estabelecimento;
 
 import com.plataforma.agendamento.domain.estabelecimento.Estabelecimento;
 import com.plataforma.agendamento.infrastructure.estabelecimento.EstabelecimentoRepository;
+import java.util.Locale;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -42,14 +43,17 @@ public class EstabelecimentoService {
      * @param whatsapp WhatsApp (opcional)
      * @param logoUrl URL do logo (opcional)
      * @param fusoHorario fuso horário válido
+     * @param corDestaque cor de destaque em hexadecimal (opcional)
      * @return estabelecimento salvo
      */
     @Transactional
     public Estabelecimento atualizar(String nome, String descricao, String endereco, String whatsapp,
-            String logoUrl, String fusoHorario) {
+            String logoUrl, String fusoHorario, String corDestaque) {
         Estabelecimento e = repository.findById(Estabelecimento.ID_UNICO)
                 .orElseGet(() -> new Estabelecimento(nome, fusoHorario));
-        e.atualizar(nome, descricao, endereco, whatsapp, logoUrl, fusoHorario);
+        String corNormalizada = (corDestaque == null || corDestaque.isBlank())
+                ? null : corDestaque.trim().toLowerCase(Locale.ROOT);
+        e.atualizar(nome, descricao, endereco, whatsapp, logoUrl, fusoHorario, corNormalizada);
         return repository.save(e);
     }
 }

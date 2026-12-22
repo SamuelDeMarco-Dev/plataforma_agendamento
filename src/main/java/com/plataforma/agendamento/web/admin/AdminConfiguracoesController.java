@@ -76,7 +76,7 @@ public class AdminConfiguracoesController {
         }
         estabelecimentoService.atualizar(form.getNome().trim(), opcional(form.getDescricao()),
                 opcional(form.getEndereco()), opcional(form.getWhatsapp()), opcional(form.getLogoUrl()),
-                form.getFusoHorario().trim());
+                form.getFusoHorario().trim(), opcional(form.getCorDestaque()));
         redirect.addFlashAttribute("sucesso", "Configurações salvas com sucesso.");
         return REDIRECT;
     }

@@ -36,6 +36,9 @@ public class Estabelecimento {
     @Column(name = "fuso_horario", nullable = false, length = 60)
     private String fusoHorario;
 
+    @Column(name = "cor_destaque", length = 7)
+    private String corDestaque;
+
     /**
      * Construtor exigido pelo JPA.
      */
@@ -62,15 +65,17 @@ public class Estabelecimento {
      * @param whatsapp WhatsApp de contato (opcional)
      * @param logoUrl URL do logo (opcional)
      * @param fusoHorario fuso horário
+     * @param corDestaque cor de destaque em hexadecimal (opcional)
      */
     public void atualizar(String nome, String descricao, String endereco, String whatsapp, String logoUrl,
-            String fusoHorario) {
+            String fusoHorario, String corDestaque) {
         this.nome = nome;
         this.descricao = descricao;
         this.endereco = endereco;
         this.whatsapp = whatsapp;
         this.logoUrl = logoUrl;
         this.fusoHorario = fusoHorario;
+        this.corDestaque = corDestaque;
     }
 
     /**
@@ -134,5 +139,14 @@ public class Estabelecimento {
      */
     public String getFusoHorario() {
         return fusoHorario;
+    }
+
+    /**
+     * Cor de destaque em hexadecimal (ex.: {@code #9a4f3a}).
+     *
+     * @return cor hexadecimal ou {@code null} para usar o padrão do design system
+     */
+    public String getCorDestaque() {
+        return corDestaque;
     }
 }
