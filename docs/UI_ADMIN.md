@@ -46,3 +46,5 @@ Todos os formulários administrativos utilizam proteção CSRF habilitada automa
 ### CRUD de bloqueios de agenda (`/admin/bloqueios`)
 
 ![Tela de bloqueios de agenda](imagens/admin-bloqueios.png)
+
+Veja a auditoria de UX e as pendências de baixa prioridade em [UX_AUDITORIA.md](UX_AUDITORIA.md).

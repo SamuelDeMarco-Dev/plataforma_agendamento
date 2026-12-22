@@ -4,7 +4,7 @@
 <body>
 <header th:replace="~{admin/fragments :: topbar(${abaAtiva})}"></header>
 
-<main class="page">
+<main class="page" id="conteudo">
     <div class="page-header">
         <div>
             <p class="page-kicker">Agenda</p>
@@ -51,6 +51,14 @@
             <div class="widget-head">
                 <h2 class="widget-title">Novo agendamento</h2>
                 <span class="widget-meta">Valida horário de atendimento, conflitos e bloqueios automaticamente</span>
+            </div>
+
+            <div class="alert alert-info" role="status"
+                 th:if="${#lists.isEmpty(clientes) or #lists.isEmpty(profissionais) or #lists.isEmpty(servicos)}">
+                Para criar um agendamento é preciso ter ao menos um
+                <a th:href="@{/admin/servicos}">serviço</a>, um
+                <a th:href="@{/admin/profissionais}">profissional</a> e um cliente
+                (use <strong>Cadastrar cliente rapidamente</strong> abaixo).
             </div>
 
             <form th:object="${agendamentoForm}" th:action="@{/admin/agendamentos}" method="post"
@@ -192,34 +200,34 @@
                     </thead>
                     <tbody>
                     <tr th:each="ag : ${pagina.content}">
-                        <td class="tabular">
+                        <td class="tabular" data-label="Data / Hora">
                             <strong th:text="${#temporals.format(ag.inicio, 'dd/MM/yyyy')}">20/12/2026</strong>
                             <div class="item-sub"
                                  th:text="${#temporals.format(ag.inicio, 'HH:mm')} + ' – ' + ${#temporals.format(ag.fim, 'HH:mm')}">
                                 09:00 – 09:45
                             </div>
                         </td>
-                        <td>
+                        <td data-label="Cliente">
                             <strong th:text="${ag.cliente.nome}">Cliente</strong>
                             <div class="item-sub" th:text="${ag.cliente.telefone}">Telefone</div>
                         </td>
-                        <td th:text="${ag.servico.nome}">Serviço</td>
-                        <td th:text="${ag.profissional.nome}">Profissional</td>
-                        <td class="tabular" th:text="${@adminFmt.moeda(ag.servico.preco)}">R$ 50,00</td>
-                        <td>
+                        <td th:text="${ag.servico.nome}" data-label="Serviço">Serviço</td>
+                        <td th:text="${ag.profissional.nome}" data-label="Profissional">Profissional</td>
+                        <td class="tabular" th:text="${@adminFmt.moeda(ag.servico.preco)}" data-label="Valor">R$ 50,00</td>
+                        <td data-label="Status">
                             <span class="badge"
                                   th:classappend="' ' + ${@adminFmt.statusClasse(ag.status)}"
                                   th:text="${@adminFmt.status(ag.status)}">Agendado</span>
                         </td>
-                        <td>
+                        <td data-label="Ações">
                             <div class="item-actions" th:if="${ag.ativo}">
                                 <form class="inline-form" th:action="@{/admin/agendamentos/{id}/concluir(id=${ag.id})}" method="post">
                                     <button type="submit" class="btn btn-success btn-sm">Concluir</button>
                                 </form>
-                                <form class="inline-form" th:action="@{/admin/agendamentos/{id}/nao-compareceu(id=${ag.id})}" method="post">
+                                <form class="inline-form" th:action="@{/admin/agendamentos/{id}/nao-compareceu(id=${ag.id})}" method="post" data-confirm="Marcar este agendamento como não comparecimento?">
                                     <button type="submit" class="btn btn-warning btn-sm">Faltou</button>
                                 </form>
-                                <form class="inline-form" th:action="@{/admin/agendamentos/{id}/cancelar(id=${ag.id})}" method="post">
+                                <form class="inline-form" th:action="@{/admin/agendamentos/{id}/cancelar(id=${ag.id})}" method="post" data-confirm="Cancelar este agendamento? A ação não pode ser desfeita.">
                                     <button type="submit" class="btn btn-danger btn-sm">Cancelar</button>
                                 </form>
                                 <details class="remarcar-box">
