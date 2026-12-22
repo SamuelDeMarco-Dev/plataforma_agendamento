@@ -15,6 +15,7 @@ import java.util.List;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -33,6 +34,7 @@ public class NotificacaoWhatsAppService {
     private final NotificacaoWhatsAppRepository registros;
     private final EstabelecimentoService estabelecimentos;
     private final Clock clock;
+    private final String urlPublica;
 
     /**
      * Cria o serviço.
@@ -42,15 +44,18 @@ public class NotificacaoWhatsAppService {
      * @param registros registro de envios
      * @param estabelecimentos configurações do estabelecimento
      * @param clock relógio no fuso do estabelecimento
+     * @param urlPublica URL pública base para compor o link de autoatendimento (opcional)
      */
     public NotificacaoWhatsAppService(ObjectProvider<NotificadorWhatsApp> notificador,
             AgendamentoRepository agendamentos, NotificacaoWhatsAppRepository registros,
-            EstabelecimentoService estabelecimentos, Clock clock) {
+            EstabelecimentoService estabelecimentos, Clock clock,
+            @Value("${app.url-publica:}") String urlPublica) {
         this.notificador = notificador;
         this.agendamentos = agendamentos;
         this.registros = registros;
         this.estabelecimentos = estabelecimentos;
         this.clock = clock;
+        this.urlPublica = urlPublica;
     }
 
     /**
@@ -107,7 +112,7 @@ public class NotificacaoWhatsAppService {
         }
         boolean aceito;
         try {
-            aceito = provedor.enviar(telefone, MensagemWhatsApp.texto(tipo, a, estabelecimento));
+            aceito = provedor.enviar(telefone, MensagemWhatsApp.texto(tipo, a, estabelecimento, urlPublica));
         } catch (RuntimeException ex) {
             LOG.warn("Falha ao enviar {} do agendamento {}: {}", tipo, a.getId(), ex.getMessage());
             return false;

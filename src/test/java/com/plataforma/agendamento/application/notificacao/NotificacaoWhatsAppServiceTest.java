@@ -108,7 +108,9 @@ class NotificacaoWhatsAppServiceTest {
         assertThat(service.enviarConfirmacao(a.getId())).isFalse();
 
         assertThat(falso.enviadas).hasSize(1);
-        assertThat(falso.enviadas.get(0)).startsWith("5549999313662: Olá, Maria!").contains("Corte");
+        assertThat(falso.enviadas.get(0)).startsWith("5549999313662: Olá, Maria!")
+                .contains("Corte")
+                .contains("/agendamento/" + a.getTokenPublico());
         assertThat(registros.existsByAgendamentoIdAndTipo(a.getId(), TipoNotificacao.CONFIRMACAO)).isTrue();
     }
 
@@ -124,7 +126,8 @@ class NotificacaoWhatsAppServiceTest {
         assertThat(service.enviarLembretes()).isZero();
 
         assertThat(falso.enviadas).hasSize(1);
-        assertThat(falso.enviadas.get(0)).contains("Lembrete");
+        assertThat(falso.enviadas.get(0)).contains("Lembrete")
+                .contains("/agendamento/" + proximo.getTokenPublico());
         assertThat(registros.existsByAgendamentoIdAndTipo(proximo.getId(), TipoNotificacao.LEMBRETE)).isTrue();
     }
 

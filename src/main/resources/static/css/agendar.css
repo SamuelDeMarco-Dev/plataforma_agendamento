@@ -939,6 +939,89 @@
     color: #fff;
 }
 
+/* ---------- Autoatendimento (/agendamento/{token}) ---------- */
+
+.selfservice-shell {
+    max-width: 680px;
+}
+
+.selfservice-stack {
+    display: flex;
+    flex-direction: column;
+    gap: var(--espaco-5);
+}
+
+.selfservice-link-box {
+    width: 100%;
+    text-align: left;
+    background: var(--cor-fundo);
+    border: 1px dashed var(--cor-borda);
+    border-radius: var(--raio-md);
+    padding: var(--espaco-4);
+    display: flex;
+    flex-direction: column;
+    gap: var(--espaco-2);
+}
+
+.selfservice-link-label {
+    margin: 0;
+    font-size: var(--tamanho-xs);
+    color: var(--cor-texto-suave);
+}
+
+.selfservice-link-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--espaco-2);
+    flex-wrap: wrap;
+}
+
+.selfservice-link-url {
+    font-size: var(--tamanho-xs);
+    font-weight: 600;
+    color: var(--cor-destaque);
+    word-break: break-all;
+}
+
+.selfservice-link-feedback {
+    font-size: var(--tamanho-xs);
+    font-weight: 600;
+    color: var(--cor-sucesso);
+}
+
+.selfservice-actions {
+    display: flex;
+    flex-direction: column;
+    gap: var(--espaco-3);
+}
+
+.ds-pagina .ds-btn-perigo {
+    background: var(--cor-erro);
+    color: #fff;
+    border-color: var(--cor-erro);
+}
+
+.ds-pagina .ds-btn-perigo:hover {
+    opacity: 0.9;
+    color: #fff;
+}
+
+.ds-pagina .ds-btn-perigo-suave {
+    background: var(--cor-erro-fundo);
+    color: var(--cor-erro);
+    border-color: transparent;
+}
+
+.ds-pagina .ds-btn-perigo-suave:hover {
+    border-color: var(--cor-erro);
+}
+
+.ds-badge-destaque {
+    background: var(--cor-destaque-suave);
+    color: var(--cor-destaque-escura);
+}
+
 /* ---------- Responsivo (Tablet e Desktop) ---------- */
 
 @media (min-width: 600px) {

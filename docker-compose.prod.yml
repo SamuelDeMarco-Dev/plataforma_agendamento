@@ -33,6 +33,7 @@ services:
       ADMIN_EMAILS: ${ADMIN_EMAILS:-}
       WHATSAPP_TOKEN: ${WHATSAPP_TOKEN:-}
       WHATSAPP_PHONE_ID: ${WHATSAPP_PHONE_ID:-}
+      APP_PUBLIC_URL: ${APP_PUBLIC_URL:-}
     ports:
       - "${APP_PORT:-8080}:8080"
     healthcheck:

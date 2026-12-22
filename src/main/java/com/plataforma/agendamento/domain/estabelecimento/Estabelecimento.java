@@ -15,6 +15,9 @@ public class Estabelecimento {
     /** Identificador do registro único. */
     public static final long ID_UNICO = 1L;
 
+    /** Antecedência mínima padrão (em horas) para o cliente cancelar ou remarcar. */
+    public static final int PADRAO_ANTECEDENCIA_MINIMA_HORAS = 2;
+
     @Id
     private Long id = ID_UNICO;
 
@@ -44,6 +47,9 @@ public class Estabelecimento {
 
     @Column(name = "msg_lembrete", length = 1000)
     private String msgLembrete;
+
+    @Column(name = "antecedencia_minima_horas", nullable = false)
+    private int antecedenciaMinimaHoras = PADRAO_ANTECEDENCIA_MINIMA_HORAS;
 
     /**
      * Construtor exigido pelo JPA.
@@ -93,6 +99,27 @@ public class Estabelecimento {
     public void atualizarMensagens(String msgConfirmacao, String msgLembrete) {
         this.msgConfirmacao = msgConfirmacao;
         this.msgLembrete = msgLembrete;
+    }
+
+    /**
+     * Atualiza a antecedência mínima (em horas) para o cliente cancelar ou remarcar pelo link.
+     *
+     * @param antecedenciaMinimaHoras horas de antecedência ({@code >= 0}; {@code 0} desativa o prazo mínimo)
+     */
+    public void atualizarAntecedenciaMinima(int antecedenciaMinimaHoras) {
+        if (antecedenciaMinimaHoras < 0) {
+            throw new IllegalArgumentException("A antecedência mínima não pode ser negativa");
+        }
+        this.antecedenciaMinimaHoras = antecedenciaMinimaHoras;
+    }
+
+    /**
+     * Antecedência mínima em horas exigida no autoatendimento do cliente.
+     *
+     * @return horas de antecedência ({@code >= 0})
+     */
+    public int getAntecedenciaMinimaHoras() {
+        return antecedenciaMinimaHoras;
     }
 
     /**

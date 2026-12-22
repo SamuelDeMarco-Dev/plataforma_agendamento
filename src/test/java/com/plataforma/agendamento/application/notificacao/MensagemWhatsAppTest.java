@@ -24,9 +24,25 @@ class MensagemWhatsAppTest {
 
     @Test
     void renderizaVariaveisDoModelo() {
-        String texto = MensagemWhatsApp.renderizar("{cliente}|{servico}|{profissional}|{data}|{hora}|{estabelecimento}",
+        String texto = MensagemWhatsApp.renderizar(
+                "{cliente}|{servico}|{profissional}|{data}|{hora}|{estabelecimento}|{link}",
                 agendamento, estabelecimento);
-        assertThat(texto).isEqualTo("Maria|Corte|Bia|05/01/2099|09:30|Studio Ana");
+        assertThat(texto).isEqualTo(
+                "Maria|Corte|Bia|05/01/2099|09:30|Studio Ana|/agendamento/" + agendamento.getTokenPublico());
+
+        String comBase = MensagemWhatsApp.renderizar("{link}", agendamento, estabelecimento,
+                "https://agenda.exemplo.com/");
+        assertThat(comBase).isEqualTo("https://agenda.exemplo.com/agendamento/" + agendamento.getTokenPublico());
+    }
+
+    @Test
+    void modelosPadraoIncluemLinkDeAutoatendimento() {
+        String linkEsperado = "/agendamento/" + agendamento.getTokenPublico();
+        assertThat(MensagemWhatsApp.texto(TipoNotificacao.CONFIRMACAO, agendamento, estabelecimento))
+                .contains(linkEsperado);
+        assertThat(MensagemWhatsApp.texto(TipoNotificacao.LEMBRETE, agendamento, estabelecimento,
+                "https://agenda.chimbadev.tech"))
+                .contains("https://agenda.chimbadev.tech" + linkEsperado);
     }
 
     @Test

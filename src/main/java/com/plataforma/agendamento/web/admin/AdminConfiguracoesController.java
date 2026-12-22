@@ -79,6 +79,7 @@ public class AdminConfiguracoesController {
                 form.getFusoHorario().trim(), opcional(form.getCorDestaque()));
         estabelecimentoService.atualizarMensagens(opcional(form.getMsgConfirmacao()),
                 opcional(form.getMsgLembrete()));
+        estabelecimentoService.atualizarAntecedenciaMinima(form.getAntecedenciaMinimaHoras());
         redirect.addFlashAttribute("sucesso", "Configurações salvas com sucesso.");
         return REDIRECT;
     }

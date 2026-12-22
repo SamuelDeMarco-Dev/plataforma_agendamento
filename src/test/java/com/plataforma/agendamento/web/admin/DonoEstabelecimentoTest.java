@@ -132,13 +132,16 @@ class DonoEstabelecimentoTest {
     void salvarMensagensWhatsappEditaveis() throws Exception {
         mvc.perform(post("/admin/configuracoes").with(admin("dono@loja.com")).with(csrf())
                         .param("nome", "Studio Bela").param("fusoHorario", "America/Sao_Paulo")
-                        .param("msgConfirmacao", "Oi {cliente}!").param("msgLembrete", ""))
+                        .param("msgConfirmacao", "Oi {cliente}!").param("msgLembrete", "")
+                        .param("antecedenciaMinimaHoras", "6"))
                 .andExpect(status().is3xxRedirection());
         assertThat(estabelecimentoService.obter().getMsgConfirmacao()).isEqualTo("Oi {cliente}!");
         assertThat(estabelecimentoService.obter().getMsgLembrete()).isNull();
+        assertThat(estabelecimentoService.obter().getAntecedenciaMinimaHoras()).isEqualTo(6);
         mvc.perform(get("/admin/configuracoes").with(admin("dono@loja.com")))
                 .andExpect(status().isOk())
-                .andExpect(content().string(containsString("Oi {cliente}!")));
+                .andExpect(content().string(containsString("Oi {cliente}!")))
+                .andExpect(content().string(containsString("value=\"6\"")));
     }
 
     @Test
@@ -166,12 +169,13 @@ class DonoEstabelecimentoTest {
         mvc.perform(post("/admin/configuracoes").with(admin("dono@loja.com")).with(csrf())
                         .param("nome", "").param("fusoHorario", "Marte/Olimpo")
                         .param("logoUrl", "javascript:alert(1)").param("whatsapp", "abc")
-                        .param("corDestaque", "azul"))
+                        .param("corDestaque", "azul").param("antecedenciaMinimaHoras", "-1"))
                 .andExpect(status().isOk())
                 .andExpect(view().name("admin/configuracoes"))
                 .andExpect(content().string(containsString("Fuso horário desconhecido")))
                 .andExpect(content().string(containsString("http:// ou https://")))
-                .andExpect(content().string(containsString("cor hexadecimal")));
+                .andExpect(content().string(containsString("cor hexadecimal")))
+                .andExpect(content().string(containsString("maior ou igual a 0")));
     }
 
     @Test

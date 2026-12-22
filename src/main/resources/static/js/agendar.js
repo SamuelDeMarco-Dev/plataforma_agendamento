@@ -46,6 +46,11 @@
 
     var fluxoSection = document.getElementById("fluxo-agendamento");
     var confirmacaoWidget = document.getElementById("confirmacao-widget");
+    var confAutoatendimentoBox = document.getElementById("conf-autoatendimento-box");
+    var confLinkAutoatendimento = document.getElementById("conf-link-autoatendimento");
+    var confLinkCopiado = document.getElementById("conf-link-copiado");
+    var btnCopiarLink = document.getElementById("btn-copiar-link");
+    var btnGerenciarAgendamento = document.getElementById("btn-gerenciar-agendamento");
     var btnConfirmacaoWhatsapp = document.getElementById("btn-confirmacao-whatsapp");
     var btnConfirmacaoWhatsappTexto = document.getElementById("btn-confirmacao-whatsapp-texto");
     var btnNovo = document.getElementById("btn-novo-agendamento");
@@ -493,6 +498,31 @@
         document.getElementById("conf-cliente").textContent = dados.clienteNome;
         document.getElementById("conf-whatsapp").textContent = formatarWhatsappExibicao(dados.whatsapp);
 
+        var linkAutoatendimento = dados.tokenPublico
+            ? window.location.origin + "/agendamento/" + dados.tokenPublico
+            : "";
+
+        if (confAutoatendimentoBox && confLinkAutoatendimento) {
+            if (linkAutoatendimento) {
+                confLinkAutoatendimento.href = "/agendamento/" + dados.tokenPublico;
+                confLinkAutoatendimento.textContent = linkAutoatendimento;
+                confAutoatendimentoBox.hidden = false;
+                if (confLinkCopiado) {
+                    confLinkCopiado.hidden = true;
+                }
+            } else {
+                confAutoatendimentoBox.hidden = true;
+            }
+        }
+        if (btnGerenciarAgendamento) {
+            if (linkAutoatendimento) {
+                btnGerenciarAgendamento.href = "/agendamento/" + dados.tokenPublico;
+                btnGerenciarAgendamento.hidden = false;
+            } else {
+                btnGerenciarAgendamento.hidden = true;
+            }
+        }
+
         if (btnConfirmacaoWhatsapp) {
             var textoResumo = "Olá! Agendamento confirmado (#" + dados.id + ")"
                 + (estabelecimentoNome ? " — " + estabelecimentoNome : "")
@@ -500,7 +530,8 @@
                 + "\nProfissional: " + dados.profissionalNome
                 + "\nData: " + formatarDataBr(dados.inicio)
                 + " às " + extrairHora(dados.inicio) + "–" + extrairHora(dados.fim)
-                + "\nCliente: " + dados.clienteNome;
+                + "\nCliente: " + dados.clienteNome
+                + (linkAutoatendimento ? "\nGerenciar agendamento: " + linkAutoatendimento : "");
             var baseWa = estabelecimentoWhatsappUrl || "https://wa.me/";
             btnConfirmacaoWhatsapp.href = baseWa + "?text=" + encodeURIComponent(textoResumo);
             if (btnConfirmacaoWhatsappTexto) {
@@ -682,6 +713,20 @@
 
     if (form) {
         form.addEventListener("submit", submeterAgendamento);
+    }
+
+    if (btnCopiarLink && confLinkAutoatendimento) {
+        btnCopiarLink.addEventListener("click", function () {
+            var texto = confLinkAutoatendimento.textContent || "";
+            if (!texto || !navigator.clipboard || !navigator.clipboard.writeText) {
+                return;
+            }
+            navigator.clipboard.writeText(texto).then(function () {
+                if (confLinkCopiado) {
+                    confLinkCopiado.hidden = false;
+                }
+            }).catch(function () { /* cópia opcional */ });
+        });
     }
 
     if (btnNovo) {
