@@ -320,7 +320,7 @@ class AgendamentoControllerTest {
         // Sem data: usa hoje
         mvc.perform(get(BASE + "/resumo-dia"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.data").value(LocalDate.now().toString()));
+                .andExpect(jsonPath("$.data").value(LocalDate.now(java.time.ZoneId.of("America/Sao_Paulo")).toString()));
     }
 
     @Test

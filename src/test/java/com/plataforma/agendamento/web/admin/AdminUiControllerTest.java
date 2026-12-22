@@ -152,7 +152,7 @@ class AdminUiControllerTest {
                 new BigDecimal("85.00"), true);
         ProfissionalResponse prof = profissionalService.criar(new ProfissionalRequest(
                 "Ana Paula", "ana@studio.com", true, Set.of(servico.getId())));
-        LocalDate amanha = LocalDate.now().plusDays(1);
+        LocalDate amanha = LocalDate.now(java.time.ZoneId.of("America/Sao_Paulo")).plusDays(1);
         profissionalService.adicionarHorario(prof.id(), new HorarioRequest(
                 amanha.getDayOfWeek(), LocalTime.of(8, 0), LocalTime.of(19, 0)));
         Cliente cliente = clienteService.criar("Beatriz Costa", "bia@email.com", "(11) 98888-1111");
@@ -390,7 +390,7 @@ class AdminUiControllerTest {
     void crudBloqueiosCompleto() throws Exception {
         ProfissionalResponse prof = profissionalService.criar(new ProfissionalRequest(
                 "Julia Lima", "julia@studio.com", true, Set.of()));
-        LocalDateTime inicio = LocalDateTime.now().plusDays(3).withHour(9).withMinute(0).withSecond(0).withNano(0);
+        LocalDateTime inicio = LocalDateTime.now(java.time.ZoneId.of("America/Sao_Paulo")).plusDays(3).withHour(9).withMinute(0).withSecond(0).withNano(0);
         LocalDateTime fim = inicio.plusHours(4);
 
         mvc.perform(get("/admin/bloqueios"))
@@ -478,7 +478,7 @@ class AdminUiControllerTest {
                 new BigDecimal("180.00"), true);
         ProfissionalResponse prof = profissionalService.criar(new ProfissionalRequest(
                 "Fernanda Rocha", "fer@studio.com", true, Set.of(servico.getId())));
-        LocalDate dia = LocalDate.now().plusDays(2);
+        LocalDate dia = LocalDate.now(java.time.ZoneId.of("America/Sao_Paulo")).plusDays(2);
         profissionalService.adicionarHorario(prof.id(), new HorarioRequest(
                 dia.getDayOfWeek(), LocalTime.of(8, 0), LocalTime.of(19, 0)));
 
@@ -613,7 +613,7 @@ class AdminUiControllerTest {
         Servico servico = servicoService.criar("Manicure", null, 45, new BigDecimal("60.00"), true);
         ProfissionalResponse prof = profissionalService.criar(new ProfissionalRequest(
                 "Ana Paula", "ana.ux@studio.com", true, Set.of(servico.getId())));
-        LocalDate dia = LocalDate.now().plusDays(2);
+        LocalDate dia = LocalDate.now(java.time.ZoneId.of("America/Sao_Paulo")).plusDays(2);
         profissionalService.adicionarHorario(prof.id(), new HorarioRequest(
                 dia.getDayOfWeek(), LocalTime.of(9, 0), LocalTime.of(18, 0)));
         Cliente cliente = clienteService.criar("Maria UX", "maria.ux@email.com", "(11) 98888-0000");
