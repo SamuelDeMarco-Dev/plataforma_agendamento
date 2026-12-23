@@ -39,4 +39,19 @@ public interface BloqueioAgendaRepository extends JpaRepository<BloqueioAgenda, 
             + " and b.inicio < :fim and b.fim > :inicio")
     List<BloqueioAgenda> findAplicaveisNoPeriodo(@Param("profissionalId") Long profissionalId,
             @Param("inicio") LocalDateTime inicio, @Param("fim") LocalDateTime fim);
+
+    /**
+     * Lista os bloqueios que se sobrepõem ao período: os gerais e, se informado, os do profissional.
+     *
+     * @param inicio início do período
+     * @param fim fim do período
+     * @param profissionalId filtro opcional de profissional (bloqueios gerais sempre entram)
+     * @return bloqueios aplicáveis, ordenados por início
+     */
+    @Query("select b from BloqueioAgenda b left join b.profissional p"
+            + " where b.inicio < :fim and b.fim > :inicio"
+            + " and (:profissionalId is null or p is null or p.id = :profissionalId)"
+            + " order by b.inicio asc, b.id asc")
+    List<BloqueioAgenda> findNoPeriodo(@Param("inicio") LocalDateTime inicio, @Param("fim") LocalDateTime fim,
+            @Param("profissionalId") Long profissionalId);
 }

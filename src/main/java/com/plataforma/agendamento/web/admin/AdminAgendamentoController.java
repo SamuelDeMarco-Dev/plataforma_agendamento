@@ -40,6 +40,7 @@ public class AdminAgendamentoController {
 
     private static final String REDIRECT_LISTA = "redirect:/admin/agendamentos";
     private static final String REDIRECT_DASHBOARD = "redirect:/admin";
+    private static final String REDIRECT_AGENDA = "redirect:/admin/agenda";
     private static final int TAMANHO_PADRAO = 15;
 
     private final AgendamentoService agendamentoService;
@@ -74,6 +75,8 @@ public class AdminAgendamentoController {
      * @param dataFim fim opcional do período
      * @param profissionalId filtro opcional por profissional
      * @param status filtro opcional por status
+     * @param novoProfissionalId profissional pré-selecionado no cadastro (vindo da agenda)
+     * @param novoInicio data e hora pré-preenchidas no cadastro (vindo da agenda)
      * @param pagina página solicitada (base 0)
      * @param model modelo da view
      * @return template de agendamentos
@@ -85,6 +88,8 @@ public class AdminAgendamentoController {
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate dataFim,
             @RequestParam(required = false) Long profissionalId,
             @RequestParam(required = false) StatusAgendamento status,
+            @RequestParam(required = false) Long novoProfissionalId,
+            @RequestParam(required = false) @DateTimeFormat(pattern = "yyyy-MM-dd'T'HH:mm") LocalDateTime novoInicio,
             @RequestParam(defaultValue = "0") int pagina,
             Model model) {
         FiltroAgendamento filtro = new FiltroAgendamento(data, dataInicio, dataFim, profissionalId, status);
@@ -111,7 +116,10 @@ public class AdminAgendamentoController {
         model.addAttribute("profissionais", profissionalService.listar());
         model.addAttribute("servicos", servicoService.listar());
         if (!model.containsAttribute("agendamentoForm")) {
-            model.addAttribute("agendamentoForm", new AgendamentoForm());
+            AgendamentoForm novo = new AgendamentoForm();
+            novo.setProfissionalId(novoProfissionalId);
+            novo.setInicio(novoInicio);
+            model.addAttribute("agendamentoForm", novo);
         }
         if (!model.containsAttribute("clienteForm")) {
             model.addAttribute("clienteForm", new ClienteRapidoForm());
@@ -172,7 +180,7 @@ public class AdminAgendamentoController {
      * Marca um agendamento como concluído.
      *
      * @param id identificador do agendamento
-     * @param origem página de origem ({@code dashboard} ou {@code agendamentos})
+     * @param origem página de origem ({@code dashboard}, {@code agenda} ou {@code agendamentos})
      * @param redirect atributos de flash
      * @return redirecionamento para a origem
      */
@@ -192,7 +200,7 @@ public class AdminAgendamentoController {
      * Marca um agendamento como não compareceu.
      *
      * @param id identificador do agendamento
-     * @param origem página de origem ({@code dashboard} ou {@code agendamentos})
+     * @param origem página de origem ({@code dashboard}, {@code agenda} ou {@code agendamentos})
      * @param redirect atributos de flash
      * @return redirecionamento para a origem
      */
@@ -212,7 +220,7 @@ public class AdminAgendamentoController {
      * Cancela um agendamento ativo.
      *
      * @param id identificador do agendamento
-     * @param origem página de origem ({@code dashboard} ou {@code agendamentos})
+     * @param origem página de origem ({@code dashboard}, {@code agenda} ou {@code agendamentos})
      * @param redirect atributos de flash
      * @return redirecionamento para a origem
      */
@@ -233,16 +241,17 @@ public class AdminAgendamentoController {
      *
      * @param id identificador do agendamento
      * @param novoInicio nova data e hora de início
+     * @param origem página de origem ({@code agenda} ou lista)
      * @param redirect atributos de flash
-     * @return redirecionamento para a lista
+     * @return redirecionamento para a origem
      */
     @PostMapping("/{id}/remarcar")
     public String remarcar(@PathVariable Long id,
             @RequestParam(required = false) @DateTimeFormat(pattern = "yyyy-MM-dd'T'HH:mm") LocalDateTime novoInicio,
-            RedirectAttributes redirect) {
+            @RequestParam(required = false) String origem, RedirectAttributes redirect) {
         if (novoInicio == null) {
             redirect.addFlashAttribute("erro", "Informe a nova data e hora para remarcar.");
-            return REDIRECT_LISTA;
+            return destino(origem);
         }
         try {
             agendamentoService.remarcar(id, novoInicio);
@@ -251,10 +260,13 @@ public class AdminAgendamentoController {
                 | RegraAgendamentoException | ConflitoAgendamentoException ex) {
             redirect.addFlashAttribute("erro", ex.getMessage());
         }
-        return REDIRECT_LISTA;
+        return destino(origem);
     }
 
     private static String destino(String origem) {
-        return "dashboard".equals(origem) ? REDIRECT_DASHBOARD : REDIRECT_LISTA;
+        if ("dashboard".equals(origem)) {
+            return REDIRECT_DASHBOARD;
+        }
+        return "agenda".equals(origem) ? REDIRECT_AGENDA : REDIRECT_LISTA;
     }
 }

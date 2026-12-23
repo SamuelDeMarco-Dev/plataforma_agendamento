@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{admin/fragments :: head('Agenda')}"></head>
+<body class="ds-pagina">
+<div class="admin-shell">
+    <aside th:replace="~{admin/fragments :: navegacao(${abaAtiva})}"></aside>
+
+    <div class="admin-content-wrap">
+        <main class="admin-main" id="conteudo">
+            <div class="admin-header">
+                <div>
+                    <p class="admin-kicker">Agenda</p>
+                    <h1 class="admin-title">Agenda</h1>
+                    <p class="admin-subtitle">Veja o dia ou a semana por profissional. Clique num horário vazio para agendar ou num card para ver os detalhes.</p>
+                </div>
+                <a class="ds-btn ds-btn-primario" th:href="@{/admin/agendamentos#novo-agendamento}">Novo agendamento</a>
+            </div>
+
+            <div th:replace="~{admin/fragments :: alertas}"></div>
+
+            <section class="ds-card admin-card ag-wrap" id="agenda-app"
+                     th:attr="data-data=${dataInicial},data-api=@{/api/admin/agenda},data-novo=@{/admin/agendamentos},data-base=@{/admin}"
+                    >
+                <span th:if="${_csrf != null}" hidden id="agenda-csrf"
+                      th:attr="data-param=${_csrf.parameterName},data-token=${_csrf.token}"></span>
+
+                <div class="ag-toolbar">
+                    <div class="ag-nav" role="group" aria-label="Navegação de datas">
+                        <button type="button" class="ds-btn ds-btn-secundario admin-btn-sm" id="ag-hoje">Hoje</button>
+                        <button type="button" class="ds-btn ds-btn-secundario admin-btn-sm" id="ag-ant" aria-label="Período anterior">‹</button>
+                        <button type="button" class="ds-btn ds-btn-secundario admin-btn-sm" id="ag-prox" aria-label="Próximo período">›</button>
+                        <label class="ag-sr" for="ag-data">Ir para a data</label>
+                        <input type="date" id="ag-data" class="ds-input tabular" th:value="${dataInicial}">
+                    </div>
+                    <p class="ag-titulo" id="ag-titulo" aria-live="polite"></p>
+                    <div class="ag-filtros">
+                        <div class="ag-visoes" role="group" aria-label="Visão">
+                            <button type="button" class="ds-btn ds-btn-secundario admin-btn-sm" data-visao="dia" aria-pressed="true">Dia</button>
+                            <button type="button" class="ds-btn ds-btn-secundario admin-btn-sm" data-visao="semana" aria-pressed="false">Semana</button>
+                        </div>
+                        <div class="ds-campo ag-prof-filtro">
+                            <label class="ag-sr" for="ag-prof">Profissional</label>
+                            <select id="ag-prof" class="ds-select">
+                                <option value="">Todos os profissionais</option>
+                                <option th:each="p : ${profissionais}" th:value="${p.id()}" th:text="${p.nome()}">Profissional</option>
+                            </select>
+                        </div>
+                        <label class="ag-check">
+                            <input type="checkbox" id="ag-cancelados" checked>
+                            <span>Mostrar cancelados</span>
+                        </label>
+                    </div>
+                </div>
+
+                <ul class="ag-legenda" aria-label="Legenda de status">
+                    <li><span class="ag-chip ag-st-AGENDADO"><span aria-hidden="true">●</span> Agendado</span></li>
+                    <li><span class="ag-chip ag-st-CONCLUIDO"><span aria-hidden="true">✓</span> Concluído</span></li>
+                    <li><span class="ag-chip ag-st-NAO_COMPARECEU"><span aria-hidden="true">!</span> Não compareceu</span></li>
+                    <li><span class="ag-chip ag-st-CANCELADO"><span aria-hidden="true">✕</span> Cancelado</span></li>
+                    <li><span class="ag-chip ag-chip-fora"><span aria-hidden="true">▨</span> Fora do expediente / bloqueio</span></li>
+                </ul>
+
+                <div class="ag-abas" id="ag-abas" role="tablist" aria-label="Profissionais"></div>
+                <p class="ds-alerta ds-alerta-erro" id="ag-erro" role="alert" hidden></p>
+                <div class="ag-scroll"><div id="ag-grade" class="ag-grade" aria-busy="true"></div></div>
+            </section>
+
+            <dialog id="ag-modal" class="ag-modal" aria-labelledby="ag-modal-titulo">
+                <div class="ag-modal-corpo">
+                    <div class="admin-card-head">
+                        <h2 class="admin-card-title" id="ag-modal-titulo">Agendamento</h2>
+                        <button type="button" class="ds-btn ds-btn-secundario admin-btn-sm" id="ag-modal-fechar">Fechar</button>
+                    </div>
+                    <div id="ag-modal-conteudo"></div>
+                </div>
+            </dialog>
+        </main>
+
+        <footer th:replace="~{admin/fragments :: footer}"></footer>
+    </div>
+</div>
+<script th:src="@{/js/agenda.js}" defer></script>
+</body>
+</html>

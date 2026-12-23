@@ -11,6 +11,8 @@ Interface web responsiva construída com **Thymeleaf** sobre o [Design system](D
 | `GET /admin` | `ADMIN` | Dashboard com novos agendamentos desde a última visita (badge e botão *Marcar como vistos*), resumo do dia, receita realizada/prevista, operação, agendamentos do dia, próximos 14 dias e bloqueios |
 | `POST /admin/novos/marcar-vistos` | `ADMIN` | Atualiza o cookie de última visita do painel e limpa o contador de novos agendamentos |
 | `GET/POST /admin/agendamentos` | `ADMIN` | Gestão de agendamentos: filtros, paginação, novo agendamento, cadastro rápido de cliente, concluir, faltou, cancelar e remarcar |
+| `GET /admin/agenda` | `ADMIN` | Calendário dia/semana por profissional com cards por status, bloqueios/expediente hachurados, detalhes e ações em modal (`data` opcional) |
+| `GET /api/admin/agenda` | `ADMIN` | JSON da agenda: `inicio`, `fim` (até 31 dias) e `profissional` opcional |
 | `GET /admin/relatorios` | `ADMIN` | Relatórios gerenciais por período (e filtro opcional por profissional): faturamento realizado/previsto, evolução diária, serviços mais procurados, taxas de faltas e cancelamentos e clientes recorrentes |
 | `GET /admin/relatorios/exportar.csv` | `ADMIN` | Exportação em CSV (UTF-8 com BOM) do resumo, serviços, clientes recorrentes e agendamentos do período |
 | `GET/POST /admin/servicos` | `ADMIN` | CRUD de serviços, duração, valores e disponibilidade |
@@ -61,3 +63,13 @@ Todos os formulários administrativos utilizam proteção CSRF habilitada automa
 ![Tela de configurações do estabelecimento e administradores](imagens/admin-configuracoes.png)
 
 Veja a auditoria de UX e as pendências de baixa prioridade em [UX_AUDITORIA.md](UX_AUDITORIA.md).
+
+## Agenda (dia/semana)
+
+![Agenda – dia](imagens/admin-agenda-dia.png)
+
+![Agenda – detalhes do agendamento](imagens/admin-agenda-detalhes.png)
+
+![Agenda – semana](imagens/admin-agenda-semana.png)
+
+![Agenda – celular](imagens/admin-agenda-mobile.png)
