@@ -1,0 +1,10 @@
+[Unit]
+Description=Agendamento: aplica imagem nova do GHCR (deploy pull)
+After=network-online.target docker.service
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+EnvironmentFile=-/etc/agendamento/deploy-pull.env
+ExecStart=/opt/agendamento/deploy-pull.sh
+TimeoutStartSec=900

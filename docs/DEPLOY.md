@@ -8,30 +8,80 @@ internet → nginx do host (80/443, TLS Let's Encrypt) → 127.0.0.1:8080 → co
                                                                           └─ agendamento-postgres (rede interna, sem porta no host)
 ```
 
-## Como funciona o pipeline
+## Como funciona o pipeline (deploy pull)
+
+A VPS **busca** a versão nova sozinha; o GitHub não entra mais na VPS por SSH (o
+`ssh-keyscan` falhava de forma intermitente nos releases v1.2.0 e v1.3.0).
 
 1. Push na `main` ou tag `v*` → workflow **Docker image** publica a imagem no GHCR
-   (`ghcr.io/samueldemarco-dev/plataforma_agendamento`).
-2. Workflow **Deploy VPS** (`.github/workflows/deploy.yml`):
-   - **automático** quando a imagem de uma **tag `v*`** é publicada;
-   - **manual** em *Actions → Deploy VPS → Run workflow*, informando a tag da imagem
-     (`latest`, `v1.0.0`, `sha-abc1234`).
-   - Push na `main` **não** faz deploy.
-3. O workflow envia `docker-compose.prod.yml`, `deploy/remote-deploy.sh` e um `.env`
-   (gerado a partir dos Secrets, permissão 600) para `/opt/agendamento`, faz `pull` da
-   imagem, `docker compose -p agendamento up -d`, espera o healthcheck e testa
-   `https://agenda.chimbadev.tech/actuator/health`.
-4. **Resiliência e timeouts:** o job tem timeout explícito de 15 min (com limites por etapa),
-   `ssh-keyscan` usa `-T 15` e até 5 tentativas com espera progressiva (5s a 20s), `ssh`/`scp`
-   usam `ConnectTimeout=15`/`ServerAliveInterval=15` e até 5 tentativas em falhas de conexão
-   (no deploy remoto, apenas em erro de transporte SSH código `255`), e o smoke test `curl`
-   usa `--connect-timeout 10 --max-time 15`.
+   (`ghcr.io/samueldemarco-dev/plataforma_agendamento`). Ao publicar uma **tag `v*`**, a tag
+   móvel **`stable`** passa a apontar para ela (a `main` só atualiza `latest`).
+2. Na VPS, o timer `agendamento-deploy-pull.timer` roda a cada ~3 min o
+   `/opt/agendamento/deploy-pull.sh`, que:
+   - faz `docker pull` de `…:stable` e compara o digest com o que está em produção;
+   - se mudou: **backup do Postgres** (`backup.sh once`), grava `APP_IMAGE=<repo>@<digest>`
+     no `.env` e roda `docker compose -p agendamento … up -d --no-build app`;
+   - **health check** em `http://127.0.0.1:8080/actuator/health` (até ~2,5 min); se falhar,
+     **volta ao digest anterior**, registra o motivo, marca o digest como falho (não repete) e,
+     se houver token de incidente, abre uma issue `incidente`.
+3. O script só toca no compose project `agendamento`: nginx, portas (app só em
+   `127.0.0.1:8080`) e o pfm não são alterados.
+4. Workflow **Deploy VPS** = *promover versão*: *Actions → Deploy VPS → Run workflow* com uma
+   tag existente (`v1.3.0`, `sha-…`) move `stable` para ela. Sem SSH.
 
-Para lançar uma versão: `git tag v1.0.0 && git push origin v1.0.0`.
+Para lançar uma versão: `git tag v1.0.0 && git push origin v1.0.0` (a VPS aplica sozinha).
 
-**Rollback:** rode o *Deploy VPS* manualmente com a tag anterior (ex.: `v0.9.0` ou `sha-...`).
+### Instalação na VPS (única, idempotente)
 
-## GitHub Secrets (Settings → Secrets and variables → Actions)
+Pré-requisitos: `/opt/agendamento/.env` já existente (gerado no deploy anterior; vide
+`APP_PORT=127.0.0.1:8080`, `SPRING_PROFILES_ACTIVE=prod`, senhas) e um token clássico do
+GitHub **somente `read:packages`**.
+
+```bash
+git clone https://github.com/SamuelDeMarco-Dev/plataforma_agendamento.git /tmp/agendamento && cd /tmp/agendamento
+install -m 600 /dev/null /root/ghcr-token && cat > /root/ghcr-token   # cole o token e Ctrl+D
+GHCR_USER=<usuario-github> GHCR_TOKEN_FILE=/root/ghcr-token bash scripts/vps/instalar-deploy-pull.sh
+shred -u /root/ghcr-token
+```
+
+O instalador copia o script, o compose e os scripts de backup para `/opt/agendamento`, instala
+a unit/timer systemd e a rotação de log, grava o token em `/etc/agendamento/ghcr-token`
+(permissão 600, fora do git) e habilita o timer. Pode ser reexecutado para atualizar.
+Configuração opcional em `/etc/agendamento/deploy-pull.env` (`DEPLOY_TAG`, `BACKUP_OBRIGATORIO`,
+`HEALTH_TENTATIVAS`…). Para issue automática de incidente, grave um token com escopo mínimo de
+issues em `/etc/agendamento/incident-token` (600) — opcional.
+
+### Operação do deploy pull
+
+```bash
+systemctl list-timers agendamento-deploy-pull.timer        # próxima execução
+systemctl start agendamento-deploy-pull.service            # forçar um ciclo agora
+cat /var/lib/agendamento-deploy/status.json                # versão em produção/estado (ok|atualizando|rollback|erro)
+tail -f /var/log/agendamento-deploy.log                    # log (rotação semanal, 8 arquivos)
+journalctl -u agendamento-deploy-pull.service -n 50
+```
+
+**Voltar versão:** (a) promova a tag anterior pelo workflow *Deploy VPS*; ou (b) na VPS,
+fixe uma tag: `echo v1.2.0 > /var/lib/agendamento-deploy/tag` (volte ao `stable` removendo o
+arquivo). Um digest que falhou no health check fica em `/var/lib/agendamento-deploy/failed` e
+só é tentado de novo quando `stable` apontar para outro digest.
+
+**Rollback manual de emergência:** edite `APP_IMAGE` no `.env` e rode
+`docker compose -p agendamento -f docker-compose.prod.yml up -d --no-build app`.
+
+### Modo SSH (alternativa manual)
+
+O workflow **Deploy VPS (SSH manual)** (`deploy-ssh.yml`, só `workflow_dispatch`) mantém o
+fluxo antigo (envio do compose/.env via SSH + `remote-deploy.sh`), com os Secrets abaixo.
+Use apenas se o agente pull estiver indisponível.
+
+### Testes
+
+`tests/vps/test-deploy-pull.sh` simula o ciclo (deploy, sem mudança, rollback, backup falho,
+GHCR fora, instalador) com `docker`/`curl` falsos; roda no job `shell` do CI junto do
+ShellCheck.
+
+## GitHub Secrets (modo SSH manual)
 
 | Secret | Conteúdo |
 |---|---|
