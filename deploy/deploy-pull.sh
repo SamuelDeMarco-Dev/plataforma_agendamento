@@ -73,7 +73,9 @@ definir_app_image() {
 
 aguardar_saudavel() {
   local i
-  for i in $(seq 1 "$HEALTH_TENTATIVAS"); do
+  local i=0
+  while [ "$i" -lt "$HEALTH_TENTATIVAS" ]; do
+    i=$((i + 1))
     if curl -fsS --max-time 5 "$HEALTH_URL" >/dev/null 2>&1; then
       return 0
     fi

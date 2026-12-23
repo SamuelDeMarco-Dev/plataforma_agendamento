@@ -90,4 +90,5 @@ confere "instalador cria script" "yes" "$([ -x "$ROOT/opt/agendamento/deploy-pul
 confere "token com permissão 600" "600" "$(stat -c %a "$ROOT/etc/agendamento/ghcr-token" 2>/dev/null || stat -f %Lp "$ROOT/etc/agendamento/ghcr-token")"
 confere "GHCR_USER sem duplicar" "1" "$(grep -c '^GHCR_USER=' "$ROOT/etc/agendamento/deploy-pull.env")"
 
-[ "$falhas" -eq 0 ] && echo "Todos os testes passaram" || { echo "$falhas falha(s)"; exit 1; }
+if [ "$falhas" -ne 0 ]; then echo "$falhas falha(s)"; exit 1; fi
+echo "Todos os testes passaram"

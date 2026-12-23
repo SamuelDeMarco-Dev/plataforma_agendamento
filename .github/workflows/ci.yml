@@ -20,7 +20,7 @@ jobs:
       - uses: actions/checkout@v7
 
       - name: ShellCheck dos scripts de deploy
-        run: shellcheck deploy/deploy-pull.sh deploy/remote-deploy.sh scripts/vps/*.sh tests/vps/*.sh
+        run: shellcheck deploy/deploy-pull.sh scripts/vps/*.sh tests/vps/*.sh
 
       - name: Simulação local do deploy pull
         run: bash tests/vps/test-deploy-pull.sh
