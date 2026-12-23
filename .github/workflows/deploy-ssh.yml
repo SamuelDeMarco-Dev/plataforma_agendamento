@@ -1,0 +1,171 @@
+name: Deploy VPS (SSH manual)
+
+# Modo antigo por SSH, mantido só como alternativa MANUAL (o fluxo padrão é o deploy pull,
+# ver docs/DEPLOY.md e o workflow "Deploy VPS").
+on:
+  workflow_dispatch:
+    inputs:
+      image_tag:
+        description: 'Tag da imagem no GHCR (ex.: latest, v1.0.0, sha-abc1234)'
+        required: true
+        default: latest
+
+permissions:
+  contents: read
+  packages: read
+
+concurrency:
+  group: deploy-vps-ssh
+  cancel-in-progress: false
+
+env:
+  IMAGE: ghcr.io/samueldemarco-dev/plataforma_agendamento
+
+jobs:
+  deploy:
+    name: deploy
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment:
+      name: production
+      url: https://agenda.chimbadev.tech
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+
+      - name: Definir tag da imagem
+        id: tag
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            echo "value=${{ inputs.image_tag }}" >> "$GITHUB_OUTPUT"
+          else
+            echo "value=${{ github.event.workflow_run.head_branch }}" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Configurar SSH
+        timeout-minutes: 3
+        env:
+          VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
+          VPS_HOST: ${{ secrets.VPS_HOST }}
+        run: |
+          set -euo pipefail
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$VPS_SSH_KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+
+          cat > ~/.ssh/config <<EOF
+          Host ${VPS_HOST}
+            IdentityFile ~/.ssh/deploy_key
+            IdentitiesOnly yes
+            BatchMode yes
+            StrictHostKeyChecking yes
+            ConnectTimeout 15
+            ServerAliveInterval 15
+            ServerAliveCountMax 3
+          EOF
+          chmod 600 ~/.ssh/config
+
+          tmp_keys=$(mktemp)
+          trap 'rm -f "$tmp_keys"' EXIT
+          for tentativa in 1 2 3 4 5; do
+            if ssh-keyscan -T 15 -H "$VPS_HOST" > "$tmp_keys" 2>/dev/null && [ -s "$tmp_keys" ]; then
+              cat "$tmp_keys" >> ~/.ssh/known_hosts
+              chmod 600 ~/.ssh/known_hosts
+              break
+            fi
+            if [ "$tentativa" -eq 5 ]; then
+              echo "Falha ao obter chave SSH de ${VPS_HOST} após 5 tentativas" >&2
+              exit 1
+            fi
+            espera=$((tentativa * 5))
+            echo "ssh-keyscan falhou (tentativa ${tentativa}/5); aguardando ${espera}s..." >&2
+            sleep "$espera"
+          done
+
+      - name: Enviar compose, script e .env
+        timeout-minutes: 3
+        env:
+          VPS_HOST: ${{ secrets.VPS_HOST }}
+          VPS_USER: ${{ secrets.VPS_USER }}
+          POSTGRES_PASSWORD: ${{ secrets.POSTGRES_PASSWORD }}
+          GOOGLE_CLIENT_ID: ${{ secrets.GOOGLE_CLIENT_ID }}
+          GOOGLE_CLIENT_SECRET: ${{ secrets.GOOGLE_CLIENT_SECRET }}
+          ADMIN_EMAILS: ${{ secrets.ADMIN_EMAILS }}
+        run: |
+          set -euo pipefail
+          trap 'rm -f app.env' EXIT
+          umask 077
+          cat > app.env <<EOF
+          SPRING_PROFILES_ACTIVE=prod
+          APP_PORT=127.0.0.1:8080
+          POSTGRES_DB=agendamento
+          POSTGRES_USER=agendamento
+          POSTGRES_PASSWORD=${POSTGRES_PASSWORD}
+          GOOGLE_CLIENT_ID=${GOOGLE_CLIENT_ID}
+          GOOGLE_CLIENT_SECRET=${GOOGLE_CLIENT_SECRET}
+          ADMIN_EMAILS=${ADMIN_EMAILS}
+          EOF
+          retry() {
+            local tentativa=1
+            local max=5
+            until "$@"; do
+              if [ "$tentativa" -ge "$max" ]; then
+                echo "Comando falhou após ${max} tentativas: $*" >&2
+                return 1
+              fi
+              local espera=$((tentativa * 5))
+              echo "Tentativa ${tentativa}/${max} falhou; aguardando ${espera}s..." >&2
+              sleep "$espera"
+              tentativa=$((tentativa + 1))
+            done
+          }
+
+          retry ssh "$VPS_USER@$VPS_HOST" 'install -m 700 -d /opt/agendamento /opt/agendamento/deploy/backup'
+          retry scp docker-compose.prod.yml deploy/remote-deploy.sh \
+            "$VPS_USER@$VPS_HOST:/opt/agendamento/"
+          retry scp deploy/backup/backup.sh deploy/backup/restore.sh \
+            "$VPS_USER@$VPS_HOST:/opt/agendamento/deploy/backup/"
+          retry scp app.env "$VPS_USER@$VPS_HOST:/opt/agendamento/.env"
+
+      - name: Subir nova versão
+        timeout-minutes: 8
+        env:
+          VPS_HOST: ${{ secrets.VPS_HOST }}
+          VPS_USER: ${{ secrets.VPS_USER }}
+          GHCR_USER: ${{ github.actor }}
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          for tentativa in 1 2 3 4 5; do
+            set +e
+            ssh "$VPS_USER@$VPS_HOST" \
+              "chmod 600 /opt/agendamento/.env && GHCR_USER='$GHCR_USER' GHCR_TOKEN='$GHCR_TOKEN' \
+               bash /opt/agendamento/remote-deploy.sh '${{ env.IMAGE }}:${{ steps.tag.outputs.value }}'"
+            rc=$?
+            set -e
+            if [ "$rc" -eq 0 ]; then
+              break
+            fi
+            if [ "$rc" -ne 255 ] || [ "$tentativa" -eq 5 ]; then
+              exit "$rc"
+            fi
+            espera=$((tentativa * 5))
+            echo "Falha de conexão SSH (código 255, tentativa ${tentativa}/5); aguardando ${espera}s..." >&2
+            sleep "$espera"
+          done
+
+      - name: Smoke test público
+        timeout-minutes: 3
+        run: |
+          for i in $(seq 1 12); do
+            if curl --connect-timeout 10 --max-time 15 -fsS https://agenda.chimbadev.tech/actuator/health; then
+              exit 0
+            fi
+            sleep 5
+          done
+          exit 1
+
+      - name: Limpar chave
+        if: always()
+        run: rm -f ~/.ssh/deploy_key ~/.ssh/config

@@ -13,6 +13,18 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  shell:
+    name: shell
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: ShellCheck dos scripts de deploy
+        run: shellcheck deploy/deploy-pull.sh deploy/remote-deploy.sh scripts/vps/*.sh tests/vps/*.sh
+
+      - name: Simulação local do deploy pull
+        run: bash tests/vps/test-deploy-pull.sh
+
   verify:
     name: verify
     runs-on: ubuntu-latest
