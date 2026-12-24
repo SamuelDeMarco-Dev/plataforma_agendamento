@@ -20,7 +20,7 @@ case "$1" in
   image)
     if [ "$2" = "inspect" ]; then echo "ghcr.io/test/app@$(cat "$SIM/remote")"; else :; fi ;;
   ps) echo agendamento-backup ;;
-  exec) [ -f "$SIM/backup_fail" ] && exit 1; echo backup >> "$SIM/backups"; exit 0 ;;
+  exec) echo x >> "$SIM/exec_calls"; [ -f "$SIM/backup_fail" ] && exit 1; echo backup >> "$SIM/backups"; exit 0 ;;
   compose)
     echo "$*" >> "$SIM/compose.log"
     grep '^APP_IMAGE=' .env | cut -d= -f2- > "$SIM/running" ;;
@@ -39,7 +39,7 @@ chmod +x "$BIN/docker" "$BIN/curl"
 
 export PATH="$BIN:$PATH" SIM
 export DEPLOY_DIR="$TMP/deploy" STATE_DIR="$TMP/state" LOG_FILE="$TMP/deploy.log"
-export IMAGE_REPO="ghcr.io/test/app" HEALTH_TENTATIVAS=2 HEALTH_INTERVALO=0
+export BACKUP_BACKOFF=0 IMAGE_REPO="ghcr.io/test/app" HEALTH_TENTATIVAS=2 HEALTH_INTERVALO=0
 export GHCR_TOKEN_FILE="$TMP/nao-existe" INCIDENT_TOKEN_FILE="$TMP/token-incidente"
 echo "token" > "$INCIDENT_TOKEN_FILE"
 
@@ -76,9 +76,25 @@ rodar
 confere "v3 aplicada" "ghcr.io/test/app@sha256:v3" "$(cat "$SIM/running")"
 confere "APP_IMAGE no .env" "APP_IMAGE=ghcr.io/test/app@sha256:v3" "$(grep APP_IMAGE "$DEPLOY_DIR/.env")"
 
+# Backup falho não pode virar loop: com backoff, o mesmo digest não repete o backup a cada ciclo.
+export BACKUP_BACKOFF=3600
+echo sha256:v5 > "$SIM/remote"; touch "$SIM/backup_fail"
+rodar
+chamadas="$(wc -l < "$SIM/exec_calls" | tr -d ' ')"
+rodar; rodar
+confere "backup falho não repete no backoff" "$chamadas" "$(wc -l < "$SIM/exec_calls" | tr -d ' ')"
+confere "backup falho mantém v3" "ghcr.io/test/app@sha256:v3" "$(cat "$SIM/running")"
+echo sha256:v6 > "$SIM/remote"
+rodar
+confere "digest novo ignora o backoff" "$((chamadas + 1))" "$(wc -l < "$SIM/exec_calls" | tr -d ' ')"
+rm "$SIM/backup_fail"; export BACKUP_BACKOFF=0
+echo "ghcr.io/test/app@sha256:v6 1" > "$STATE_DIR/backup_pendente"  # backoff expirado
+rodar
+confere "v6 aplicada após backup ok" "ghcr.io/test/app@sha256:v6" "$(cat "$SIM/running")"
+
 touch "$SIM/pull_fail"; echo sha256:v4 > "$SIM/remote"
 rodar
-confere "GHCR indisponível mantém v3" "ghcr.io/test/app@sha256:v3" "$(cat "$SIM/running")"
+confere "GHCR indisponível mantém v6" "ghcr.io/test/app@sha256:v6" "$(cat "$SIM/running")"
 rm "$SIM/pull_fail"
 
 # Instalador: idempotente e restrito ao prefixo

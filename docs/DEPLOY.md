@@ -19,7 +19,7 @@ A VPS **busca** a versão nova sozinha; o GitHub não entra mais na VPS por SSH 
 2. Na VPS, o timer `agendamento-deploy-pull.timer` roda a cada ~3 min o
    `/opt/agendamento/deploy-pull.sh`, que:
    - faz `docker pull` de `…:stable` e compara o digest com o que está em produção;
-   - se mudou: **backup do Postgres** (`backup.sh once`), grava `APP_IMAGE=<repo>@<digest>`
+   - se mudou: **backup do Postgres** (`backup.sh once`, em `/backups/pre-deploy`; se falhar, o mesmo digest só é retentado após `BACKUP_BACKOFF`, 30 min), grava `APP_IMAGE=<repo>@<digest>`
      no `.env` e roda `docker compose -p agendamento … up -d --no-build app`;
    - **health check** em `http://127.0.0.1:8080/actuator/health` (até ~2,5 min); se falhar,
      **volta ao digest anterior**, registra o motivo, marca o digest como falho (não repete) e,
@@ -77,7 +77,7 @@ Use apenas se o agente pull estiver indisponível.
 
 ### Testes
 
-`tests/vps/test-deploy-pull.sh` simula o ciclo (deploy, sem mudança, rollback, backup falho,
+`tests/vps/test-backup.sh` cobre o backup (exit code, retenção, 10 ciclos de deploy sem apagar o diário). `tests/vps/test-deploy-pull.sh` simula o ciclo (deploy, sem mudança, rollback, backup falho,
 GHCR fora, instalador) com `docker`/`curl` falsos; roda no job `shell` do CI junto do
 ShellCheck.
 
@@ -125,9 +125,11 @@ O serviço `backup` (`agendamento-backup`, imagem `postgres:16`) roda `deploy/ba
 um `pg_dump` comprimido (`.sql.gz`) por dia às **03:00** (`America/Sao_Paulo`), no volume
 próprio `postgres-backups` (separado de `postgres-data`; o deploy nunca remove volumes).
 
-- `diario/`: últimos **7** dumps; `semanal/`: cópia do dump de domingo, últimos **4**.
+- `diario/`: o último dump de cada um dos **7** últimos dias; `semanal/`: cópia do dump de
+  domingo (ou do primeiro diário, se vazio), últimas **4**; `pre-deploy/`: um dump por deploy
+  (`backup.sh once`), só os **5** mais recentes, sem afetar diário/semanal.
 - Variáveis opcionais no `.env`: `BACKUP_HORA` (HH:MM), `BACKUP_TZ`, `BACKUP_RETENCAO_DIARIOS`,
-  `BACKUP_RETENCAO_SEMANAIS`.
+  `BACKUP_RETENCAO_SEMANAIS`, `RETENCAO_PRE_DEPLOY`.
 - **Cópia off-site (desligada por padrão):** defina `BACKUP_OFFSITE_DEST=usuario@host:/caminho`
   (requer `rsync` e chave SSH no container; ignorada com aviso se indisponível).
 - O workflow de deploy envia os scripts para `/opt/agendamento/deploy/backup/` e o
@@ -135,7 +137,7 @@ próprio `postgres-backups` (separado de `postgres-data`; o deploy nunca remove 
 
 ```bash
 docker logs agendamento-backup                                   # agenda e últimos backups
-docker exec agendamento-backup ls -l /backups/diario /backups/semanal
+docker exec agendamento-backup ls -l /backups/diario /backups/semanal /backups/pre-deploy
 ```
 
 ### Restauração (passo a passo)

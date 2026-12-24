@@ -19,6 +19,8 @@ HEALTH_URL="${HEALTH_URL:-http://127.0.0.1:8080/actuator/health}"
 HEALTH_TENTATIVAS="${HEALTH_TENTATIVAS:-30}"
 HEALTH_INTERVALO="${HEALTH_INTERVALO:-5}"
 BACKUP_OBRIGATORIO="${BACKUP_OBRIGATORIO:-1}"
+# Espera (s) antes de tentar de novo o mesmo digest após falha do backup pré-deploy.
+BACKUP_BACKOFF="${BACKUP_BACKOFF:-1800}"
 COMPOSE_PROJECT="${COMPOSE_PROJECT:-agendamento}"
 COMPOSE_FILE="${COMPOSE_FILE:-docker-compose.prod.yml}"
 # Opcional: abre issue "incidente" quando ocorre rollback (token com escopo mínimo de issues).
@@ -138,19 +140,32 @@ main() {
     return 0
   fi
 
+  # Backup falhou para este digest: só tenta de novo depois do backoff (ou com digest novo).
+  if [ -s "$STATE_DIR/backup_pendente" ]; then
+    local p_digest p_ate
+    read -r p_digest p_ate < "$STATE_DIR/backup_pendente" || true
+    if [ "$novo" = "$p_digest" ] && [ "$(date +%s)" -lt "${p_ate:-0}" ]; then
+      return 0
+    fi
+  fi
+
   local anterior="${atual:-$(app_image_atual_env)}"
   log "nova versão detectada (${TAG}): ${novo} (anterior: ${anterior:-nenhuma})"
   escrever_status atualizando "$novo" "aplicando"
 
   if docker ps --format '{{.Names}}' | grep -qx 'agendamento-backup'; then
-    if ! docker exec agendamento-backup bash /scripts/backup.sh once >/dev/null 2>&1; then
+    local saida_backup
+    if ! saida_backup="$(docker exec agendamento-backup bash /scripts/backup.sh once 2>&1)"; then
+      log "saída do backup: $(echo "$saida_backup" | tail -n 5 | tr '\n' '|')"
       if [ "$BACKUP_OBRIGATORIO" = "1" ]; then
-        log "backup pré-deploy falhou; atualização abortada"
+        echo "$novo $(($(date +%s) + BACKUP_BACKOFF))" > "$STATE_DIR/backup_pendente"
+        log "backup pré-deploy falhou; atualização abortada (nova tentativa em ${BACKUP_BACKOFF}s)"
         escrever_status erro "$atual" "backup pré-deploy falhou"
         return 1
       fi
       log "aviso: backup pré-deploy falhou (BACKUP_OBRIGATORIO=0), seguindo"
     else
+      rm -f "$STATE_DIR/backup_pendente"
       log "backup pré-deploy concluído"
     fi
   elif [ "$BACKUP_OBRIGATORIO" = "1" ] && [ -n "$anterior" ]; then
