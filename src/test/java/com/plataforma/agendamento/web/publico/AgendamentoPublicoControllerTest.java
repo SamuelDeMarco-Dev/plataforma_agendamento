@@ -91,7 +91,8 @@ class AgendamentoPublicoControllerTest {
 
     @Test
     void clienteLogadoComGoogleVinculaOWhatsappDoAgendamentoAoPerfilSemDuplicar() throws Exception {
-        clienteRepository.save(new Cliente("Maria Antiga", null, "+5511999990000"));
+        clienteRepository.deleteAll();
+        Cliente antigo = clienteRepository.save(new Cliente("Maria Antiga", null, "+5511999990000"));
 
         mvc.perform(post(URL)
                         .with(oidcLogin().idToken(t -> t.subject("g-1").claim("email", "maria@ex.com"))
@@ -106,6 +107,7 @@ class AgendamentoPublicoControllerTest {
 
         assertThat(clienteRepository.count()).isEqualTo(1);
         Cliente vinculado = clienteRepository.findByGoogleSubject("g-1").orElseThrow();
+        assertThat(vinculado.getId()).isEqualTo(antigo.getId());
         assertThat(vinculado.getEmail()).isEqualTo("maria@ex.com");
         assertThat(vinculado.getNome()).isEqualTo("Maria Antiga");
     }
