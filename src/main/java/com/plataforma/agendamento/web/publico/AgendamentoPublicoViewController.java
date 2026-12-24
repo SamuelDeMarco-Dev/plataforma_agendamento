@@ -4,14 +4,18 @@ import com.plataforma.agendamento.application.ProfissionalService;
 import com.plataforma.agendamento.application.ServicoNaoEncontradoException;
 import com.plataforma.agendamento.application.ServicoService;
 import com.plataforma.agendamento.application.agendamento.RegraAgendamentoException;
+import com.plataforma.agendamento.application.cliente.ClienteContaService;
 import com.plataforma.agendamento.application.disponibilidade.DisponibilidadeService;
 import com.plataforma.agendamento.application.estabelecimento.EstabelecimentoService;
 import com.plataforma.agendamento.domain.Servico;
+import com.plataforma.agendamento.domain.cliente.Cliente;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.time.format.DateTimeParseException;
 import java.util.Comparator;
 import java.util.List;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -35,6 +39,8 @@ public class AgendamentoPublicoViewController {
     private final ProfissionalService profissionalService;
     private final DisponibilidadeService disponibilidadeService;
     private final EstabelecimentoService estabelecimentoService;
+    private final ClienteContaService contaService;
+    private final boolean googleConfigurado;
     private final Clock clock;
 
     /**
@@ -44,6 +50,8 @@ public class AgendamentoPublicoViewController {
      * @param profissionalService casos de uso de profissionais
      * @param disponibilidadeService consulta de horários disponíveis
      * @param estabelecimentoService configurações exibidas no topo da página
+     * @param contaService vínculo do cliente logado com o cadastro (pré-preenchimento)
+     * @param googleClientId client id do Google (exibe "Entrar com Google" quando configurado)
      * @param clock relógio do sistema
      */
     public AgendamentoPublicoViewController(
@@ -51,11 +59,15 @@ public class AgendamentoPublicoViewController {
             ProfissionalService profissionalService,
             DisponibilidadeService disponibilidadeService,
             EstabelecimentoService estabelecimentoService,
+            ClienteContaService contaService,
+            @Value("${spring.security.oauth2.client.registration.google.client-id:}") String googleClientId,
             Clock clock) {
         this.servicoService = servicoService;
         this.profissionalService = profissionalService;
         this.disponibilidadeService = disponibilidadeService;
         this.estabelecimentoService = estabelecimentoService;
+        this.contaService = contaService;
+        this.googleConfigurado = !googleClientId.isBlank() && !"nao-configurado".equals(googleClientId);
         this.clock = clock;
     }
 
@@ -76,6 +88,7 @@ public class AgendamentoPublicoViewController {
      * @param profissional identificador opcional de profissional pré-selecionado
      * @param data data opcional no formato {@code yyyy-MM-dd} (padrão: hoje)
      * @param model modelo da view Thymeleaf
+     * @param authentication login do cliente com Google, quando houver
      * @return nome lógico da view {@code publico/agendar}
      */
     @GetMapping("/agendar")
@@ -83,7 +96,8 @@ public class AgendamentoPublicoViewController {
             @RequestParam(required = false) Long servico,
             @RequestParam(required = false) Long profissional,
             @RequestParam(required = false) String data,
-            Model model) {
+            Model model,
+            Authentication authentication) {
         LocalDate hoje = LocalDate.now(clock);
         LocalDate dataSelecionada = hoje;
         String erroConsulta = null;
@@ -117,6 +131,14 @@ public class AgendamentoPublicoViewController {
             }
         }
 
+        ClienteLogado logado = ClienteLogado.de(authentication);
+        Cliente cadastro = logado == null ? null
+                : contaService.buscarConta(logado.subject(), logado.email()).orElse(null);
+        model.addAttribute("googleConfigurado", googleConfigurado);
+        model.addAttribute("clienteLogado", logado);
+        model.addAttribute("clienteNome", cadastro != null ? cadastro.getNome()
+                : logado != null ? logado.nome() : null);
+        model.addAttribute("clienteWhatsapp", cadastro != null ? cadastro.getTelefone() : null);
         model.addAttribute("estabelecimento", estabelecimentoService.obter());
         model.addAttribute("servicos", servicos);
         model.addAttribute("profissionais", profissionais);

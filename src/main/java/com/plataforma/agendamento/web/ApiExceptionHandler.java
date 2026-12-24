@@ -8,6 +8,7 @@ import com.plataforma.agendamento.application.agendamento.TransicaoStatusInvalid
 import com.plataforma.agendamento.application.bloqueio.BloqueioAgendaNaoEncontradoException;
 import com.plataforma.agendamento.application.cliente.ClienteNaoEncontradoException;
 import com.plataforma.agendamento.application.cliente.EmailJaCadastradoException;
+import com.plataforma.agendamento.application.cliente.WhatsappEmUsoException;
 import com.plataforma.agendamento.web.publico.LimiteRequisicoesExcedidoException;
 import java.time.OffsetDateTime;
 import java.util.LinkedHashMap;
@@ -50,7 +51,7 @@ public class ApiExceptionHandler {
      * @return 409
      */
     @ExceptionHandler({EmailJaCadastradoException.class, ConflitoAgendamentoException.class,
-        TransicaoStatusInvalidaException.class})
+        TransicaoStatusInvalidaException.class, WhatsappEmUsoException.class})
     public ResponseEntity<ErroResponse> conflito(RuntimeException ex) {
         return erro(HttpStatus.CONFLICT, ex.getMessage(), Map.of());
     }

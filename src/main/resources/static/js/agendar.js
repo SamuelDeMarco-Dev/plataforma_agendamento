@@ -62,6 +62,14 @@
     var estabelecimentoNome = app.dataset.estabelecimentoNome || "";
     var estabelecimentoWhatsappUrl = app.dataset.estabelecimentoWhatsappUrl || "";
 
+    // Cliente logado com Google: nome e WhatsApp já vêm do perfil.
+    if (app.dataset.clienteNome) {
+        inputNome.value = app.dataset.clienteNome;
+    }
+    if (app.dataset.clienteWhatsapp) {
+        inputWhatsapp.value = mascararWhatsappNacional(app.dataset.clienteWhatsapp);
+    }
+
     var activeFetch = null;
     var submitting = false;
 

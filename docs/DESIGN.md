@@ -56,6 +56,20 @@ O design system está aplicado em todo o painel administrativo (`admin.css` rees
 
 ![Tela de confirmação do agendamento com resumo e botão para WhatsApp](imagens/agendar-confirmacao.png)
 
+### Login do cliente com Google (#104)
+
+#### `/agendar` com o botão "Entrar com Google"
+
+![Página de agendamento com o botão Entrar com Google no topo e na confirmação](imagens/agendar-login-google.png)
+
+#### `/agendar` com cliente logado (dados preenchidos)
+
+![Página de agendamento com nome e WhatsApp já preenchidos](imagens/agendar-logado.png)
+
+#### Meus agendamentos (`/meus-agendamentos`)
+
+![Área Meus agendamentos com perfil, próximos e anteriores](imagens/meus-agendamentos.png)
+
 ### Painel administrativo (#84)
 
 #### Login (`/login`)

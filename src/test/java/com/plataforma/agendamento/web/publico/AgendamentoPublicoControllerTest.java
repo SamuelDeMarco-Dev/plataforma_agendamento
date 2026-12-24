@@ -2,6 +2,7 @@ package com.plataforma.agendamento.web.publico;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.oidcLogin;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
@@ -20,6 +21,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
@@ -85,6 +87,27 @@ class AgendamentoPublicoControllerTest {
         adminPost("/api/profissionais/" + profissional + "/horarios",
                 "{\"diaSemana\":\"MONDAY\",\"inicio\":\"09:00\",\"fim\":\"18:00\"}")
                 .andExpect(status().isCreated());
+    }
+
+    @Test
+    void clienteLogadoComGoogleVinculaOWhatsappDoAgendamentoAoPerfilSemDuplicar() throws Exception {
+        clienteRepository.save(new Cliente("Maria Antiga", null, "+5511999990000"));
+
+        mvc.perform(post(URL)
+                        .with(oidcLogin().idToken(t -> t.subject("g-1").claim("email", "maria@ex.com"))
+                                .authorities(new SimpleGrantedAuthority("ROLE_CLIENTE")))
+                        .with(req -> {
+                            req.setRemoteAddr("203.0.113.50");
+                            return req;
+                        })
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(payload("Maria G", "+5511999990000", servico, profissional, DIA + "T09:00:00")))
+                .andExpect(status().isCreated());
+
+        assertThat(clienteRepository.count()).isEqualTo(1);
+        Cliente vinculado = clienteRepository.findByGoogleSubject("g-1").orElseThrow();
+        assertThat(vinculado.getEmail()).isEqualTo("maria@ex.com");
+        assertThat(vinculado.getNome()).isEqualTo("Maria Antiga");
     }
 
     @Test

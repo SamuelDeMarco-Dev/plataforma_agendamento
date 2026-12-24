@@ -1,10 +1,12 @@
 package com.plataforma.agendamento.web.publico;
 
 import com.plataforma.agendamento.application.agendamento.AgendamentoService;
+import com.plataforma.agendamento.application.cliente.ClienteContaService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -20,26 +22,35 @@ import org.springframework.web.bind.annotation.RestController;
 public class AgendamentoPublicoController {
 
     private final AgendamentoService service;
+    private final ClienteContaService contaService;
 
     /**
      * Cria o controller.
      *
      * @param service casos de uso de agendamentos
+     * @param contaService vínculo do cliente logado com Google ao WhatsApp informado
      */
-    public AgendamentoPublicoController(AgendamentoService service) {
+    public AgendamentoPublicoController(AgendamentoService service, ClienteContaService contaService) {
         this.service = service;
+        this.contaService = contaService;
     }
 
     /**
      * Cria um agendamento público reutilizando ou cadastrando a cliente pelo WhatsApp.
      *
      * @param request dados do agendamento público
+     * @param authentication login do cliente com Google, quando houver (vincula o WhatsApp ao perfil)
      * @return agendamento confirmado
      */
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     @Operation(summary = "Cria um agendamento público por nome e WhatsApp (E.164 BR)")
-    public AgendamentoPublicoResponse criar(@Valid @RequestBody AgendamentoPublicoRequest request) {
+    public AgendamentoPublicoResponse criar(@Valid @RequestBody AgendamentoPublicoRequest request,
+            Authentication authentication) {
+        ClienteLogado logado = ClienteLogado.de(authentication);
+        if (logado != null) {
+            contaService.vincular(logado.subject(), logado.email(), request.nome(), request.whatsapp());
+        }
         return AgendamentoPublicoResponse.de(service.criarPublico(
                 request.nome(), request.whatsapp(), request.profissionalId(), request.servicoId(), request.inicio()));
     }

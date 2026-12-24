@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="pt-BR" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title th:text="${estabelecimento != null and !#strings.isEmpty(estabelecimento.nome)} ? 'Meus agendamentos — ' + ${estabelecimento.nome} : 'Meus agendamentos'">Meus agendamentos</title>
+    <meta name="robots" content="noindex, nofollow">
+    <link rel="stylesheet" th:href="@{/css/tokens.css}" href="/css/tokens.css">
+    <link rel="stylesheet" th:href="@{/css/base.css}" href="/css/base.css">
+    <link rel="stylesheet" th:href="@{/css/agendar.css}" href="/css/agendar.css">
+</head>
+<body class="ds-pagina agendar-page"
+      th:style="${@adminFmt.estiloCorDestaque(estabelecimento != null ? estabelecimento.corDestaque : null)}">
+
+<header class="agendar-header"
+        th:with="waLink=${estabelecimento != null ? @adminFmt.whatsappLink(estabelecimento.whatsapp) : null}">
+    <div class="agendar-header-inner">
+        <a class="agendar-brand" th:href="@{/agendar}" href="/agendar">
+            <img class="agendar-brand-logo"
+                 th:if="${estabelecimento != null and estabelecimento.logoUrl != null and !#strings.isEmpty(estabelecimento.logoUrl)}"
+                 th:src="${estabelecimento.logoUrl}" alt="">
+            <span class="agendar-brand-mark"
+                  th:if="${estabelecimento == null or estabelecimento.logoUrl == null or #strings.isEmpty(estabelecimento.logoUrl)}"
+                  aria-hidden="true">
+                <svg class="ds-icone" viewBox="0 0 24 24">
+                    <rect x="3" y="5" width="18" height="16" rx="3"></rect>
+                    <path d="M3 10h18M8 3v4M16 3v4"></path>
+                </svg>
+            </span>
+            <span class="agendar-brand-text">
+                <span class="agendar-brand-name"
+                      th:text="${estabelecimento != null} ? ${estabelecimento.nome} : 'Agenda'">Agenda</span>
+                <span class="agendar-brand-address"
+                      th:if="${estabelecimento != null and estabelecimento.endereco != null and !#strings.isEmpty(estabelecimento.endereco)}">
+                    <svg class="ds-icone" viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="M12 21s-6-5.2-6-10a6 6 0 1 1 12 0c0 4.8-6 10-6 10z"></path>
+                        <circle cx="12" cy="11" r="2.2"></circle>
+                    </svg>
+                    <span th:text="${estabelecimento.endereco}">Endereço</span>
+                </span>
+            </span>
+        </a>
+
+        <div class="agendar-header-meta">
+            <a class="agendar-header-wa"
+               th:if="${waLink != null}"
+               th:href="${waLink}"
+               target="_blank"
+               rel="noopener noreferrer">
+                <svg class="ds-icone" viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M21 11.5a8.4 8.4 0 0 1-12.5 7.3L3 20l1.3-5.2A8.4 8.4 0 1 1 21 11.5z"></path>
+                </svg>
+                <span th:text="${estabelecimento.whatsapp}">(11) 99999-9999</span>
+            </a>
+            <a class="ds-badge ds-badge-neutro agendar-pill" th:href="@{/agendar}" href="/agendar">Novo agendamento</a>
+        </div>
+    </div>
+</header>
+
+<main class="booking-shell meus-shell" id="meus-agendamentos">
+    <section class="hero-card">
+        <span class="hero-eyebrow">Olá, <span th:text="${logado.nome}">Cliente</span></span>
+        <h1 class="hero-title">Meus agendamentos</h1>
+        <p class="hero-subtitle" th:text="${logado.email}">cliente@email.com</p>
+        <div class="meus-acoes">
+            <a class="ds-btn ds-btn-secundario btn-sm" th:href="@{/agendar}" href="/agendar">Novo agendamento</a>
+            <form th:action="@{/logout}" method="post">
+                <button type="submit" class="ds-btn ds-btn-secundario btn-sm" id="btn-sair">Sair</button>
+            </form>
+        </div>
+    </section>
+
+    <div class="ds-alerta ds-alerta-sucesso" role="status" th:if="${sucesso != null}" th:text="${sucesso}"></div>
+    <div class="ds-alerta ds-alerta-erro" role="alert" th:if="${erro != null}" th:text="${erro}"></div>
+
+    <section class="ds-card booking-card" aria-labelledby="titulo-perfil">
+        <div class="widget-header"><h2 id="titulo-perfil" class="widget-title">Meu perfil</h2></div>
+        <form class="booking-form" th:action="@{/meus-agendamentos/perfil}" method="post" id="form-perfil">
+            <div class="ds-campo">
+                <label class="ds-rotulo" for="perfil-nome">Nome</label>
+                <input id="perfil-nome" name="nome" type="text" class="ds-input" maxlength="120" required
+                       th:value="${cliente != null ? cliente.nome : logado.nome}">
+            </div>
+            <div class="ds-campo">
+                <label class="ds-rotulo" for="perfil-whatsapp">WhatsApp</label>
+                <input id="perfil-whatsapp" name="whatsapp" type="tel" inputmode="tel" class="ds-input"
+                       placeholder="(11) 99999-0000" maxlength="19" required
+                       th:value="${cliente != null ? cliente.telefone : ''}">
+                <span class="ds-ajuda">Usado para localizar seus agendamentos e preencher o próximo agendamento.</span>
+            </div>
+            <button type="submit" class="ds-btn ds-btn-primario btn-block">Salvar perfil</button>
+        </form>
+    </section>
+
+    <section class="ds-card booking-card" aria-labelledby="titulo-proximos">
+        <div class="widget-header"><h2 id="titulo-proximos" class="widget-title">Próximos</h2></div>
+        <p class="inline-hint" id="proximos-vazio" th:if="${agendamentos == null or agendamentos.proximos.isEmpty()}">
+            Nenhum agendamento futuro.
+        </p>
+        <ul class="meus-lista" th:if="${agendamentos != null}">
+            <li class="meus-item" th:each="a : ${agendamentos.proximos}" data-lista="proximo">
+                <div>
+                    <strong th:text="${a.servico.nome}">Serviço</strong>
+                    <span th:text="${@adminFmt.dataHora(a.inicio)}">24/12/2026 09:00</span>
+                    <span th:text="'com ' + ${a.profissional.nome}">com Ana</span>
+                </div>
+                <a class="ds-btn ds-btn-secundario btn-sm" th:href="@{/agendamento/{t}(t=${a.tokenPublico})}"
+                   href="#">Cancelar ou remarcar</a>
+            </li>
+        </ul>
+    </section>
+
+    <section class="ds-card booking-card" aria-labelledby="titulo-anteriores">
+        <div class="widget-header"><h2 id="titulo-anteriores" class="widget-title">Anteriores</h2></div>
+        <p class="inline-hint" th:if="${agendamentos == null or agendamentos.anteriores.isEmpty()}">
+            Nenhum agendamento anterior.
+        </p>
+        <ul class="meus-lista" th:if="${agendamentos != null}">
+            <li class="meus-item" th:each="a : ${agendamentos.anteriores}" data-lista="anterior">
+                <div>
+                    <strong th:text="${a.servico.nome}">Serviço</strong>
+                    <span th:text="${@adminFmt.dataHora(a.inicio)}">20/12/2026 09:00</span>
+                    <span class="ds-badge" th:classappend="${@adminFmt.statusClasse(a.status)}"
+                          th:text="${@adminFmt.status(a.status)}">Concluído</span>
+                </div>
+                <a class="ds-btn ds-btn-fantasma btn-sm" th:href="@{/agendamento/{t}(t=${a.tokenPublico})}"
+                   href="#">Detalhes</a>
+            </li>
+        </ul>
+    </section>
+</main>
+</body>
+</html>

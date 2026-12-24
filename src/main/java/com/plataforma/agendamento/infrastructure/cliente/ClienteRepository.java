@@ -33,4 +33,20 @@ public interface ClienteRepository extends JpaRepository<Cliente, Long> {
      * @return cliente encontrado, se houver
      */
     Optional<Cliente> findFirstByTelefoneOrderByIdAsc(String telefone);
+
+    /**
+     * Busca o cliente vinculado à conta Google.
+     *
+     * @param googleSubject subject do Google
+     * @return cliente encontrado, se houver
+     */
+    Optional<Cliente> findByGoogleSubject(String googleSubject);
+
+    /**
+     * Busca cliente pelo e-mail, ignorando maiúsculas.
+     *
+     * @param email e-mail
+     * @return cliente encontrado, se houver
+     */
+    Optional<Cliente> findByEmailIgnoreCase(String email);
 }

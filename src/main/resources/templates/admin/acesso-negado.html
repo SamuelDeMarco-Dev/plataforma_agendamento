@@ -9,6 +9,7 @@
         <p th:if="${emailUsado != null}">A conta <strong th:text="${emailUsado}">email@exemplo.com</strong> não tem acesso ao painel. Peça ao dono do estabelecimento para adicionar este e-mail como administrador, ou entre com outra conta.</p>
         <p th:if="${emailUsado == null}">Sua conta autenticada não possui papel de administrador para acessar esta área.</p>
         <form th:action="@{/logout}" method="post" style="width: 100%;">
+            <input type="hidden" name="origem" value="painel">
             <button type="submit" class="ds-btn ds-btn-primario" style="width: 100%;">Sair e trocar de conta</button>
         </form>
         <a class="admin-auth-back" th:href="@{/agendar}">← Ir para a página de agendamento</a>
