@@ -21,6 +21,8 @@ HEALTH_INTERVALO="${HEALTH_INTERVALO:-5}"
 BACKUP_OBRIGATORIO="${BACKUP_OBRIGATORIO:-1}"
 # Espera (s) antes de tentar de novo o mesmo digest após falha do backup pré-deploy.
 BACKUP_BACKOFF="${BACKUP_BACKOFF:-1800}"
+# Intervalo mínimo (s) entre linhas de log "sem mudança".
+SEM_MUDANCA_LOG_INTERVALO="${SEM_MUDANCA_LOG_INTERVALO:-3600}"
 COMPOSE_PROJECT="${COMPOSE_PROJECT:-agendamento}"
 COMPOSE_FILE="${COMPOSE_FILE:-docker-compose.prod.yml}"
 # Opcional: abre issue "incidente" quando ocorre rollback (token com escopo mínimo de issues).
@@ -86,6 +88,44 @@ aguardar_saudavel() {
   return 1
 }
 
+# Registra "sem mudança" no máximo a cada SEM_MUDANCA_LOG_INTERVALO segundos (padrão 1 h).
+log_sem_mudanca() {
+  local agora ultimo=0
+  agora="$(date +%s)"
+  [ -s "$STATE_DIR/ultimo_log_sem_mudanca" ] && ultimo="$(cat "$STATE_DIR/ultimo_log_sem_mudanca")"
+  if [ $((agora - ultimo)) -ge "$SEM_MUDANCA_LOG_INTERVALO" ]; then
+    log "$1"
+    echo "$agora" > "$STATE_DIR/ultimo_log_sem_mudanca"
+  fi
+}
+
+# Imprime o digest (sha256:...) que a tag aponta hoje no registry.
+digest_remoto() {
+  local d=""
+  d="$(docker buildx imagetools inspect --format '{{.Manifest.Digest}}' "${IMAGE_REPO}:${TAG}" 2>/dev/null)" || d=""
+  d="$(printf '%s' "$d" | tr -d '[:space:]')"
+  if [[ "$d" != sha256:* ]]; then
+    d="$(digest_remoto_http)" || d=""
+  fi
+  [[ "$d" == sha256:* ]] || return 1
+  printf '%s\n' "$d"
+}
+
+# Fallback sem o plugin buildx: HEAD no manifest (token anônimo ou com o GHCR_TOKEN_FILE).
+digest_remoto_http() {
+  local host="${IMAGE_REPO%%/*}" path="${IMAGE_REPO#*/}" auth=() tok
+  if [ -r "$GHCR_TOKEN_FILE" ] && [ -n "$GHCR_USER" ]; then
+    auth=(-u "${GHCR_USER}:$(tr -d '[:space:]' < "$GHCR_TOKEN_FILE")")
+  fi
+  tok="$(curl -fsS --max-time 20 "${auth[@]}" "https://${host}/token?service=${host}&scope=repository:${path}:pull" 2>/dev/null \
+    | sed -n 's/.*"token":"\([^"]*\)".*/\1/p')" || return 1
+  [ -n "$tok" ] || return 1
+  curl -fsSI --max-time 20 -H "Authorization: Bearer ${tok}" \
+    -H 'Accept: application/vnd.oci.image.index.v1+json, application/vnd.docker.distribution.manifest.list.v2+json, application/vnd.oci.image.manifest.v1+json, application/vnd.docker.distribution.manifest.v2+json' \
+    "https://${host}/v2/${path}/manifests/${TAG}" 2>/dev/null \
+    | tr -d '\r' | awk 'tolower($1)=="docker-content-digest:" {print $2; exit}'
+}
+
 aplicar() {
   local ref="$1"
   definir_app_image "$ref"
@@ -116,27 +156,25 @@ main() {
       || { log "falha no login do GHCR"; escrever_status erro "" "login GHCR falhou"; return 1; }
   fi
 
-  if ! docker pull -q "${IMAGE_REPO}:${TAG}" >/dev/null 2>&1; then
+  # Digest remoto da tag, de forma determinística (nunca via RepoDigests da imagem local,
+  # que acumula vários digests sem ordem garantida).
+  local novo_digest novo
+  if ! novo_digest="$(digest_remoto)" || [ -z "$novo_digest" ]; then
     log "falha ao consultar ${IMAGE_REPO}:${TAG} (rede ou GHCR indisponível); tentarei de novo no próximo ciclo"
     return 0
   fi
-
-  local novo
-  novo="$(docker image inspect --format '{{range .RepoDigests}}{{println .}}{{end}}' "${IMAGE_REPO}:${TAG}" \
-    | grep "^${IMAGE_REPO}@" | head -n 1 || true)"
-  if [ -z "$novo" ]; then
-    log "não foi possível obter o digest de ${IMAGE_REPO}:${TAG}"
-    return 1
-  fi
+  novo="${IMAGE_REPO}@${novo_digest}"
 
   local atual="" falho=""
   [ -s "$STATE_DIR/current" ] && atual="$(cat "$STATE_DIR/current")"
   [ -s "$STATE_DIR/failed" ] && falho="$(cat "$STATE_DIR/failed")"
 
   if [ "$novo" = "$atual" ]; then
+    log_sem_mudanca "sem mudança (digest ${novo_digest})"
     return 0
   fi
   if [ "$novo" = "$falho" ]; then
+    log_sem_mudanca "digest ${novo_digest} já falhou antes; aguardando versão nova"
     return 0
   fi
 
@@ -147,6 +185,11 @@ main() {
     if [ "$novo" = "$p_digest" ] && [ "$(date +%s)" -lt "${p_ate:-0}" ]; then
       return 0
     fi
+  fi
+
+  if ! docker pull -q "$novo" >/dev/null 2>&1; then
+    log "falha ao baixar ${novo}; tentarei de novo no próximo ciclo"
+    return 0
   fi
 
   local anterior="${atual:-$(app_image_atual_env)}"
