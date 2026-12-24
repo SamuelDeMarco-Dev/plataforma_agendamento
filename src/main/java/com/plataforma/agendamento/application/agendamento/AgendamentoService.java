@@ -205,7 +205,7 @@ public class AgendamentoService {
         Profissional profissional = buscarProfissionalAtivo(profissionalId);
         Servico servico = buscarServicoAtivo(servicoId);
         aplicarRegras(ContextoAgendamento.de(profissional, servico, inicio, null));
-        Cliente cliente = clientes.findFirstByTelefoneOrderByIdAsc(whatsapp)
+        Cliente cliente = clientes.findFirstByTelefoneAndGoogleSubjectIsNullOrderByIdAsc(whatsapp)
                 .orElseGet(() -> clientes.save(new Cliente(nome.trim(), null, whatsapp)));
         return salvarNovo(new Agendamento(cliente, profissional, servico, inicio));
     }

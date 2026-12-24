@@ -1,15 +1,20 @@
 package com.plataforma.agendamento.application.cliente;
 
+import com.plataforma.agendamento.application.agendamento.AgendamentoNaoEncontradoException;
+import com.plataforma.agendamento.domain.agendamento.Agendamento;
 import com.plataforma.agendamento.domain.cliente.Cliente;
+import com.plataforma.agendamento.infrastructure.agendamento.AgendamentoRepository;
 import com.plataforma.agendamento.infrastructure.cliente.ClienteRepository;
+import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * Vínculo entre a conta Google do cliente e o cadastro {@link Cliente}: identifica pelo subject,
- * pelo e-mail ou pelo WhatsApp (clientes que já agendaram sem login) sem duplicar cadastros.
+ * Vínculo entre a conta Google do cliente e o cadastro {@link Cliente}: identifica pelo subject ou pelo
+ * e-mail verificado do Google, nunca pelo WhatsApp digitado (não verificado). Agendamentos feitos sem
+ * login só entram na conta com prova de posse do link de autoatendimento.
  * Não toca em {@code usuario}/papéis: o login de cliente nunca concede acesso administrativo.
  */
 @Service
@@ -20,18 +25,22 @@ public class ClienteContaService {
     public static final String REGEX_WHATSAPP_E164_BR = "^\\+55[1-9]{2}(?:9\\d{8}|[2-5]\\d{7})$";
 
     private final ClienteRepository clientes;
+    private final AgendamentoRepository agendamentos;
 
     /**
      * Cria o serviço.
      *
      * @param clientes repositório de clientes
+     * @param agendamentos repositório de agendamentos
      */
-    public ClienteContaService(ClienteRepository clientes) {
+    public ClienteContaService(ClienteRepository clientes, AgendamentoRepository agendamentos) {
         this.clientes = clientes;
+        this.agendamentos = agendamentos;
     }
 
     /**
-     * Localiza o cliente da conta Google, vinculando o subject quando o cadastro já existe pelo e-mail.
+     * Localiza o cliente da conta Google, vinculando o subject quando já existe um cadastro (ainda sem
+     * conta) com o mesmo e-mail verificado do Google.
      *
      * @param subject subject do Google
      * @param email e-mail verificado
@@ -53,43 +62,26 @@ public class ClienteContaService {
     }
 
     /**
-     * Garante o vínculo da conta Google com um cliente usando o WhatsApp: reaproveita o cadastro que
-     * já usa o número (sem duplicar), ou o já vinculado à conta (atualizando o número), ou cria um novo.
+     * Garante o cadastro de cliente próprio da conta Google. Nunca reaproveita o cadastro de outra
+     * pessoa só porque o WhatsApp coincide: o número digitado não é verificado. O cadastro existente
+     * só é assumido quando já tem o mesmo e-mail verificado do Google (ver {@link #buscarConta}).
      *
      * @param subject subject do Google
      * @param email e-mail verificado do Google
      * @param nome nome (usado apenas ao criar o cadastro)
-     * @param whatsapp WhatsApp E.164 BR
-     * @return cliente vinculado
-     * @throws WhatsappEmUsoException se o número pertence a outra conta
-     * @throws IllegalArgumentException se o WhatsApp for inválido
+     * @param whatsapp WhatsApp E.164 BR (usado apenas ao criar o cadastro)
+     * @return cliente da conta
+     * @throws IllegalArgumentException se for preciso criar o cadastro e o WhatsApp for inválido
      */
-    public Cliente vincular(String subject, String email, String nome, String whatsapp) {
+    public Cliente garantirConta(String subject, String email, String nome, String whatsapp) {
+        Optional<Cliente> conta = buscarConta(subject, email);
+        if (conta.isPresent()) {
+            return conta.get();
+        }
         if (whatsapp == null || !whatsapp.matches(REGEX_WHATSAPP_E164_BR)) {
             throw new IllegalArgumentException("WhatsApp deve estar no formato E.164 BR (ex.: +5511999990000)");
         }
         String emailNormalizado = normalizar(email);
-        Optional<Cliente> conta = buscarConta(subject, emailNormalizado);
-        Optional<Cliente> doNumero = clientes.findFirstByTelefoneOrderByIdAsc(whatsapp);
-        if (conta.isPresent()) {
-            Cliente cliente = conta.get();
-            if (doNumero.isPresent() && !doNumero.get().getId().equals(cliente.getId())) {
-                throw new WhatsappEmUsoException();
-            }
-            cliente.atualizar(cliente.getNome(), cliente.getEmail(), whatsapp);
-            return cliente;
-        }
-        if (doNumero.isPresent()) {
-            Cliente cliente = doNumero.get();
-            if (cliente.getGoogleSubject() != null && !cliente.getGoogleSubject().equals(subject)) {
-                throw new WhatsappEmUsoException();
-            }
-            cliente.vincularGoogle(subject);
-            if (cliente.getEmail() == null && emailLivre(emailNormalizado, cliente.getId())) {
-                cliente.atualizar(cliente.getNome(), emailNormalizado, cliente.getTelefone());
-            }
-            return cliente;
-        }
         String nomeFinal = nome == null || nome.isBlank() ? "Cliente" : nome.trim();
         Cliente novo = new Cliente(nomeFinal.length() > 120 ? nomeFinal.substring(0, 120) : nomeFinal,
                 emailLivre(emailNormalizado, null) ? emailNormalizado : null, whatsapp);
@@ -98,19 +90,54 @@ public class ClienteContaService {
     }
 
     /**
-     * Atualiza nome e WhatsApp do perfil do cliente vinculado.
+     * Atualiza nome e WhatsApp do perfil da conta (cria o cadastro próprio se ainda não existir).
+     * Não toca em outros cadastros, mesmo que usem o mesmo número.
      *
      * @param subject subject do Google
      * @param email e-mail verificado
      * @param nome novo nome
      * @param whatsapp novo WhatsApp E.164 BR
      * @return cliente atualizado
-     * @throws WhatsappEmUsoException se o número pertence a outro cadastro
+     * @throws IllegalArgumentException se o WhatsApp for inválido
      */
     public Cliente atualizarPerfil(String subject, String email, String nome, String whatsapp) {
-        Cliente cliente = vincular(subject, email, nome, whatsapp);
-        cliente.atualizar(nome.trim(), cliente.getEmail(), cliente.getTelefone());
+        Cliente cliente = garantirConta(subject, email, nome, whatsapp);
+        cliente.atualizar(nome.trim(), cliente.getEmail(), whatsapp);
         return cliente;
+    }
+
+    /**
+     * Adiciona à conta um agendamento feito sem login, após a prova de posse (abrir o link de
+     * autoatendimento do agendamento já logado). Opcionalmente leva junto os demais agendamentos do
+     * mesmo cadastro de origem.
+     *
+     * @param subject subject do Google
+     * @param email e-mail verificado
+     * @param token token público do agendamento
+     * @param incluirDemais se {@code true}, move também os outros agendamentos do mesmo cadastro
+     * @return quantidade de agendamentos adicionados à conta
+     * @throws PerfilIncompletoException se a conta ainda não tem perfil de cliente
+     * @throws AgendamentoNaoEncontradoException se o token não existir
+     * @throws AgendamentoDeOutraContaException se o agendamento pertence a outra conta Google
+     */
+    public int adicionarAgendamentoPorToken(String subject, String email, String token, boolean incluirDemais) {
+        Cliente conta = buscarConta(subject, email).orElseThrow(PerfilIncompletoException::new);
+        if (token == null || token.isBlank()) {
+            throw new AgendamentoNaoEncontradoException("Agendamento não encontrado");
+        }
+        Agendamento agendamento = agendamentos.findByTokenPublico(token.trim())
+                .orElseThrow(() -> new AgendamentoNaoEncontradoException("Agendamento não encontrado"));
+        Cliente origem = agendamento.getCliente();
+        if (origem.getId().equals(conta.getId())) {
+            return 0;
+        }
+        if (origem.getGoogleSubject() != null) {
+            throw new AgendamentoDeOutraContaException();
+        }
+        List<Agendamento> alvo = incluirDemais
+                ? agendamentos.findByClienteIdOrderByInicioDesc(origem.getId()) : List.of(agendamento);
+        alvo.forEach(a -> a.transferirPara(conta));
+        return alvo.size();
     }
 
     private boolean emailLivre(String email, Long idAtual) {

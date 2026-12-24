@@ -165,7 +165,7 @@ class ClienteLoginTest {
 
     @Test
     void agendarMostraPerfilPreenchidoParaClienteVinculado() throws Exception {
-        contaService.vincular("s1", "c@ex.com", "Maria G", "+5511999990000");
+        contaService.garantirConta("s1", "c@ex.com", "Maria G", "+5511999990000");
 
         mvc.perform(get("/agendar").with(clienteLogado("s1", "c@ex.com")))
                 .andExpect(status().isOk())
@@ -176,7 +176,7 @@ class ClienteLoginTest {
 
     @Test
     void meusAgendamentosListaPerfilESalvaAlteracoes() throws Exception {
-        contaService.vincular("s1", "c@ex.com", "Maria G", "+5511999990000");
+        contaService.garantirConta("s1", "c@ex.com", "Maria G", "+5511999990000");
 
         mvc.perform(get("/meus-agendamentos").with(clienteLogado("s1", "c@ex.com")))
                 .andExpect(status().isOk())

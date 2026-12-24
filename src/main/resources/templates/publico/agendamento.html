@@ -173,6 +173,31 @@
                     Falar no WhatsApp
                 </a>
             </div>
+                    <!-- Prova de posse: vincular este agendamento à conta Google -->
+            <section id="adicionar-conta" class="selfservice-actions" th:if="${googleConfigurado or clienteLogado != null}">
+                <div class="ds-alerta ds-alerta-sucesso" role="status" th:if="${sucesso != null}" th:text="${sucesso}"></div>
+                <div class="ds-alerta ds-alerta-erro" role="alert" th:if="${erro != null}" th:text="${erro}"></div>
+                <a class="ds-btn ds-btn-secundario btn-block" id="btn-entrar-adicionar"
+                   th:if="${clienteLogado == null}"
+                   th:href="@{/cliente/entrar(retorno='/agendamento/' + ${agendamento.tokenPublico})}">
+                    Entrar com Google para adicionar à minha conta
+                </a>
+                <p class="inline-hint" th:if="${clienteLogado != null and naMinhaConta}">Este agendamento está na sua conta.</p>
+                <p class="inline-hint" th:if="${perfilIncompleto}">
+                    Para adicionar este agendamento, complete seu perfil (nome e WhatsApp) em
+                    <a th:href="@{/meus-agendamentos}" href="/meus-agendamentos">Meus agendamentos</a>.
+                </p>
+                <form th:if="${podeAdicionar and !perfilIncompleto}" id="form-adicionar-conta" method="post"
+                      th:action="@{/agendamento/{t}/vincular(t=${agendamento.tokenPublico})}">
+                    <label class="form-hint">
+                        <input type="checkbox" name="todos" value="true">
+                        Adicionar também os outros agendamentos deste cliente
+                    </label>
+                    <button type="submit" class="ds-btn ds-btn-secundario btn-block" id="btn-adicionar-conta">
+                        Adicionar à minha conta
+                    </button>
+                </form>
+            </section>
         </section>
 
         <!-- Painel de confirmação de cancelamento -->

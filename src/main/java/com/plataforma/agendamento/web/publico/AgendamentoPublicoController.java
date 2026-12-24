@@ -2,6 +2,7 @@ package com.plataforma.agendamento.web.publico;
 
 import com.plataforma.agendamento.application.agendamento.AgendamentoService;
 import com.plataforma.agendamento.application.cliente.ClienteContaService;
+import com.plataforma.agendamento.domain.cliente.Cliente;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
@@ -28,7 +29,7 @@ public class AgendamentoPublicoController {
      * Cria o controller.
      *
      * @param service casos de uso de agendamentos
-     * @param contaService vínculo do cliente logado com Google ao WhatsApp informado
+     * @param contaService cadastro próprio do cliente logado com Google
      */
     public AgendamentoPublicoController(AgendamentoService service, ClienteContaService contaService) {
         this.service = service;
@@ -39,7 +40,7 @@ public class AgendamentoPublicoController {
      * Cria um agendamento público reutilizando ou cadastrando a cliente pelo WhatsApp.
      *
      * @param request dados do agendamento público
-     * @param authentication login do cliente com Google, quando houver (vincula o WhatsApp ao perfil)
+     * @param authentication login do cliente com Google, quando houver (agenda no cadastro próprio da conta)
      * @return agendamento confirmado
      */
     @PostMapping
@@ -49,7 +50,10 @@ public class AgendamentoPublicoController {
             Authentication authentication) {
         ClienteLogado logado = ClienteLogado.de(authentication);
         if (logado != null) {
-            contaService.vincular(logado.subject(), logado.email(), request.nome(), request.whatsapp());
+            Cliente conta = contaService.garantirConta(logado.subject(), logado.email(), request.nome(),
+                    request.whatsapp());
+            return AgendamentoPublicoResponse.de(service.criar(conta.getId(), request.profissionalId(),
+                    request.servicoId(), request.inicio()));
         }
         return AgendamentoPublicoResponse.de(service.criarPublico(
                 request.nome(), request.whatsapp(), request.profissionalId(), request.servicoId(), request.inicio()));

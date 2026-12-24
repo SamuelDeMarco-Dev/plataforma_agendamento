@@ -46,6 +46,9 @@ class AgendamentoPublicoControllerTest {
     private ClienteRepository clienteRepository;
 
     @Autowired
+    private com.plataforma.agendamento.infrastructure.agendamento.AgendamentoRepository agendamentoRepository;
+
+    @Autowired
     private RateLimiterPorIp rateLimiter;
 
     private long servico;
@@ -90,7 +93,7 @@ class AgendamentoPublicoControllerTest {
     }
 
     @Test
-    void clienteLogadoComGoogleVinculaOWhatsappDoAgendamentoAoPerfilSemDuplicar() throws Exception {
+    void clienteLogadoAgendaNoProprioCadastroSemReaproveitarClienteDeTerceiro() throws Exception {
         clienteRepository.deleteAll();
         Cliente antigo = clienteRepository.save(new Cliente("Maria Antiga", null, "+5511999990000"));
 
@@ -105,11 +108,14 @@ class AgendamentoPublicoControllerTest {
                         .content(payload("Maria G", "+5511999990000", servico, profissional, DIA + "T09:00:00")))
                 .andExpect(status().isCreated());
 
-        assertThat(clienteRepository.count()).isEqualTo(1);
-        Cliente vinculado = clienteRepository.findByGoogleSubject("g-1").orElseThrow();
-        assertThat(vinculado.getId()).isEqualTo(antigo.getId());
-        assertThat(vinculado.getEmail()).isEqualTo("maria@ex.com");
-        assertThat(vinculado.getNome()).isEqualTo("Maria Antiga");
+        assertThat(clienteRepository.count()).isEqualTo(2);
+        Cliente propria = clienteRepository.findByGoogleSubject("g-1").orElseThrow();
+        assertThat(propria.getId()).isNotEqualTo(antigo.getId());
+        assertThat(propria.getEmail()).isEqualTo("maria@ex.com");
+        assertThat(propria.getNome()).isEqualTo("Maria G");
+        assertThat(antigo.getGoogleSubject()).isNull();
+        assertThat(agendamentoRepository.findByClienteIdOrderByInicioDesc(propria.getId())).hasSize(1);
+        assertThat(agendamentoRepository.findByClienteIdOrderByInicioDesc(antigo.getId())).isEmpty();
     }
 
     @Test
