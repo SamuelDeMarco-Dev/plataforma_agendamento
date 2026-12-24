@@ -16,9 +16,15 @@ cat > "$BIN/docker" <<'STUB'
 #!/usr/bin/env bash
 case "$1" in
   login) exit 0 ;;
-  pull) [ -f "$SIM/pull_fail" ] && exit 1; exit 0 ;;
+  pull) [ -f "$SIM/pull_fail" ] && exit 1; echo "${3:-$2}" >> "$SIM/pulls"; exit 0 ;;
+  buildx)
+    [ -f "$SIM/pull_fail" ] && exit 1; cat "$SIM/remote" ;;
   image)
-    if [ "$2" = "inspect" ]; then echo "ghcr.io/test/app@$(cat "$SIM/remote")"; else :; fi ;;
+    # Imagem local com vários RepoDigests; o antigo (stale) vem sempre primeiro.
+    if [ "$2" = "inspect" ]; then
+      echo "ghcr.io/test/app@sha256:antigo1"; echo "ghcr.io/test/app@sha256:antigo2"
+      echo "ghcr.io/test/app@$(cat "$SIM/remote")"
+    fi ;;
   ps) echo agendamento-backup ;;
   exec) echo x >> "$SIM/exec_calls"; [ -f "$SIM/backup_fail" ] && exit 1; echo backup >> "$SIM/backups"; exit 0 ;;
   compose)
@@ -31,6 +37,7 @@ cat > "$BIN/curl" <<'STUB'
 #!/usr/bin/env bash
 case "$*" in
   *api.github.com*) echo incidente >> "$SIM/incidentes"; exit 0 ;;
+  *ghcr.io*) exit 1 ;;
 esac
 grep -q bad "$SIM/running" 2>/dev/null && exit 1
 exit 0
@@ -57,9 +64,15 @@ confere "backup feito antes do deploy" "1" "$(wc -l < "$SIM/backups" | tr -d ' '
 
 rodar
 confere "sem mudança não reaplica" "1" "$(grep -c 'up -d' "$SIM/compose.log")"
+confere "sem mudança é logado" "1" "$(grep -c 'sem mudança (digest sha256:v1)' "$LOG_FILE")"
+rodar; rodar
+confere "log sem mudança limitado a 1 por hora" "1" "$(grep -c 'sem mudança' "$LOG_FILE")"
+confere "pull é feito por digest" "ghcr.io/test/app@sha256:v1" "$(head -n 1 "$SIM/pulls")"
 
+# Regressão: imagem local com vários RepoDigests não pode esconder a versão nova.
 echo sha256:bad2 > "$SIM/remote"
 rodar
+confere "versão nova detectada apesar de RepoDigests antigos" "1" "$(grep -c 'nova versão detectada.*sha256:bad2' "$LOG_FILE")"
 confere "versão ruim volta para v1" "ghcr.io/test/app@sha256:v1" "$(cat "$SIM/running")"
 confere "status rollback" "rollback" "$(sed -n 's/.*"estado":"\([a-z]*\)".*/\1/p' "$STATE_DIR/status.json")"
 confere "incidente aberto" "1" "$(wc -l < "$SIM/incidentes" | tr -d ' ')"

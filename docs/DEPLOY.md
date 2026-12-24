@@ -18,7 +18,11 @@ A VPS **busca** a versão nova sozinha; o GitHub não entra mais na VPS por SSH 
    móvel **`stable`** passa a apontar para ela (a `main` só atualiza `latest`).
 2. Na VPS, o timer `agendamento-deploy-pull.timer` roda a cada ~3 min o
    `/opt/agendamento/deploy-pull.sh`, que:
-   - faz `docker pull` de `…:stable` e compara o digest com o que está em produção;
+   - consulta o digest remoto de `…:stable` de forma determinística (`docker buildx imagetools inspect`;
+     fallback: HEAD no manifest do GHCR, header `Docker-Content-Digest`) — nunca pelos `RepoDigests` da
+     imagem local, que acumulam vários digests sem ordem garantida — e compara com o que está em produção;
+   - sem mudança: registra `sem mudança (digest …)` no log no máximo a cada hora (`SEM_MUDANCA_LOG_INTERVALO`, 3600 s);
+   - se mudou, baixa `…@<digest>`;
    - se mudou: **backup do Postgres** (`backup.sh once`, em `/backups/pre-deploy`; se falhar, o mesmo digest só é retentado após `BACKUP_BACKOFF`, 30 min), grava `APP_IMAGE=<repo>@<digest>`
      no `.env` e roda `docker compose -p agendamento … up -d --no-build app`;
    - **health check** em `http://127.0.0.1:8080/actuator/health` (até ~2,5 min); se falhar,
@@ -51,6 +55,8 @@ Configuração opcional em `/etc/agendamento/deploy-pull.env` (`DEPLOY_TAG`, `BA
 `HEALTH_TENTATIVAS`…). Para issue automática de incidente, grave um token com escopo mínimo de
 issues em `/etc/agendamento/incident-token` (600) — opcional.
 
+> **Atualizar o agente na VPS:** reexecute o instalador (comando acima); ele reinstala `deploy-pull.sh`.
+
 ### Operação do deploy pull
 
 ```bash
@@ -78,7 +84,7 @@ Use apenas se o agente pull estiver indisponível.
 ### Testes
 
 `tests/vps/test-backup.sh` cobre o backup (exit code, retenção, 10 ciclos de deploy sem apagar o diário). `tests/vps/test-deploy-pull.sh` simula o ciclo (deploy, sem mudança, rollback, backup falho,
-GHCR fora, instalador) com `docker`/`curl` falsos; roda no job `shell` do CI junto do
+GHCR fora, imagem local com vários RepoDigests, log de "sem mudança", instalador) com `docker`/`curl` falsos; roda no job `shell` do CI junto do
 ShellCheck.
 
 ## GitHub Secrets (modo SSH manual)
