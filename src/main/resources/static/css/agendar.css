@@ -1074,3 +1074,12 @@
         scroll-behavior: auto;
     }
 }
+
+/* Área "Meus agendamentos" (issue #104) */
+.meus-shell { display: grid; gap: var(--ds-espaco-4, 1rem); max-width: 720px; margin-inline: auto; }
+.meus-acoes { display: flex; gap: .5rem; flex-wrap: wrap; margin-top: .75rem; }
+.meus-lista { list-style: none; margin: 0; padding: 0; display: grid; gap: .5rem; }
+.meus-item { display: flex; justify-content: space-between; align-items: center; gap: .75rem; flex-wrap: wrap;
+    padding: .75rem; border: 1px solid var(--ds-borda, #e5e7eb); border-radius: 12px; }
+.meus-item > div { display: grid; gap: .15rem; }
+.agendar-login-google { white-space: nowrap; }

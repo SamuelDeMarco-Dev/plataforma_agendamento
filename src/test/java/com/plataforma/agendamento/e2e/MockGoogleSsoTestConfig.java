@@ -1,6 +1,7 @@
 package com.plataforma.agendamento.e2e;
 
 import com.plataforma.agendamento.application.auth.AuthService;
+import com.plataforma.agendamento.application.cliente.ClienteContaService;
 import com.plataforma.agendamento.infrastructure.security.SecurityConfig;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -26,7 +27,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 /**
  * Configuração exclusiva de testes E2E que registra um endpoint de login Google SSO mockado.
  *
- * <p>O endpoint passa pelo mesmo {@link SecurityConfig#mapear(OidcUser, AuthService)} usado no
+ * <p>O endpoint passa pelo mesmo {@code SecurityConfig.mapearPorOrigem} usado no
  * fluxo OIDC real (validação de e-mail verificado, sincronização em {@code usuario} e atribuição
  * de {@code ROLE_ADMIN} ou {@code ROLE_CLIENTE}), salvando a sessão real do Spring Security sem
  * alterar a configuração de segurança de produção.</p>
@@ -43,11 +44,13 @@ class MockGoogleSsoTestConfig {
     static class MockGoogleLoginController {
 
         private final AuthService authService;
+        private final ClienteContaService contaService;
         private final SecurityContextRepository securityContextRepository =
                 new HttpSessionSecurityContextRepository();
 
-        MockGoogleLoginController(AuthService authService) {
+        MockGoogleLoginController(AuthService authService, ClienteContaService contaService) {
             this.authService = authService;
+            this.contaService = contaService;
         }
 
         @GetMapping(ROTA_MOCK_LOGIN)
@@ -71,7 +74,7 @@ class MockGoogleSsoTestConfig {
 
             OidcUser oidcMapeado;
             try {
-                oidcMapeado = SecurityConfig.mapear(oidcBruto, authService);
+                oidcMapeado = SecurityConfig.mapearPorOrigem(oidcBruto, authService, contaService);
             } catch (OAuth2AuthenticationException ex) {
                 return "redirect:/login?error";
             }
@@ -83,6 +86,11 @@ class MockGoogleSsoTestConfig {
             SecurityContextHolder.setContext(context);
             securityContextRepository.saveContext(context, request, response);
 
+            Object retornoCliente = request.getSession().getAttribute(SecurityConfig.ATRIBUTO_RETORNO_CLIENTE);
+            request.getSession().removeAttribute(SecurityConfig.ATRIBUTO_RETORNO_CLIENTE);
+            if (retornoCliente instanceof String retorno) {
+                destino = retorno;
+            }
             String redirecionamento = (destino != null && destino.startsWith("/") && !destino.startsWith("//"))
                     ? destino
                     : "/admin";

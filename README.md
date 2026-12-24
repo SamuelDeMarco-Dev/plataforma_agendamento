@@ -78,6 +78,8 @@ Acesse `http://localhost:8080/login` (ou `/oauth2/authorization/google`) para en
 
 ### Entrar como admin localmente (somente perfil `dev`)
 
+**Login do cliente (opcional):** em `/agendar` o botão "Entrar com Google" (mesmo client OAuth, sem novos segredos) preenche nome e WhatsApp nos próximos agendamentos; `/meus-agendamentos` lista próximos e anteriores (com cancelar/remarcar pelo autoatendimento), permite editar o perfil e sair. O login de cliente recebe apenas o papel `CLIENTE`: nunca acessa `/admin` e não cria administrador nem dono (o primeiro login vira dono só pelo `/login` do painel). `/agendar` continua funcionando sem login. O WhatsApp informado vincula a conta ao cadastro de cliente existente; como o número não é verificado, quem o informar passa a ver os agendamentos desse cadastro.
+
 Sem credenciais do Google, o perfil `dev` (padrão) habilita um login local em `http://localhost:8080/login`: usuário `admin` e senha `admin` por padrão, configuráveis com `DEV_ADMIN_USER` e `DEV_ADMIN_PASSWORD`. Esse login **não existe** em outros perfis (ex.: `prod`). O botão "Entrar com Google" só aparece quando `GOOGLE_CLIENT_ID` está configurado; caso contrário a tela exibe um aviso.
 
 ## Docker (aplicação + PostgreSQL)

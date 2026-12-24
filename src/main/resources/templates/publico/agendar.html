@@ -52,7 +52,13 @@
                 </svg>
                 <span th:text="${estabelecimento.whatsapp}">(11) 99999-9999</span>
             </a>
-            <span class="ds-badge ds-badge-neutro agendar-pill">Agendamento online</span>
+            <a class="ds-btn ds-btn-secundario btn-sm agendar-login-google" id="btn-entrar-google-topo"
+               th:if="${clienteLogado == null and googleConfigurado}"
+               th:href="@{/cliente/entrar(retorno='/agendar')}" href="/cliente/entrar?retorno=/agendar">Entrar com Google</a>
+            <a class="ds-btn ds-btn-secundario btn-sm" id="link-meus-agendamentos"
+               th:if="${clienteLogado != null}"
+               th:href="@{/meus-agendamentos}" href="/meus-agendamentos">Meus agendamentos</a>
+            <span class="ds-badge ds-badge-neutro agendar-pill" th:unless="${clienteLogado != null}">Agendamento online</span>
         </div>
     </div>
 
@@ -66,7 +72,7 @@
 <main class="booking-shell"
       id="agendar-app"
       th:with="waEstab=${estabelecimento != null ? @adminFmt.whatsappLink(estabelecimento.whatsapp) : null}"
-      th:attr="data-hoje=${hoje},data-data-inicial=${dataSelecionada},data-servico-inicial=${servicoSelecionadoId},data-profissional-inicial=${profissionalSelecionadoId},data-estabelecimento-nome=${estabelecimento != null ? estabelecimento.nome : ''},data-estabelecimento-whatsapp-url=${waEstab}">
+      th:attr="data-hoje=${hoje},data-data-inicial=${dataSelecionada},data-servico-inicial=${servicoSelecionadoId},data-profissional-inicial=${profissionalSelecionadoId},data-estabelecimento-nome=${estabelecimento != null ? estabelecimento.nome : ''},data-estabelecimento-whatsapp-url=${waEstab},data-cliente-nome=${clienteNome},data-cliente-whatsapp=${clienteWhatsapp}">
 
     <section class="hero-card" aria-labelledby="titulo-agendar">
         <span class="hero-eyebrow">Rápido e sem cadastro</span>
@@ -362,6 +368,17 @@
                     </div>
                 </div>
 
+                <p id="cliente-logado-info" class="form-hint" role="status" th:if="${clienteLogado != null}">
+                    Entrou como <strong th:text="${clienteLogado.email}">cliente@email.com</strong>.
+                    <span th:if="${clienteWhatsapp == null}">Informe seu WhatsApp uma única vez; nas próximas já virá preenchido.</span>
+                    <span th:unless="${clienteWhatsapp == null}">Seus dados já estão preenchidos: é só confirmar.</span>
+                </p>
+                <a class="ds-btn ds-btn-secundario btn-block" id="btn-entrar-google-confirmacao"
+                   th:if="${clienteLogado == null and googleConfigurado}"
+                   th:href="@{/cliente/entrar(retorno='/agendar')}" href="/cliente/entrar?retorno=/agendar">
+                    Entrar com Google para preencher seus dados
+                </a>
+
                 <form id="form-agendamento" class="booking-form" novalidate>
                     <div class="ds-campo">
                         <label class="ds-rotulo" for="input-nome">Seu nome</label>
@@ -400,7 +417,7 @@
                     <button type="submit" id="btn-confirmar" class="ds-btn ds-btn-primario btn-block" disabled aria-describedby="dica-confirmar">
                         <span id="btn-confirmar-texto">Confirmar agendamento</span>
                     </button>
-                    <p class="form-footnote">Sem necessidade de criar conta ou senha.</p>
+                    <p class="form-footnote" th:unless="${clienteLogado != null}">Sem necessidade de criar conta ou senha.</p>
                 </form>
             </section>
         </aside>

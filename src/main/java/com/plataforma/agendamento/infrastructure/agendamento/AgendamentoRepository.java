@@ -25,6 +25,14 @@ public interface AgendamentoRepository
     Optional<Agendamento> findByTokenPublico(String tokenPublico);
 
     /**
+     * Agendamentos de um cliente, do mais recente para o mais antigo.
+     *
+     * @param clienteId id do cliente
+     * @return agendamentos do cliente
+     */
+    List<Agendamento> findByClienteIdOrderByInicioDesc(Long clienteId);
+
+    /**
      * Agendamentos com o status informado que começam no intervalo.
      *
      * @param status status

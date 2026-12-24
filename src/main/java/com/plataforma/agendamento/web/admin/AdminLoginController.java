@@ -1,7 +1,10 @@
 package com.plataforma.agendamento.web.admin;
 
 import com.plataforma.agendamento.infrastructure.security.DevLoginConfig;
+import com.plataforma.agendamento.infrastructure.security.SecurityConfig;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import jakarta.servlet.http.HttpSession;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.core.Authentication;
@@ -39,10 +42,15 @@ public class AdminLoginController {
      *
      * @param authentication autenticação atual, se houver
      * @param model modelo da view
+     * @param request requisição (descarta a marca de login de cliente de uma tentativa anterior)
      * @return view de login ou redirecionamento para o painel
      */
     @GetMapping("/login")
-    public String login(Authentication authentication, Model model) {
+    public String login(Authentication authentication, Model model, HttpServletRequest request) {
+        HttpSession sessao = request.getSession(false);
+        if (sessao != null) {
+            sessao.removeAttribute(SecurityConfig.ATRIBUTO_RETORNO_CLIENTE);
+        }
         if (authentication != null && authentication.isAuthenticated()
                 && authentication.getAuthorities().stream()
                         .anyMatch(a -> "ROLE_ADMIN".equals(a.getAuthority()))) {

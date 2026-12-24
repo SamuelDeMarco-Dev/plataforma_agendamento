@@ -14,6 +14,9 @@ import jakarta.persistence.Table;
 @AttributeOverride(name = "email", column = @Column(name = "email", nullable = true, length = 160, unique = true))
 public class Cliente extends Pessoa {
 
+    @Column(name = "google_subject", length = 64, unique = true)
+    private String googleSubject;
+
     /**
      * Construtor exigido pelo JPA.
      */
@@ -40,6 +43,24 @@ public class Cliente extends Pessoa {
      */
     public final void atualizar(String novoNome, String novoEmail, String novoTelefone) {
         atualizarDadosPessoais(novoNome, novoEmail, novoTelefone);
+    }
+
+    /**
+     * Identificador (subject) da conta Google vinculada, quando o cliente já entrou com Google.
+     *
+     * @return subject do Google, ou {@code null}
+     */
+    public String getGoogleSubject() {
+        return googleSubject;
+    }
+
+    /**
+     * Vincula a conta Google ao cliente.
+     *
+     * @param subject identificador (subject) do Google
+     */
+    public void vincularGoogle(String subject) {
+        this.googleSubject = subject;
     }
 
     @Override
