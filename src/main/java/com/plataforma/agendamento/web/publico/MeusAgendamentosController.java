@@ -2,7 +2,6 @@ package com.plataforma.agendamento.web.publico;
 
 import com.plataforma.agendamento.application.cliente.ClienteContaService;
 import com.plataforma.agendamento.application.cliente.MeusAgendamentosService;
-import com.plataforma.agendamento.application.cliente.WhatsappEmUsoException;
 import com.plataforma.agendamento.application.estabelecimento.EstabelecimentoService;
 import com.plataforma.agendamento.domain.cliente.Cliente;
 import org.springframework.security.core.Authentication;
@@ -77,12 +76,8 @@ public class MeusAgendamentosController {
         } else if (!e164.matches(ClienteContaService.REGEX_WHATSAPP_E164_BR)) {
             redirect.addFlashAttribute("erro", "Informe um WhatsApp válido com DDD (ex.: (11) 99999-0000).");
         } else {
-            try {
-                contaService.atualizarPerfil(logado.subject(), logado.email(), nome, e164);
-                redirect.addFlashAttribute("sucesso", "Perfil atualizado.");
-            } catch (WhatsappEmUsoException ex) {
-                redirect.addFlashAttribute("erro", ex.getMessage());
-            }
+            contaService.atualizarPerfil(logado.subject(), logado.email(), nome, e164);
+            redirect.addFlashAttribute("sucesso", "Perfil atualizado.");
         }
         return "redirect:/meus-agendamentos";
     }

@@ -182,6 +182,15 @@ public class Agendamento {
     }
 
     /**
+     * Transfere o agendamento para outro cliente (vínculo à conta do cliente após prova de posse).
+     *
+     * @param novoCliente cliente que passa a ser o titular
+     */
+    public void transferirPara(Cliente novoCliente) {
+        this.cliente = novoCliente;
+    }
+
+    /**
      * Retorna o profissional.
      *
      * @return profissional

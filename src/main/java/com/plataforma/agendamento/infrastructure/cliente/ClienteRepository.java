@@ -35,6 +35,14 @@ public interface ClienteRepository extends JpaRepository<Cliente, Long> {
     Optional<Cliente> findFirstByTelefoneOrderByIdAsc(String telefone);
 
     /**
+     * Busca o primeiro cadastro de cliente sem conta Google com o telefone informado (agendamento sem login).
+     *
+     * @param telefone telefone/WhatsApp exato
+     * @return cliente encontrado, se houver
+     */
+    Optional<Cliente> findFirstByTelefoneAndGoogleSubjectIsNullOrderByIdAsc(String telefone);
+
+    /**
      * Busca o cliente vinculado à conta Google.
      *
      * @param googleSubject subject do Google
