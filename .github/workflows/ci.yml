@@ -67,7 +67,7 @@ jobs:
 
       - name: Publicar relatório JaCoCo
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: jacoco-report
           path: target/site/jacoco/
@@ -97,7 +97,7 @@ jobs:
 
       - name: Publicar relatório PIT
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: pit-report
           path: target/pit-reports/
